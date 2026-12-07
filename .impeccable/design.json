@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "world": "Turbo brand-guidelines deck",
+  "tokens": {
+    "colors": {
+      "void": "#0b0a09",
+      "paper": "#f5f0e8",
+      "ink": "#161311",
+      "muted": "#a9a098",
+      "orange": "#ff5a1f",
+      "orangeDeep": "#c84a1d",
+      "clay": "#5a2b1c"
+    },
+    "fonts": {
+      "display": "Manrope",
+      "utility": "DM Mono",
+      "body": "Manrope"
+    },
+    "motion": {
+      "ease": "cubic-bezier(.22, .8, .2, 1)",
+      "reveal": "opacity + translateY",
+      "reducedMotion": true
+    }
+  },
+  "surfaces": ["index", "atlas", "work", "method", "contact"]
+}

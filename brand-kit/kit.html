@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Turbo White Label — Brand Kit</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=block" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 2500px; height: 2500px; background: #070404; color: #f5efe6; font-family: Geist, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; }
+  .board { position: relative; width: 2500px; height: 2500px; overflow: hidden; background: #070404; }
+  .abs { position: absolute; }
+  .serif { font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400; color: #ff9b6a; letter-spacing: -.015em; }
+  .shot { position: absolute; overflow: hidden; background-color: #080404; background-repeat: no-repeat; }
+  .tile { border-radius: 26px; box-shadow: 0 70px 140px -50px #000, inset 0 0 0 1px rgba(255,255,255,.07); }
+  .tile::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06), inset 0 1px 0 rgba(255,255,255,.08); }
+  .num { font-size: 17px; font-weight: 500; color: #ff5a1f; font-variant-numeric: tabular-nums; }
+  .kicker { font-size: 17px; font-weight: 500; color: rgba(245,239,230,.55); letter-spacing: -.005em; }
+  .cap { position: absolute; left: 36px; bottom: 32px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; z-index: 2; }
+  .cap h3 { font-size: 34px; font-weight: 500; letter-spacing: -.035em; line-height: 1.05; }
+  .cap p { font-size: 16px; color: rgba(245,239,230,.62); max-width: 430px; line-height: 1.5; }
+  .fade-b::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; background: linear-gradient(180deg, transparent 55%, rgba(7,4,4,.88)); }
+  .grain { position: absolute; inset: 0; pointer-events: none; opacity: .06; z-index: 10;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .dot { width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+</style>
+</head>
+<body>
+<div class="board">
+
+  <!-- ═══ A · THE STRIKE — full bleed ═══ -->
+  <div class="shot" id="hero" style="left:0; top:0; width:2500px; height:1080px"
+       data-src="shots/hi/d-hero-closed.png" data-s="1.45" data-fx=".625" data-fy=".9" data-bx=".7" data-by=".86"></div>
+  <div class="abs" style="left:0; top:0; width:2500px; height:1080px; background:
+      linear-gradient(90deg, rgba(7,4,4,.96) 0%, rgba(7,4,4,.82) 22%, rgba(7,4,4,0) 46%),
+      linear-gradient(180deg, rgba(7,4,4,.5) 0%, transparent 18%, transparent 74%, #070404 100%)"></div>
+
+  <img class="abs" src="../public/turbo-logo-light.png" style="left:110px; top:104px; height:92px" alt="Turbo White Label" />
+  <p class="abs kicker" style="right:110px; top:120px; text-align:right">Brand kit — Website system<br/><span style="color:rgba(245,239,230,.35)">Volume 01 · 2026</span></p>
+
+  <h1 class="abs" style="left:104px; top:330px; font-size:158px; font-weight:500; letter-spacing:-.055em; line-height:.92">Light is the<br/><span class="serif" style="font-size:176px">interface.</span></h1>
+  <p class="abs" style="left:110px; top:720px; width:560px; font-size:22px; line-height:1.55; color:rgba(245,239,230,.66)">
+    One source in the nav. One beam. Everything on the page is lit by it — and gets brighter as the product opens.</p>
+
+  <div class="abs" style="left:110px; top:930px; display:flex; gap:64px">
+    <div><p class="num">00:00.9</p><p class="kicker" style="margin-top:6px">The strike</p></div>
+    <div><p class="num">55% → 100%</p><p class="kicker" style="margin-top:6px">Power follows the lid</p></div>
+    <div><p class="num">1 light</p><p class="kicker" style="margin-top:6px">No fill, no fakes</p></div>
+  </div>
+
+  <!-- ═══ B · THE FIRST TEN SECONDS ═══ -->
+  <div class="abs" style="left:110px; top:1120px; display:flex; gap:18px; align-items:baseline"><span class="num">01</span><span class="kicker">The first ten seconds — one take, no cuts</span></div>
+
+  <div class="shot tile fade-b" style="left:110px; top:1170px; width:1125px; height:660px"
+       data-src="shots/hi/d-preloader.png" data-s="1.05" data-fx=".58" data-fy=".47" data-bx=".5" data-by=".42">
+    <div class="cap"><h3>Race</h3><p>The fastest snail on the internet loads the platform. Its trail becomes the beam.</p></div>
+  </div>
+  <div class="shot tile fade-b" style="left:1265px; top:1170px; width:1125px; height:660px"
+       data-src="shots/hi/d-hero-lift.png" data-s="1.55" data-fx=".5" data-fy=".63" data-bx=".5" data-by=".6">
+    <div class="cap"><h3>Lift</h3><p>The lid opens, the screen leaves the glass and rises into the page.</p></div>
+  </div>
+
+  <!-- ═══ C · LIGHT LANGUAGE ═══ -->
+  <div class="abs" style="left:110px; top:1880px; display:flex; gap:18px; align-items:baseline"><span class="num">02</span><span class="kicker">Light language — every section has one source</span></div>
+
+  <div class="shot tile fade-b" style="left:110px; top:1930px; width:740px; height:440px"
+       data-src="shots/hi/d-cta.png" data-s="1.6" data-fx=".71" data-fy=".55" data-bx=".56" data-by=".5"><div class="abs" style="inset:0; z-index:1; background:linear-gradient(90deg,#080404 0%,#080404 20%,transparent 36%), radial-gradient(ellipse 46% 62% at 52% 46%, transparent 55%, #080404 100%)"></div>
+    <div class="cap"><h3>Spotlight</h3><p>Real 3D, real shadows.</p></div>
+  </div>
+  <div class="shot tile fade-b" style="left:880px; top:1930px; width:740px; height:440px"
+       data-src="shots/hi/d-solutions.png" data-s="1.85" data-fx=".72" data-fy=".52" data-bx=".5" data-by=".47">
+    <div class="cap"><h3>Orbit</h3><p>Four worlds, one wallet.</p></div>
+  </div>
+  <div class="shot tile fade-b" style="left:1650px; top:1930px; width:740px; height:440px"
+       data-src="shots/hi/d-mcp.png" data-s="2.1" data-fx=".645" data-fy=".5" data-bx=".5" data-by=".47"><div class="abs" style="inset:0; z-index:1; background:radial-gradient(ellipse 44% 60% at 50% 46%, transparent 55%, #080404 100%)"></div>
+    <div class="cap"><h3>Dither</h3><p>Ordered light, pixel by pixel.</p></div>
+  </div>
+
+  <!-- ═══ D · SPECS, quiet ═══ -->
+  <div class="abs" style="left:110px; right:110px; top:2410px; height:1px; background:rgba(255,255,255,.08)"></div>
+  <div class="abs" style="left:110px; right:110px; top:2436px; display:flex; align-items:center; justify-content:space-between; font-size:15px; color:rgba(245,239,230,.55)">
+    <div style="display:flex; align-items:center; gap:12px">
+      <span class="dot" style="background:#070404"></span><span class="dot" style="background:#2A0B07"></span><span class="dot" style="background:#7D140D"></span><span class="dot" style="background:#B3220F"></span><span class="dot" style="background:#FF5A1F; box-shadow:0 0 18px rgba(255,90,31,.7)"></span><span class="dot" style="background:#F58220"></span><span class="dot" style="background:#FCDF68"></span><span class="dot" style="background:#F5EFE6"></span>
+      <span style="margin-left:14px">Void #070404 · Turbo #FF5A1F · Paper #F5EFE6</span>
+    </div>
+    <div style="display:flex; align-items:baseline; gap:12px"><span style="color:#f5efe6; font-size:22px; font-weight:500; letter-spacing:-.03em">Geist</span><span>+</span><span class="serif" style="font-size:25px">Instrument Serif</span></div>
+    <div>WebGL · GSAP · Lenis · CSS 3D</div>
+    <div>© 2026 Turbo White Label</div>
+  </div>
+
+  <div class="grain"></div>
+</div>
+<script>
+  // place each crop: image point (fx,fy) lands on box point (bx,by); data-s = image width / box width
+  const AR = 0.625
+  document.querySelectorAll('.shot[data-src]').forEach(el => {
+    const W = el.offsetWidth, H = el.offsetHeight, d = el.dataset
+    const iw = W * +d.s, ih = iw * AR
+    el.style.backgroundImage = `url(${d.src})`
+    el.style.backgroundSize = `${iw}px ${ih}px`
+    el.style.backgroundPosition = `${W * +d.bx - iw * +d.fx}px ${H * +d.by - ih * +d.fy}px`
+  })
+</script>
+</body>
+</html>
