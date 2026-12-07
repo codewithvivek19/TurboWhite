@@ -296,7 +296,6 @@ export default function HeroIgnition() {
         .to(lidAngle, { a: LID_CLOSED, duration: 1.1, ease: 'elastic.out(1, 0.3)', onUpdate: setLid }, 0.88)
         .to(light, { lit: 1, duration: 1.2, ease: 'power2.out', onUpdate: setLid }, 0.85)
         // copy arrives after the light has landed
-        .from('.h-eyebrow', { y: 14, opacity: 0, duration: 0.9, ease: 'expo.out' }, 1.0)
         .from('.h-line > span', { yPercent: 112, duration: 1.3, stagger: 0.08, ease: 'expo.out' }, 1.05)
         .from('.h-sub, .h-cta', { y: 18, opacity: 0, duration: 1.0, stagger: 0.08, ease: 'expo.out' }, 1.35)
       // the preloader hands its light over → ignite
@@ -436,7 +435,6 @@ export default function HeroIgnition() {
         {/* copy */}
         <div className="h-copy relative z-30 mx-auto grid max-w-[1240px] grid-cols-1 items-end gap-6 px-5 pt-28 md:gap-8 lg:grid-cols-[1.3fr_0.7fr] lg:pt-[15vh]">
           <div>
-            <p className="h-eyebrow eyebrow mb-5 md:mb-6">{hero.eyebrow}</p>
             <h1 className="text-[clamp(2.4rem,5.2vw,4.9rem)] font-medium leading-[0.98] tracking-[-0.045em]">
               <span className="h-line block overflow-hidden pb-[0.06em]"><span className="inline-block bg-[linear-gradient(105deg,#fff_30%,#ffe1cf_70%,#ffc6a3)] bg-clip-text text-transparent">The entire real‑money</span></span>
               <span className="h-line block overflow-hidden pb-[0.06em]"><span className="inline-block bg-[linear-gradient(105deg,#fff_30%,#ffe1cf_70%,#ffc6a3)] bg-clip-text text-transparent">stack for</span></span>

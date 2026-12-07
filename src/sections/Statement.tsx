@@ -147,7 +147,7 @@ export default function Statement() {
     <section ref={root} className="relative overflow-hidden py-32 md:py-44">
       <div className="mx-auto max-w-[1300px] px-5 md:px-8">
         <div className="grid gap-10 lg:grid-cols-[0.7fr_1.3fr]">
-          <p className="eyebrow">The statement / 002</p>
+          <p className="eyebrow">The statement</p>
           <div className="st-head">
             <h2 className="max-w-[15ch] text-[clamp(2.6rem,5.8vw,6rem)] font-medium leading-[0.95] tracking-[-0.05em]">
               {WORDS.map(({ w, accent }, i) => (

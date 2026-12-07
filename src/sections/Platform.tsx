@@ -136,7 +136,7 @@ export default function Platform() {
 
   useLayoutEffect(() => {
     const mm = gsap.matchMedia()
-    mm.add('(min-width: 1024px)', () => {
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
       const st = ScrollTrigger.create({
         trigger: root.current, start: 'top top', end: 'bottom bottom',
         onUpdate: (self) => {
@@ -160,7 +160,7 @@ export default function Platform() {
   const jump = (i: number) => {
     setActive(i)
     const el = root.current!
-    if (window.innerWidth < 1024) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const top = el.getBoundingClientRect().top + window.scrollY
     const span = el.offsetHeight - window.innerHeight
     getLenis()?.scrollTo(top + (span * (i + 0.2)) / n)
@@ -179,13 +179,13 @@ export default function Platform() {
   void Panel
 
   return (
-    <section ref={root} id="platform" className="relative py-24 lg:h-[var(--pf-h)] lg:py-0" style={{ ['--pf-h' as string]: `${n * 85 + 60}vh` }}>
-      <div className="lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:justify-center">
+    <section ref={root} id="platform" className="relative h-[var(--pf-h)] motion-reduce:h-auto motion-reduce:py-24" style={{ ['--pf-h' as string]: `${n * 85 + 60}vh` }}>
+      <div className="sticky top-0 flex h-[100svh] flex-col justify-center pt-16 motion-reduce:static motion-reduce:h-auto lg:pt-20">
         <div className="mx-auto w-full max-w-[1180px] px-5">
-          <div className="pf-head flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-end">
+          <div className="pf-head flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-end lg:gap-6">
             <div>
-              <p className="eyebrow mb-5">The control room / 004</p>
-              <h2 className="max-w-[16ch] text-[clamp(2.2rem,4.4vw,4.2rem)] font-medium leading-[0.98] tracking-[-0.045em]">{platform.title}</h2>
+              <p className="eyebrow mb-3 lg:mb-5">The control room</p>
+              <h2 className="max-w-[16ch] text-[clamp(1.9rem,4.4vw,4.2rem)] font-medium leading-[0.98] tracking-[-0.045em]">{platform.title}</h2>
             </div>
             <div className="flex w-full gap-2 lg:w-auto">
               {platform.tabs.map((t, i) => (
@@ -200,7 +200,7 @@ export default function Platform() {
           </div>
 
           {/* the lit frame */}
-          <div className="relative mt-12 [perspective:1600px] lg:mt-14">
+          <div className="relative mt-5 [perspective:1600px] sm:mt-8 lg:mt-14">
             {/* soft overhead light falling on the panel (no beam, no outline) */}
             <span aria-hidden="true" className="pointer-events-none absolute -top-40 left-1/2 h-72 w-[80%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(255,200,160,0.10),transparent)] blur-2xl" />
             <div className="pf-frame relative rounded-[22px] bg-[linear-gradient(180deg,#191110,#0c0706_40%)] p-1.5 shadow-[0_70px_120px_-50px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.07),inset_0_0_0_1px_rgba(255,255,255,0.035)]">
@@ -209,21 +209,21 @@ export default function Platform() {
                 <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[#5fd394] shadow-[0_0_8px_#5fd394]" /> Turbo console · {tab.k}</span>
                 <span className="tabular-nums">0{active + 1} / 0{n}</span>
               </div>
-              <div className="grid gap-4 p-3 md:grid-cols-[0.82fr_1.18fr] md:p-4">
+              <div className="grid gap-2 p-2 sm:gap-4 sm:p-3 md:grid-cols-[0.82fr_1.18fr] md:p-4">
                 <AnimatePresence mode="wait">
-                  <motion.div key={'t' + tab.k} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }} className="flex flex-col justify-between rounded-[14px] p-3 md:p-4">
+                  <motion.div key={'t' + tab.k} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }} className="flex flex-col justify-between rounded-[14px] px-2 pt-1 md:p-4">
                     <div>
                       <h3 className="text-[clamp(1.5rem,2.2vw,2rem)] font-medium leading-tight tracking-[-0.035em]">{tab.h}</h3>
-                      <p className="mt-3 text-[15px] leading-relaxed text-paper/62">{tab.d}</p>
+                      <p className="mt-3 hidden text-[15px] leading-relaxed text-paper/62 md:block">{tab.d}</p>
                     </div>
-                    <div className="mt-6 flex flex-wrap gap-1.5">
+                    <div className="mt-6 hidden flex-wrap gap-1.5 md:flex">
                       {tab.chips.map((c, k) => (
                         <motion.span key={c} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + k * 0.05 }} className="rounded-full border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-[12.5px] text-paper/75">{c}</motion.span>
                       ))}
                     </div>
                   </motion.div>
                 </AnimatePresence>
-                <div className="relative flex h-[380px] flex-col overflow-hidden rounded-[14px] bg-[#0d0706] md:h-[420px]">
+                <div className="relative flex h-[min(380px,50svh)] flex-col overflow-hidden rounded-[14px] bg-[#0d0706] md:h-[420px]">
                   <div className="relative min-h-0 flex-1 p-3">
                     <AnimatePresence mode="wait">
                       <motion.div key={tab.k} className="h-full" initial={{ opacity: 0, y: 14, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -10, filter: 'blur(8px)' }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { mcp } from '../content'
 import { FadeUp, SplitReveal } from '../components/ui/Reveal'
+import AgentLogo from '../components/ui/AgentLogo'
 
 const script = [
   { who: 'you', t: 'Launch a weekend reload for high-value poker regs in the EU.' },
@@ -127,7 +128,9 @@ export default function Mcp() {
             <p data-r className="mt-6 max-w-[44ch] text-[16.5px] leading-relaxed text-paper/65">{mcp.body}</p>
             <div data-r className="mt-8 flex flex-wrap gap-2">
               {models.map((m) => (
-                <button key={m} type="button" onMouseEnter={() => (boost.current = 1)} className="rounded-full border border-white/[0.08] bg-white/[0.03] px-4 py-2 text-[13.5px] text-paper/80 transition hover:border-turbo/50 hover:text-paper">{m}</button>
+                <button key={m} type="button" onMouseEnter={() => (boost.current = 1)} onFocus={() => (boost.current = 1)} className="flex items-center gap-2.5 rounded-full border border-white/[0.08] bg-white/[0.03] py-2 pl-2.5 pr-4 text-[13.5px] text-paper/80 transition hover:border-turbo/50 hover:bg-white/[0.06] hover:text-paper">
+                  <span className="grid h-7 w-7 place-items-center rounded-full bg-[#0b0605] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"><AgentLogo name={m} className="h-4 w-4" /></span>{m}
+                </button>
               ))}
             </div>
             <p data-r className="mt-6 text-[13.5px] text-paper/45">{mcp.foot}</p>
@@ -144,8 +147,8 @@ export default function Mcp() {
               const a = (i / models.length) * Math.PI * 2 - Math.PI / 2
               return (
                 <span key={m} className="absolute" style={{ left: `${50 + Math.cos(a) * 50}%`, top: `${50 + Math.sin(a) * 50}%` }}>
-                  <span className="mc-chip block -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-[#160b09]/95 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] px-3 py-1.5 text-[12px] text-paper/80 shadow-[0_0_20px_rgba(255,90,31,0.2)] backdrop-blur-md">
-                    <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-turbo align-middle" />{m}
+                  <span title={m} className="mc-chip grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[radial-gradient(circle_at_50%_30%,#241412,#0e0706)] shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_0_24px_rgba(255,90,31,0.28),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-md md:h-14 md:w-14">
+                    <AgentLogo name={m} className="h-5 w-5 md:h-6 md:w-6" />
                   </span>
                 </span>
               )

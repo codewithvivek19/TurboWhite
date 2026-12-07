@@ -87,23 +87,72 @@ function Chip({ radius = 1.6, height = 0.24, spin, logo, face = true }: { radius
   )
 }
 
+/** soft dark blob — the snail's contact shadow on the lacquer */
+function blobTexture() {
+  const c = document.createElement('canvas')
+  c.width = 256; c.height = 256
+  const g = c.getContext('2d')!
+  const r = g.createRadialGradient(128, 128, 0, 128, 128, 128)
+  r.addColorStop(0, 'rgba(0,0,0,0.85)'); r.addColorStop(0.45, 'rgba(0,0,0,0.45)'); r.addColorStop(1, 'rgba(0,0,0,0)')
+  g.fillStyle = r; g.fillRect(0, 0, 256, 256)
+  return new THREE.CanvasTexture(c)
+}
+
+/** the glossy trail the snail leaves across the chip — fades out behind it */
+function trailTexture() {
+  const c = document.createElement('canvas')
+  c.width = 1024; c.height = 128
+  const g = c.getContext('2d')!
+  const lin = g.createLinearGradient(0, 0, 1024, 0)
+  lin.addColorStop(0, 'rgba(255,255,255,0)'); lin.addColorStop(0.55, 'rgba(255,255,255,0.35)'); lin.addColorStop(1, 'rgba(255,255,255,0.9)')
+  g.fillStyle = lin
+  g.beginPath(); g.moveTo(0, 64); g.bezierCurveTo(300, 40, 700, 88, 1024, 64); g.lineTo(1024, 92); g.bezierCurveTo(700, 112, 300, 70, 0, 68); g.closePath(); g.fill()
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  return t
+}
+
+const STACK = 4 // chips under the house chip
+const CH = 0.24 // chip height
+const GAP = 0.006
+const TOP = (STACK + 1) * (CH + GAP) // top face of the house chip
+
 function Snail() {
   const tex = useLoader(THREE.TextureLoader, '/graphics/snail-3d-sm.webp')
   tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 8
   const ref = useRef<THREE.Mesh>(null!)
   const depth = useMemo(() => new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.5 }), [tex])
+  const blob = useMemo(blobTexture, [])
+  const trail = useMemo(trailTexture, [])
   const aspect = tex.image ? tex.image.width / tex.image.height : 1.2
-  const h = 1.45
+  const h = 1.3
   useFrame(({ clock }) => {
     if (!ref.current) return
-    ref.current.position.y = 0.12 + h / 2 + Math.sin(clock.elapsedTime * 3.2) * 0.025
-    ref.current.rotation.z = Math.sin(clock.elapsedTime * 1.6) * 0.015
+    const t = clock.elapsedTime
+    // a slow crawl: the body stretches and settles, never floats
+    ref.current.scale.set(1 + Math.sin(t * 2.4) * 0.012, 1 - Math.sin(t * 2.4) * 0.01, 1)
+    ref.current.rotation.z = Math.sin(t * 1.2) * 0.01
   })
   return (
-    <mesh ref={ref} position={[0.05, 0.12 + h / 2, 0.15]} castShadow customDepthMaterial={depth}>
-      <planeGeometry args={[h * aspect, h]} />
-      <meshStandardMaterial map={tex} emissiveMap={tex} emissive="#ffffff" emissiveIntensity={0.62} transparent alphaTest={0.5} roughness={0.45} side={THREE.DoubleSide} />
-    </mesh>
+    <group position={[0.05, TOP, 0.25]}>
+      {/* contact shadow + trail lie on the chip face */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.02, 0.003, 0.02]}>
+        <planeGeometry args={[h * aspect * 0.82, 0.42]} />
+        <meshBasicMaterial map={blob} transparent depthWrite={false} opacity={0.9} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, -0.08]} position={[-0.95, 0.004, 0.08]} receiveShadow>
+        <planeGeometry args={[1.5, 0.19]} />
+        <meshPhysicalMaterial map={trail} transparent depthWrite={false} color="#ffe6d6" roughness={0.05} clearcoat={1} clearcoatRoughness={0.02} emissive="#ff9a66" emissiveIntensity={0.18} emissiveMap={trail} opacity={0.75} />
+      </mesh>
+      {/* the sprite stands on its foot and leans back to face the camera */}
+      <group rotation={[-0.27, 0, 0]}>
+        <mesh ref={ref} position={[0, h / 2 - 0.035, 0]} castShadow customDepthMaterial={depth}>
+          <planeGeometry args={[h * aspect, h]} />
+          <meshStandardMaterial map={tex} emissiveMap={tex} emissive="#ffffff" emissiveIntensity={0.4} color="#ffe9dc" transparent alphaTest={0.5} roughness={0.35} side={THREE.DoubleSide} />
+        </mesh>
+      </group>
+    </group>
   )
 }
 
@@ -115,16 +164,16 @@ function Scene({ spin }: { spin: MutableRefObject<number> }) {
   return (
     <>
       <color attach="background" args={['#070404']} />
-      <fog attach="fog" args={['#070404', 7, 14]} />
-      <ambientLight intensity={0.06} />
+      <fog attach="fog" args={['#070404', 8, 16]} />
+      <ambientLight intensity={0.05} />
       {/* the one overhead spot */}
-      <primitive object={target} position={[0, 0, 0]} />
+      <primitive object={target} position={[0, TOP * 0.6, 0]} />
       <spotLight
         ref={spot}
-        position={[0.2, 6.2, 0.9]}
-        angle={0.36}
-        penumbra={0.75}
-        intensity={140}
+        position={[0.4, 7.6, 1.4]}
+        angle={0.34}
+        penumbra={0.8}
+        intensity={190}
         decay={2}
         color="#ffe2cc"
         castShadow
@@ -133,20 +182,30 @@ function Scene({ spin }: { spin: MutableRefObject<number> }) {
         shadow-bias={-0.0004}
         shadow-radius={6}
       />
-      {/* warm kicker from behind so the edge reads against the dark */}
-      <pointLight position={[-2.6, 1.2, -2.4]} intensity={6} color="#ff5a1f" distance={8} />
+      {/* soft warm fill from the camera side so the sprite sits in the same light */}
+      <pointLight position={[0.6, TOP + 1.4, 3.2]} intensity={3.2} color="#ffd2b0" distance={7} />
+      {/* warm kicker from behind so the edges read against the dark */}
+      <pointLight position={[-2.6, TOP + 0.6, -2.4]} intensity={9} color="#ff5a1f" distance={9} />
       {/* floor */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.12, 0]} receiveShadow>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
         <planeGeometry args={[30, 30]} />
         <meshStandardMaterial color="#120a08" roughness={0.85} metalness={0} />
       </mesh>
-      <Chip spin={spin} logo={logo} />
+      {/* the house: a stack, the top chip carries the mark and spins under the snail */}
+      {Array.from({ length: STACK }).map((_, i) => (
+        <group key={i} position={[Math.sin(i * 2.1) * 0.03, CH / 2 + i * (CH + GAP), Math.cos(i * 1.7) * 0.03]} rotation={[0, i * 0.9, 0]}>
+          <Chip height={CH} face={false} />
+        </group>
+      ))}
+      <group position={[0, CH / 2 + STACK * (CH + GAP), 0]}>
+        <Chip height={CH} spin={spin} logo={logo} />
+      </group>
       <Snail />
       {/* stacks waiting in the dark */}
       {[[-3.1, -0.6, 3], [2.9, -1.1, 2]].map(([x, z, n], k) => (
-        <group key={k} position={[x, 0, z]}>
+        <group key={k} position={[x, 0.11, z]}>
           {Array.from({ length: n }).map((_, i) => (
-            <group key={i} position={[0, i * 0.25, 0]} rotation={[0, i * 0.7, 0]}>
+            <group key={i} position={[0, i * 0.23, 0]} rotation={[0, i * 0.7, 0]}>
               <Chip radius={0.75} height={0.22} face={false} />
             </group>
           ))}
@@ -158,7 +217,7 @@ function Scene({ spin }: { spin: MutableRefObject<number> }) {
 
 export default function ChipScene({ spin }: { spin: MutableRefObject<number> }) {
   return (
-    <Canvas shadows dpr={[1, 1.75]} camera={{ position: [0, 2.9, 5.4], fov: 32 }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }} onCreated={({ camera }) => camera.lookAt(0, 0.55, 0)}>
+    <Canvas shadows dpr={[1, 1.75]} camera={{ position: [0, 3.9, 6.6], fov: 32 }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }} onCreated={({ camera }) => camera.lookAt(0, 1.05, 0)}>
       <Scene spin={spin} />
     </Canvas>
   )

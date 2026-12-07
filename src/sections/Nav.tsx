@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { announcement, megaMenu, nav } from '../content'
 import Button from '../components/ui/Button'
+import AgentLogo from '../components/ui/AgentLogo'
 import { scrollState } from '../lib/smooth'
 
 export function Logo({ className = 'h-9' }: { className?: string }) {
@@ -109,7 +110,7 @@ export default function Nav() {
                 <p className="relative mt-2 text-[13px] leading-relaxed text-paper/80">{megaMenu.ai.d}</p>
                 <div className="relative mt-6 flex flex-wrap gap-1.5">
                   {megaMenu.ai.models.map((m) => (
-                    <span key={m} className="rounded-full border border-white/15 bg-black/20 px-2.5 py-1 text-[10.5px]">{m}</span>
+                    <span key={m} className="flex items-center gap-1.5 rounded-full border border-white/15 bg-black/20 py-1 pl-1.5 pr-2.5 text-[10.5px]"><AgentLogo name={m} className="h-3.5 w-3.5" />{m}</span>
                   ))}
                 </div>
                 <p className="relative mt-6 text-[12px] text-paper/70">{megaMenu.ai.foot} <span className="text-paper">Explore →</span></p>
@@ -121,16 +122,28 @@ export default function Nav() {
         <AnimatePresence>
           {mobile && (
             <motion.div
-              initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
-              className="glass mt-2 rounded-3xl p-4 lg:hidden" style={{ background: 'rgba(14,6,5,0.92)' }}
+              initial={{ opacity: 0, y: -10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10, scale: 0.98 }}
+              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              className="glass mt-2 origin-top overflow-hidden rounded-[28px] p-2 lg:hidden" style={{ background: 'rgba(14,6,5,0.94)' }}
             >
-              {nav.links.map((l) => (
-                <a key={l} href={l === 'Products' ? '#products' : l === 'System' ? '#platform' : l === 'MCP' ? '#mcp' : '#faq'} onClick={() => setMobile(false)} className="block border-b border-white/5 py-3 text-lg">{l}</a>
-              ))}
-              <div className="mt-4 flex gap-2">
-                <Button>{nav.sales}</Button>
-                <Button variant="ghost">{nav.login}</Button>
-              </div>
+              <ul className="px-2 pt-1">
+                {nav.links.map((l, i) => (
+                  <motion.li key={l} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + i * 0.05, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
+                    <a
+                      href={l === 'Products' ? '#products' : l === 'System' ? '#platform' : l === 'MCP' ? '#mcp' : '#faq'}
+                      onClick={() => setMobile(false)}
+                      className="group flex min-h-[60px] items-center justify-between border-b border-white/[0.06] px-2 text-[clamp(1.5rem,6.4vw,2rem)] font-medium tracking-[-0.035em] text-paper/90 active:text-paper"
+                    >
+                      {l}
+                      <span className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.05] text-[15px] text-paper/60 transition group-active:bg-turbo group-active:text-void">↗</span>
+                    </a>
+                  </motion.li>
+                ))}
+              </ul>
+              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.28, duration: 0.4 }} onClick={() => setMobile(false)} className="mt-3 grid gap-2 sm:grid-cols-2">
+                <Button className="h-[52px] w-full justify-center text-[15px]" href="#cta">{nav.sales}</Button>
+                <Button variant="ghost" className="h-[52px] w-full justify-center text-[15px]" href="#platform">{nav.login}</Button>
+              </motion.div>
             </motion.div>
           )}
         </AnimatePresence>

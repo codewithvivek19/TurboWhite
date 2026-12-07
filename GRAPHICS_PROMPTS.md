@@ -159,57 +159,160 @@ In this Vite + React project (TurboWhiteLabel), integrate the generated graphics
 
 ---
 
-## 10. Worlds bento — typographic series (replaces the snail campaign art)
+## 10. Worlds — social post series (18 posts, text baked in)
 
-Six text-led key visuals, one per world. Same art direction across all six so the
-bento reads as one system. Generate all six in one Codex call so they match.
-Drop the outputs in `public/graphics/` with the exact filenames — the site swaps
-them in automatically (it falls back to the current art until they exist).
+"One engine. Different worlds." shows these posts as-is: **no text is laid over them
+in code**, so everything a reader needs is inside the image. They should look like a
+real brand's Instagram / Pinterest feed (think Revolut, Nothing, Stripe Sessions,
+Apple product posts), not abstract 3D art: a concrete hero subject, a real headline,
+a short line of copy, the logo, a CTA. Run the three prompts below separately
+(6 posts each) and attach `public/turbo-logo-light.png` plus your reference posts
+to each call. Filenames are fixed — the site picks them up on reload.
+
+### Shared brief (paste at the top of each of the three calls)
 
 ```
-Create 6 images for the Turbo White Label website "Worlds" bento grid.
-Save as WebP, quality 86, exact filenames and sizes:
-  public/graphics/type-casino.webp       1200×1500 (portrait)
-  public/graphics/type-markets.webp      1200×1500
-  public/graphics/type-sportsbook.webp   1200×1500
-  public/graphics/type-poker.webp        1200×1500
-  public/graphics/type-packs.webp        1200×1500
-  public/graphics/type-launch.webp       2400×1000 (wide banner)
+You are designing a social media post series for TURBO WHITE LABEL, a white-label
+real-money platform (casino, prediction markets, sportsbook, lottery, poker, card packs).
+Attached: the Turbo logo (use it exactly, never redraw it) and reference posts — match
+their level of finish, layout discipline and realism.
 
-ART DIRECTION — typographic, not illustrative:
-- Each image is a TYPE COMPOSITION. The word is the hero object. No mascots, no snails,
-  no people, no dice, no coins, no casino clichés, no logos.
-- One giant word per image, set in a heavy, tight grotesk (Druk / Monument Extended /
-  Neue Haas Grotesk Display Black feel), tracking −4%, cropped by the frame edges so it
-  feels bigger than the canvas. Spell the words EXACTLY as given, uppercase:
-    casino → "HOUSE"      markets → "ODDS"      sportsbook → "LIVE"
-    poker → "RAKE"        packs → "PULL"        launch → "TURBO"
-- Treat the letterforms as physical objects: deep-extruded lacquer type (5–8% depth)
-  in crimson #7D140D → blood #B3220F, front faces catching a hot rim of light in
-  turbo orange #FF5A1F and amber #FCDF68, highlights near white #FFF4EA.
-- Light: ONE hard key light from top-right, raking across the letter faces; the rest falls
-  into void black #070404. Light spills onto a dark glossy floor with a soft reflection.
-- Texture: a subtle ordered-dither / halftone grain (4px Bayer-like dot pattern) in the
-  shadows and the air around the light — retro-digital, like a dithered photograph.
-  Never over the brightest highlights.
-- Small secondary typography (crisp, flat, warm paper #F5EFE6, 1–2% of the canvas):
-  a single mono-free label in a clean grotesk at the bottom-left, exactly:
-    casino "01 — Online casino"   markets "02 — Prediction markets"
-    sportsbook "03 — Sportsbook"  poker "04 — Poker platform"
-    packs "05 — Pack ripping"     launch "06 — One engine. Every world."
-  and a thin hairline rule above it. Nothing else written anywhere.
-- Per-world motif, expressed ONLY through the type treatment:
-    HOUSE   letters stacked like a vault door, one horizontal slit of light through them
-    ODDS    letters split by a rising price line of light (thin, glowing) cutting across
-    LIVE    letters motion-smeared to the right with horizontal speed streaks
-    RAKE    letters sliced into thin horizontal strips, offset like a fanned chip stack
-    PULL    letters peeling up off a surface like a foil pack tear, light leaking from the seam
-    TURBO   letters with an extreme speed blur trailing left, a single hot streak through the O
-- Keep the LEFT 40% of the portrait images and the LEFT 45% of the wide banner darker
-  and calmer — UI text is placed over that area on the site.
-- Palette strictly: #070404 #2A0B07 #7D140D #B3220F #FF5A1F #F58220 #FCDF68 #FFF4EA #F5EFE6.
-- Photoreal render quality (Octane / Redshift look), 35mm, shallow depth of field on the
-  far letters only. No watermark, no extra text, no gibberish glyphs.
+FORMAT  Instagram portrait post, 1080×1350 px, WebP quality 88. One post per file.
+
+LAYOUT (identical grid on every post, 64 px safe margin):
+  • Top-left: the attached Turbo logo, ~170 px wide. Top-right: small counter "01/06" etc.
+  • Headline: 2–6 words, set huge (110–150 px), tight leading, in a clean neo-grotesk
+    (Geist / Inter Display / Neue Haas feel), warm white #F5EFE6. Exactly ONE word of the
+    headline in an elegant italic serif (Instrument Serif feel) in soft orange #FF9B6A —
+    the word marked with *asterisks* below. Headline sits in the top third.
+  • Sub-line: one sentence, 30–34 px, #F5EFE6 at 70% opacity, max 2 lines, under the headline.
+  • Hero subject: a PHOTOREAL product photograph filling the lower 55–60% of the post —
+    real objects, real materials, real light. Never abstract shapes, blobs, swirls or icons.
+    Where a screen appears, show a crisp, believable app UI in the Turbo style (dark UI,
+    orange accents, real numbers) — no gibberish text on screens.
+  • Bottom: a pill button with the CTA text (#FF5A1F fill, #070404 text, 28 px) bottom-left,
+    and "turbowhitelabel.com" small at bottom-right.
+
+LIGHT  One warm key light (studio softbox or a single spotlight from above-right), deep
+  black falloff, a warm orange rim, soft floor reflection. Cinematic, expensive, quiet.
+  Background is near-black #070404 → ember #2A0B07, with a faint ordered-dither grain
+  in the shadows only.
+PALETTE ONLY  #070404 #2A0B07 #7D140D #B3220F #FF5A1F #F58220 #FCDF68 #F5EFE6.
+TYPE RULES  Spell every word EXACTLY as given. No other text anywhere. No monospace fonts.
+  No lorem ipsum, no fake glyphs, no watermark. Text must be perfectly sharp and kerned.
+SERIES  All six posts in a call share the same grid, type sizes and light, so they read
+  as one feed when placed side by side.
+```
+
+### Call 1 — Products (`public/graphics/world-products-*.webp`)
+
+```
+[paste the shared brief]
+
+01 casino.webp      Headline: "Your *casino.* Your name."
+                    Sub: "Slots, live dealer and tables — launched under your brand in weeks."
+                    Hero: a phone standing on black marble showing a branded casino lobby
+                    (game tiles, balance $2,481.20); a short stack of glossy red chips beside it.
+                    CTA: "Launch a casino"
+02 markets.webp     Headline: "Every question is a *market.*"
+                    Sub: "Create, price and resolve prediction markets in one click."
+                    Hero: a phone held at an angle showing a market card "Will the Fed cut
+                    rates in March?" with YES 64¢ / NO 36¢ buttons and a rising orange line chart.
+                    CTA: "Open a market"
+03 sportsbook.webp  Headline: "Every line, *live.*"
+                    Sub: "In-play odds, bet builders and cash-out — on your brand."
+                    Hero: a match ball on floodlit stadium turf at night, shallow depth of
+                    field; a phone in the foreground showing a live odds slip.
+                    CTA: "Go live"
+04 lottery.webp     Headline: "Own the *draw.*"
+                    Sub: "Branded draws with provably fair results."
+                    Hero: a glass lottery drum with glossy red and amber numbered balls,
+                    one ball "07" lifted into the light.
+                    CTA: "Run a draw"
+05 poker.webp       Headline: "Run the *table.*"
+                    Sub: "Cash games and tournaments. One player, one wallet."
+                    Hero: top-down crimson felt poker table, two hole cards (A♠ K♠), neat chip
+                    stacks, a dealer button — lit by one overhead pendant.
+                    CTA: "Deal in"
+06 packs.webp       Headline: "Rip. Reveal. *Vault.*"
+                    Sub: "Live pack openings with provable odds and real fulfilment."
+                    Hero: hands tearing a foil trading-card pack; a holographic gold card
+                    sliding out, catching the light.
+                    CTA: "Open a pack"
+```
+
+### Call 2 — Infrastructure (`public/graphics/world-infrastructure-*.webp`)
+
+```
+[paste the shared brief]
+
+01 payments.webp     Headline: "Money in. Money *out.*"
+                     Sub: "Cards, ACH, open banking and stablecoins — routed and reconciled."
+                     Hero: a matte black metal card with a subtle embossed snail, resting on a
+                     dark stone slab next to a contactless terminal showing "Approved".
+                     CTA: "See payments"
+02 aggregation.webp  Headline: "Every provider. One *contract.*"
+                     Sub: "Hundreds of games and PSPs behind a single integration."
+                     Hero: a tablet on a dark desk showing a grid of game thumbnails (warm,
+                     varied, believable), slight reflection on the glass.
+                     CTA: "Browse the catalogue"
+03 wallets.webp      Headline: "One balance. Every *world.*"
+                     Sub: "Double-entry ledger per player and per currency."
+                     Hero: a phone showing a wallet screen "$2,481.20" with casino, markets and
+                     poker sub-balances; a single red chip next to it.
+                     CTA: "See the ledger"
+04 compliance.webp   Headline: "Verified *once.*"
+                     Sub: "KYC and AML across every product from a single profile."
+                     Hero: a passport and a phone side by side; the phone shows a face-scan
+                     frame and a green "Verified" check.
+                     CTA: "How we verify"
+05 multitenant.webp  Headline: "Ten brands. One *room.*"
+                     Sub: "Run every brand from one control plane."
+                     Hero: a laptop showing a dashboard with four brand cards (different colour
+                     swatches, logos as simple letter marks), a coffee cup out of focus.
+                     CTA: "Add a brand"
+06 deploys.webp      Headline: "Local, *everywhere.*"
+                     Sub: "Region-pinned data and edge delivery in every market."
+                     Hero: a photoreal night-side Earth from orbit, city lights glowing orange,
+                     a few thin arcs of light linking regions.
+                     CTA: "Pick a region"
+```
+
+### Call 3 — Operations (`public/graphics/world-operations-*.webp`)
+
+```
+[paste the shared brief]
+
+01 mcp.webp          Headline: "Let the agents work the *floor.*"
+                     Sub: "Campaigns, bonuses and fraud queues — you approve every move."
+                     Hero: a laptop on a dark desk; screen shows a chat-style agent panel with a
+                     proposal card "Weekend reload for 1,284 EU players" and an orange "Approve" button.
+                     CTA: "Meet Turbo MCP"
+02 campaigns.webp    Headline: "A bonus before *lunch.*"
+                     Sub: "Free spins, reloads, missions — configured in minutes."
+                     Hero: a phone lock screen with a push notification "50% reload up to $200 —
+                     tonight only", lit warmly, on a dark linen surface.
+                     CTA: "Build a campaign"
+03 fraud.webp        Headline: "Catch it *first.*"
+                     Sub: "Risk signals, velocity rules and cases in one queue."
+                     Hero: a monitor in a dark room showing a review queue with one row
+                     highlighted red "Velocity · 14 deposits / 3 min", a hand on the mouse.
+                     CTA: "Open the queue"
+04 segments.webp     Headline: "Know every *player.*"
+                     Sub: "Slice by value, behaviour and geography — act on it live."
+                     Hero: three player profile cards fanned out on glass, each with avatar
+                     initials, tier badge and lifetime value.
+                     CTA: "Build a segment"
+05 reporting.webp    Headline: "GGR, *live.*"
+                     Sub: "GGR, NGR, handle and retention in real time."
+                     Hero: a large display showing "$1,284,390" net gaming revenue with an orange
+                     area chart, reflected on a glossy desk.
+                     CTA: "See reporting"
+06 responsible.webp  Headline: "Play with *care.*"
+                     Sub: "Limits, cool-offs and self-exclusion, on by default."
+                     Hero: a phone showing a deposit-limit screen ($200 / week slider, toggle on),
+                     soft warm light, calm composition, a plant leaf out of focus.
+                     CTA: "Our approach"
 ```
 
 ---

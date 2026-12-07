@@ -2,7 +2,6 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { productTabs } from '../content'
-import { DitherGlow, LitCard } from '../components/ui/Lit'
 
 /**
  * WORLDS — "One engine. Different worlds."
@@ -19,19 +18,6 @@ const POSTERS: Record<Chapter, string[]> = {
   Products: ['casino', 'markets', 'sportsbook', 'lottery', 'poker', 'packs'].map((slug) => `/graphics/world-products-${slug}.webp`),
   Infrastructure: ['payments', 'aggregation', 'wallets', 'compliance', 'multitenant', 'deploys'].map((slug) => `/graphics/world-infrastructure-${slug}.webp`),
   Operations: ['mcp', 'campaigns', 'fraud', 'segments', 'reporting', 'responsible'].map((slug) => `/graphics/world-operations-${slug}.webp`),
-}
-
-function ChapterCard({ i, name, n }: { i: number; name: string; n: number }) {
-  return (
-    <div data-chapter-start className="pw-item relative flex h-full w-[54vw] shrink-0 snap-start flex-col justify-between rounded-[28px] p-7 sm:w-[300px] md:w-[320px]">
-      <span className="text-[13px] font-medium text-turbo">0{i + 1} / 0{CHAPTERS.length}</span>
-      <div>
-        <p className="text-[clamp(2.4rem,4vw,3.4rem)] font-medium leading-[0.95] tracking-[-0.045em]">{name}</p>
-        <p className="mt-3 text-[14px] text-paper/50">{n} pieces, one wallet</p>
-      </div>
-      <span aria-hidden="true" className="absolute right-0 top-[12%] h-[76%] w-px bg-gradient-to-b from-transparent via-white/10 to-transparent" />
-    </div>
-  )
 }
 
 export default function Products() {
@@ -101,13 +87,12 @@ export default function Products() {
     if (st) window.scrollTo({ top: st.start + (target.offsetLeft / Math.max(1, el.scrollWidth - el.clientWidth)) * (st.end - st.start) })
   }
 
-  let idx = 0
   return (
     <section ref={root} id="products" className="relative">
-      <div className="pw-pin relative flex min-h-[100svh] flex-col justify-center overflow-hidden py-24 md:py-0">
+      <div className="pw-pin relative flex min-h-[100svh] flex-col justify-center overflow-hidden py-24 md:pb-6 md:pt-24">
         <div className="pw-head mx-auto flex w-full max-w-[1300px] flex-col gap-6 px-5 md:flex-row md:items-end md:justify-between md:px-8">
           <div>
-            <p className="eyebrow mb-5">The worlds / 003</p>
+            <p className="eyebrow mb-5">The worlds</p>
             <h2 className="max-w-[12ch] text-[clamp(2.4rem,5vw,5rem)] font-medium leading-[0.95] tracking-[-0.05em]">
               One engine. <span className="serif-i font-normal text-[#ff9b6a]">Different</span> worlds.
             </h2>
@@ -124,33 +109,22 @@ export default function Products() {
           </div>
         </div>
 
-        {/* the track */}
+        {/* the track — the posters carry their own type; no text is laid over them */}
         <div ref={track} className="pw-track mt-10 overflow-x-auto overscroll-x-contain [scrollbar-width:none] md:mt-14 md:overflow-visible [&::-webkit-scrollbar]:hidden snap-x snap-mandatory md:snap-none">
-          <div className="pw-rail relative flex h-[460px] w-max gap-4 will-change-transform md:h-[min(560px,58vh)]" style={{ paddingInline: 'max(1.25rem, calc((100vw - 1300px) / 2 + 2rem))' }}>
+          <div className="pw-rail relative flex h-[min(92vw,60svh)] w-max gap-3 will-change-transform sm:gap-4 md:h-[min(560px,58vh)]" style={{ paddingInline: 'max(1.25rem, calc((100vw - 1300px) / 2 + 2rem))' }}>
             {CHAPTERS.map((c, ci) => (
-              <div key={c} className="contents">
-                <ChapterCard i={ci} name={c} n={productTabs[c].length} />
-                {productTabs[c].map((p, i) => {
-                  const wide = c === 'Products'
-                  idx++
-                  return (
-                    <LitCard key={c + p.t} className={`pw-item h-full shrink-0 snap-start ${wide ? 'w-[82vw] sm:w-[420px] md:w-[min(440px,34vw)]' : 'w-[78vw] sm:w-[340px] md:w-[min(360px,28vw)]'}`}>
-                      <img src={POSTERS[c][i]} alt="" loading="lazy" decoding="async" className="pw-art absolute inset-0 h-full w-full object-cover object-top" />
-                      <DitherGlow className="-bottom-24 left-1/2 h-56 w-[120%] -translate-x-1/2 opacity-35 transition-opacity duration-700 group-hover:opacity-75" />
-                      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,4,4,0)_35%,rgba(7,4,4,0.6)_65%,#070404)]" />
-                      <div className="relative flex h-full flex-col justify-between p-6 md:p-7">
-                        <div className="flex items-center justify-between text-[12.5px] text-paper/55">
-                          <span className="rounded-full bg-black/40 px-2.5 py-1 backdrop-blur-md">{String(idx).padStart(2, '0')}</span>
-                          <span className="grid h-9 w-9 place-items-center rounded-full bg-black/40 backdrop-blur-md transition-all duration-500 group-hover:rotate-45 group-hover:bg-turbo group-hover:text-void">↗</span>
-                        </div>
-                        <div>
-                          <h3 className="text-[clamp(1.6rem,2.2vw,2.2rem)] font-medium leading-[0.98] tracking-[-0.04em]">{p.t}</h3>
-                          <p className="mt-2.5 max-w-[32ch] text-[14.5px] leading-relaxed text-paper/65">{p.d}</p>
-                        </div>
-                      </div>
-                    </LitCard>
-                  )
-                })}
+              <div key={c} className={`flex h-full shrink-0 gap-3 sm:gap-4 ${ci ? 'ml-5 md:ml-10' : ''}`}>
+                {productTabs[c].map((p, i) => (
+                  <figure
+                    key={c + p.t}
+                    {...(i === 0 ? { 'data-chapter-start': '' } : {})}
+                    className="pw-item group relative aspect-[4/5] h-full shrink-0 snap-center overflow-hidden rounded-[22px] bg-[#0c0706] shadow-[0_40px_80px_-40px_rgba(0,0,0,0.95),inset_0_0_0_1px_rgba(255,255,255,0.06)] md:snap-start"
+                  >
+                    <img src={POSTERS[c][i]} alt={`${p.t} — ${p.d}`} loading="lazy" decoding="async" draggable={false} className="pw-art absolute inset-0 h-full w-full select-none object-cover transition-transform duration-[1.2s] ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.035]" />
+                    {/* glass edge + a breath of top light */}
+                    <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[22px] shadow-[inset_0_1px_0_rgba(255,255,255,0.10),inset_0_0_0_1px_rgba(255,255,255,0.05)]" />
+                  </figure>
+                ))}
               </div>
             ))}
             <div aria-hidden="true" className="w-1 shrink-0" />

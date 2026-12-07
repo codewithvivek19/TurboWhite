@@ -15,7 +15,7 @@ export function Faq() {
     <section id="faq" className="relative py-28 md:py-36">
       <div className="mx-auto grid max-w-[1300px] grid-cols-1 gap-12 px-5 md:px-8 lg:grid-cols-[0.8fr_1.2fr]">
         <div className="lg:sticky lg:top-28 lg:self-start">
-          <p className="eyebrow mb-5">FAQ / 006</p>
+          <p className="eyebrow mb-5">FAQ</p>
           <SplitReveal text="Questions operators ask" className="max-w-[12ch] text-[clamp(2.2rem,4.4vw,4rem)] font-medium leading-[0.98] tracking-[-0.045em]" />
           <p className="mt-6 max-w-[34ch] text-[15px] leading-relaxed text-paper/55">Still curious? The team behind the platform answers within a working day.</p>
         </div>
@@ -68,7 +68,7 @@ export function Cta() {
     <section ref={root} id="cta" className="relative overflow-hidden py-28 md:py-40">
       <div className="relative mx-auto grid max-w-[1300px] items-center gap-6 px-5 md:px-8 lg:grid-cols-[1fr_1.05fr] lg:gap-10">
         <div className="relative z-10">
-          <p className="eyebrow mb-6">Start here / 007</p>
+          <p className="eyebrow mb-6">Start here</p>
           <SplitReveal text={cta.title} className="max-w-[12ch] text-[clamp(2.8rem,6vw,6rem)] font-medium leading-[0.95] tracking-[-0.05em]" />
           <p className="mt-6 max-w-[40ch] text-[17px] leading-relaxed text-paper/65">{cta.body}</p>
           <div className="mt-10 flex flex-wrap gap-3" onMouseEnter={() => rev(true)} onMouseLeave={() => rev(false)}>
@@ -79,7 +79,7 @@ export function Cta() {
 
         {/* the house: a real 3D chip under one overhead spotlight, the snail riding it */}
         <div className="cta-stage relative mx-auto aspect-square w-full max-w-[640px]" onMouseEnter={() => rev(true)} onMouseLeave={() => rev(false)}>
-          <div className="absolute inset-0 overflow-hidden rounded-[28px] [mask-image:radial-gradient(75%_75%_at_50%_50%,#000_55%,transparent_100%)]">
+          <div className="absolute inset-0 overflow-hidden rounded-[28px] [mask-image:radial-gradient(closest-side,#000_62%,transparent_98%)]">
             {mounted && (
               <Suspense fallback={null}>
                 <ChipScene spin={spin} />

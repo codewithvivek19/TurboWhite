@@ -123,7 +123,7 @@ export const rail = {
 }
 
 export const mcp = {
-  eyebrow: 'Turbo MCP / 002',
+  eyebrow: 'Turbo MCP',
   title: 'Let the agents work the floor.',
   body: 'Campaigns, bonuses, fraud queues, segments and reporting through an open protocol. Keep the approvals. Lose the busywork.',
   models: ['OpenAI', 'Claude', 'Gemini', 'Grok', 'DeepSeek'],
