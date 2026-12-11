@@ -30,6 +30,7 @@ export const beamState = {
   blend: 0, // 0 = land on lid edge, 1 = land on console edge
   impactT: 0.78, // where along the edge the beam lands (0 = left corner, 1 = right corner)
   cell: 3, // dither cell size for the atmosphere (CSS px)
+  x: -1, // where the beam column sits on screen (viewport CSS px), for layout to keep copy clear of it
 }
 
 if (import.meta.env.DEV) (window as unknown as { __beam: typeof beamState }).__beam = beamState
@@ -305,6 +306,7 @@ function Beam({ from, to }: { from: Corners; to: Corners }) {
       const k = beamState.blend
       u.uA.value.copy(a0).lerp(a1, k)
       u.uB.value.copy(b0).lerp(b1, k)
+      beamState.x = (u.uA.value.x + (u.uB.value.x - u.uA.value.x) * beamState.impactT) / dpr + cr.left
     }
     u.uImpactT.value = beamState.impactT
     u.uPower.value = beamState.power

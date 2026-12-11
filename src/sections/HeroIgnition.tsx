@@ -191,6 +191,28 @@ export default function HeroIgnition() {
     return () => mq.removeEventListener('change', on)
   }, [])
   const root = useRef<HTMLElement>(null)
+  const side = useRef<HTMLDivElement>(null)
+
+  // keep the right-hand copy clear of the beam column at every width (the beam's x
+  // depends on the lid's projected size, the copy's on the grid — they can collide)
+  useEffect(() => {
+    let id = 0, pad = -1
+    const tick = () => {
+      const el = side.current
+      if (el && scrollState.y < window.innerHeight * 0.5) {
+        let want = 0
+        if (window.innerWidth >= 1024 && beamState.x > 0) {
+          const left = el.getBoundingClientRect().left
+          const clear = beamState.x + 36 // beam core + its halo
+          if (clear > left - 8 && beamState.x < left + el.offsetWidth * 0.6) want = Math.min(140, Math.round(clear - left))
+        }
+        if (want !== pad) { pad = want; el.style.paddingLeft = want ? `${want}px` : '' }
+      }
+      id = requestAnimationFrame(tick)
+    }
+    id = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(id)
+  }, [])
   const lidL = useRef<HTMLSpanElement>(null)
   const lidR = useRef<HTMLSpanElement>(null)
   const conL = useRef<HTMLSpanElement>(null)
@@ -441,7 +463,7 @@ export default function HeroIgnition() {
               <span className="h-line block overflow-hidden pb-[0.12em] text-[1.1em] font-normal leading-[0.9]"><span className="inline-block"><FlipWords words={hero.words} /></span></span>
             </h1>
           </div>
-          <div className="lg:pb-3">
+          <div ref={side} className="lg:pb-3">
             <p className="h-sub max-w-[26rem] text-[15px] leading-relaxed text-paper/70 md:text-[16px]">{hero.sub}</p>
             <div className="h-cta mt-6 flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center md:mt-7 md:gap-4">
               <Button variant="glow">{hero.primary}</Button>
