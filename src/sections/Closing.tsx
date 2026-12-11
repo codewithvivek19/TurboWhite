@@ -1,13 +1,14 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import gsap from 'gsap'
 import { cta, faq, footer } from '../content'
+import RefractionWave from '../components/webgl/RefractionWave'
 import Button from '../components/ui/Button'
 import { SplitReveal } from '../components/ui/Reveal'
 import { Logo } from './Nav'
 
 const ChipScene = lazy(() => import('../components/webgl/ChipScene'))
-import { DitherGlow, EdgeLight } from '../components/ui/Lit'
+import { EdgeLight } from '../components/ui/Lit'
 
 export function Faq() {
   const [open, setOpen] = useState<number | null>(0)
@@ -50,17 +51,34 @@ export function Cta() {
   const root = useRef<HTMLElement>(null)
   const spin = useRef(1)
   const [mounted, setMounted] = useState(false)
+  const [showMotion, setShowMotion] = useState(false)
+  const [sceneReady, setSceneReady] = useState(false)
+  const onSceneReady = useCallback(() => setSceneReady(true), [])
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setMounted(true), { rootMargin: '500px' })
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return
+      setMounted(true)
+      io.disconnect()
+    }, { rootMargin: '500px' })
     io.observe(root.current!)
     return () => io.disconnect()
   }, [])
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px) and (pointer: fine) and (prefers-reduced-motion: no-preference)')
+    const sync = () => {
+      setShowMotion(query.matches)
+      if (!query.matches) setSceneReady(false)
+    }
+    sync()
+    query.addEventListener('change', sync)
+    return () => query.removeEventListener('change', sync)
+  }, [])
   useLayoutEffect(() => {
-    const ctx = gsap.context(() => {
+    const mm = gsap.matchMedia(root)
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
       gsap.fromTo('.cta-stage', { y: 100, opacity: 0, scale: 0.92 }, { y: 0, opacity: 1, scale: 1, ease: 'none', scrollTrigger: { trigger: root.current, start: 'top bottom', end: 'center 60%', scrub: 1 } })
-      gsap.fromTo('.cta-spot', { opacity: 0 }, { opacity: 1, ease: 'none', scrollTrigger: { trigger: root.current, start: 'top 70%', end: 'center 55%', scrub: 1 } })
-    }, root)
-    return () => ctx.revert()
+    })
+    return () => mm.revert()
   }, [])
   const rev = (fast: boolean) => gsap.to(spin, { current: fast ? 5 : 1, duration: 0.7, ease: 'power2.out' })
 
@@ -77,25 +95,19 @@ export function Cta() {
           </div>
         </div>
 
-        {/* the house: a real 3D chip under one overhead spotlight, the snail riding it */}
-        <div className="cta-stage relative mx-auto aspect-square w-full max-w-[640px]" onMouseEnter={() => rev(true)} onMouseLeave={() => rev(false)}>
-          <div className="absolute inset-0 overflow-hidden rounded-[28px] [mask-image:radial-gradient(closest-side,#000_62%,transparent_98%)]">
-            {mounted && (
-              <Suspense fallback={null}>
-                <ChipScene spin={spin} />
-              </Suspense>
+        <div aria-hidden="true" className="cta-stage relative mx-auto aspect-square w-full max-w-[640px]" onMouseEnter={() => rev(true)} onMouseLeave={() => rev(false)}>
+          <div className="absolute inset-0 overflow-hidden [mask-image:radial-gradient(closest-side,#000_78%,transparent_100%)]">
+            <img src="/graphics/cta-house-still.webp" alt="" width={1680} height={1680} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />
+            {mounted && showMotion && (
+              <div className={`absolute inset-0 transition-opacity duration-500 ${sceneReady ? 'opacity-100' : 'opacity-0'}`}>
+                <Suspense fallback={null}>
+                  <ChipScene spin={spin} onReady={onSceneReady} />
+                </Suspense>
+              </div>
             )}
-          </div>
-          {/* the visible air in the spot: soft cone + a little dust (sits over the 3D) */}
-          <div aria-hidden="true" className="cta-spot pointer-events-none absolute inset-x-0 top-0 bottom-[30%]">
-            <div className="absolute inset-0 blur-[16px]" style={{ clipPath: 'polygon(46% 0, 54% 0, 80% 100%, 20% 100%)', background: 'linear-gradient(180deg, rgba(255,226,204,0.16), rgba(255,170,120,0.05) 70%, transparent)' }} />
-            {Array.from({ length: 12 }).map((_, k) => (
-              <span key={k} className="absolute h-[2px] w-[2px] rounded-full bg-[#ffe2cc]" style={{ left: `${40 + ((k * 37) % 20)}%`, top: `${8 + ((k * 53) % 70)}%`, opacity: 0.2 + ((k * 7) % 5) * 0.1, animation: `ctaDust ${6 + (k % 5)}s ease-in-out ${-k * 0.7}s infinite alternate` }} />
-            ))}
           </div>
         </div>
       </div>
-      <style>{`@keyframes ctaDust{from{transform:translate(0,0)}to{transform:translate(6px,-14px)}}`}</style>
     </section>
   )
 }
@@ -180,7 +192,9 @@ export function Footer() {
           <div className="flex gap-5">{footer.socials.map((s) => <a key={s} href="#top" className="hover:text-paper">{s}</a>)}</div>
         </div>
       </div>
-      <SpeedLogo />
+      {/* a refracted light wave rolls under the wordmark */}
+      <RefractionWave className="absolute inset-x-0 bottom-0 h-[min(420px,60vw)] w-full mix-blend-screen" />
+      <div className="relative"><SpeedLogo /></div>
     </footer>
   )
 }

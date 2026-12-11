@@ -140,6 +140,44 @@ function Corona({ live }: { live: number }) {
   return <canvas ref={cvs} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-[290%] w-[290%] -translate-x-1/2 -translate-y-1/2 mix-blend-screen" />
 }
 
+
+/**
+ * A house chip that flips. Front: lacquered chip with its number. Back: the world's
+ * art. Hover tilts it to show the edge; switching the world on throws it over.
+ * Real thickness: stacked edge slices between the two faces.
+ */
+const CHIP_T = 6 // px thickness
+function Coin({ i, on, hover, poster, focus }: { i: number; on: boolean; hover: boolean; poster: string; focus: readonly number[] }) {
+  const tilt = on ? 180 + (hover ? -18 : 0) : hover ? 32 : 0
+  return (
+    <span aria-hidden="true" className="relative h-11 w-11 shrink-0 [perspective:420px]">
+      {/* contact shadow on the card, squashes as the chip turns edge-on */}
+      <span className="absolute -bottom-1.5 left-1/2 h-2 w-9 -translate-x-1/2 rounded-[50%] bg-black/70 blur-[3px] transition-transform duration-700" style={{ transform: `translateX(-50%) scaleX(${hover && !on ? 0.8 : 1})` }} />
+      <span
+        className="absolute inset-0 [transform-style:preserve-3d]"
+        style={{ transform: `rotateY(${tilt}deg) rotateX(${hover ? -8 : 0}deg)`, transition: 'transform 0.95s cubic-bezier(.3,1.45,.45,1)' }}
+      >
+        {/* edge: slices of lacquer with the paper inlays running round */}
+        {Array.from({ length: CHIP_T }, (_, k) => (
+          <span key={k} className="absolute inset-0 rounded-full" style={{ transform: `translateZ(${k - CHIP_T / 2 + 0.5}px)`, background: 'repeating-conic-gradient(#8f180c 0 30deg, #f1e7dc 30deg 40deg, #8f180c 40deg 45deg)' }} />
+        ))}
+        {/* front: the house chip */}
+        <span className="absolute inset-0 rounded-full [backface-visibility:hidden]" style={{ transform: `translateZ(${CHIP_T / 2}px)`, background: 'radial-gradient(circle at 34% 28%, #ff6a3d, #b3220f 46%, #5e0f08 100%)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.18), inset 0 -3px 6px rgba(0,0,0,.45)' }}>
+          <span className="absolute inset-0 rounded-full" style={{ background: 'repeating-conic-gradient(from 6deg, rgba(245,239,230,.95) 0 14deg, transparent 14deg 45deg)', WebkitMask: 'radial-gradient(closest-side, transparent 74%, #000 76%, #000 94%, transparent 96%)', mask: 'radial-gradient(closest-side, transparent 74%, #000 76%, #000 94%, transparent 96%)' }} />
+          <span className="absolute inset-[24%] grid place-items-center rounded-full bg-[radial-gradient(circle_at_40%_30%,#a51d0e,#6d1209)] text-[10.5px] font-semibold tabular-nums text-paper/90 shadow-[inset_0_0_0_1px_rgba(245,239,230,.45)]">0{i + 1}</span>
+          {/* specular */}
+          <span className="absolute inset-0 rounded-full bg-[linear-gradient(135deg,rgba(255,255,255,.35),transparent_42%)]" />
+        </span>
+        {/* back: the world it opens */}
+        <span className="absolute inset-0 overflow-hidden rounded-full bg-[#2a0b07] [backface-visibility:hidden]" style={{ transform: `rotateY(180deg) translateZ(${CHIP_T / 2}px)`, boxShadow: 'inset 0 0 0 2px rgba(255,90,31,.85), 0 0 18px rgba(255,90,31,.45)' }}>
+          <img src={`/graphics/worlds/products-${poster}-480.webp`} alt="" width={480} height={600} loading="lazy" decoding="async" className="absolute left-1/2 top-1/2 h-auto w-[260%] max-w-none" style={{ translate: `-${focus[0]}% -${focus[1]}%` }} />
+          <span className="absolute inset-0 rounded-full bg-[linear-gradient(135deg,rgba(255,255,255,.28),transparent_45%)]" />
+        </span>
+      </span>
+    </span>
+  )
+}
+
 const WORLD_COLORS = ['#ff5a1f', '#f5b14a', '#c42a12', '#fcdf68']
 const ORBITS = [1.1, 1.19, 1.28, 1.37] // orbit diameter as a fraction of the core width
 const ROW_H = 118 // px per switch row (desktop wiring geometry)
@@ -187,6 +225,7 @@ function Readout({ on, since }: { on: boolean[]; since: (number | null)[] }) {
 export default function Solutions() {
   const root = useRef<HTMLElement>(null)
   const [on, setOn] = useState([false, false, false, false])
+  const [hover, setHover] = useState<number | null>(null)
   const live = on.filter(Boolean).length
   const [since, setSince] = useState<(number | null)[]>([null, null, null, null])
 
@@ -263,10 +302,10 @@ export default function Solutions() {
           <div className="relative grid grid-cols-1 gap-4 md:grid-cols-[43%_1fr]">
             <div className="relative z-10 flex min-w-0 flex-col gap-3 md:gap-0">
               {solutions.items.map((s, i) => (
-                <div key={s.t} className="sol-row min-w-0 md:flex md:h-[118px] md:items-center md:pr-6">
+                <div key={s.t} onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)} className="sol-row min-w-0 md:flex md:h-[118px] md:items-center md:pr-6">
                   <LitCard as="div" className="w-full !rounded-[20px]">
                     <div className="flex items-center gap-4 p-4 md:p-5">
-                      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-[12px] text-[13px] font-semibold transition-all duration-500 ${on[i] ? 'bg-turbo text-void shadow-[0_0_24px_rgba(255,90,31,0.55)]' : 'bg-white/[0.05] text-paper/50'}`}>0{i + 1}</span>
+                      <Coin i={i} on={on[i]} hover={hover === i} poster={s.poster} focus={s.artFocus} />
                       <div className="min-w-0 flex-1">
                         <p className="text-[16px] font-medium tracking-[-0.02em]">{s.t}</p>
                         <p className="mt-0.5 truncate text-[13px] text-paper/50">{s.d}</p>

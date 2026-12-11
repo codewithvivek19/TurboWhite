@@ -34,7 +34,7 @@ function BrandIcon({ k, Icon, live }: { k: string; Icon: LucideIcon; live: boole
   return (
     <span className="relative grid h-8 w-8 shrink-0 place-items-center sm:h-10 sm:w-10 lg:h-12 lg:w-12">
       {ok ? (
-        <img src={iconSrc(k)} alt="" onError={() => setOk(false)} className={`h-full w-full object-contain transition-[filter] duration-700 ${live ? '' : 'grayscale-[0.7] brightness-50'}`} />
+        <img src={iconSrc(k)} width={144} height={144} alt="" loading="lazy" decoding="async" onError={() => setOk(false)} className={`h-full w-full object-contain transition-[filter] duration-700 ${live ? '' : 'grayscale-[0.55] brightness-[0.74]'}`} />
       ) : (
         <span className={`grid h-8 w-8 place-items-center rounded-full sm:h-10 sm:w-10 lg:h-11 lg:w-11 bg-[#140b09] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),inset_0_0_0_1px_rgba(255,255,255,0.04)] transition-colors duration-700 ${live ? 'text-[#ffcfae]' : 'text-paper/30'}`}>
           <Icon size={18} strokeWidth={1.4} />
@@ -44,14 +44,45 @@ function BrandIcon({ k, Icon, live }: { k: string; Icon: LucideIcon; live: boole
   )
 }
 
+/** AML at work: a radar sweeps round the module's icon, blips light where the
+ *  beam passes, and the spec line reads out what the sweep just caught. */
+const CATCHES = ['Sanctions list · clear', 'Velocity · 3 flagged', 'PEP match · to review', 'Source of funds · clear']
+const BLIPS = [[22, 30], [74, 38], [62, 76], [30, 70]] // % positions inside the radar
+function Radar({ live }: { live: boolean }) {
+  return (
+    <span aria-hidden="true" className={`pointer-events-none absolute left-1/2 top-1/2 h-[170%] w-[170%] -translate-x-1/2 -translate-y-1/2 rounded-full transition-opacity duration-700 ${live ? 'opacity-100' : 'opacity-0'}`}>
+      <span className="absolute inset-0 rounded-full shadow-[inset_0_0_0_1px_rgba(255,140,80,0.22)]" />
+      <span className="absolute inset-[22%] rounded-full shadow-[inset_0_0_0_1px_rgba(255,140,80,0.14)]" />
+      <span className="absolute inset-0 animate-[rlSweep_3.2s_linear_infinite] rounded-full bg-[conic-gradient(from_0deg,transparent_270deg,rgba(255,90,31,0.18)_320deg,rgba(255,150,90,0.6)_360deg)] motion-reduce:animate-none" />
+      {BLIPS.map(([x, y], k) => (
+        <span key={k} className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 animate-[rlBlip_3.2s_linear_infinite] rounded-full bg-[#ffd2b0] opacity-0 shadow-[0_0_8px_#ff5a1f] motion-reduce:animate-none" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${(((Math.atan2(y - 50, x - 50) * 180) / Math.PI + 90 + 360) % 360) / 360 * 3.2}s` }} />
+      ))}
+    </span>
+  )
+}
+function useCatch(live: boolean) {
+  const [k, setK] = useState(0)
+  useEffect(() => {
+    if (!live) return
+    const id = setInterval(() => setK((v) => (v + 1) % CATCHES.length), 1600)
+    return () => clearInterval(id)
+  }, [live])
+  return CATCHES[k]
+}
+
 function Module({ m, live, side, i }: { m: Mod; live: boolean; side: 'l' | 'r'; i: number }) {
   const { Icon } = m
+  const aml = m.k === 'AML'
+  const caught = useCatch(aml && live)
   return (
     <div data-mod={side + i} className={`relative flex h-[64px] flex-col items-center justify-center gap-1 rounded-[14px] px-1.5 text-center transition-[background,box-shadow] duration-700 sm:h-[78px] sm:rounded-[16px] lg:h-[92px] lg:flex-row lg:justify-start lg:gap-3.5 lg:rounded-[18px] lg:px-4 lg:text-left ${live ? 'bg-[linear-gradient(180deg,#1a0d0a,#100907)] shadow-[0_20px_40px_-24px_rgba(255,90,31,0.45),inset_0_1px_0_rgba(255,255,255,0.07),inset_0_0_0_1px_rgba(255,140,80,0.16)]' : 'bg-[#0e0807] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]'}`}>
-      <BrandIcon k={m.k} Icon={Icon} live={live} />
+      <span className="relative">
+        {aml && <Radar live={live} />}
+        <BrandIcon k={m.k} Icon={Icon} live={live} />
+      </span>
       <div className="min-w-0 lg:flex-1">
         <p className="truncate text-[11px] font-medium leading-tight tracking-[-0.01em] sm:text-[13px] lg:text-[15px] lg:tracking-[-0.02em]">{m.k}</p>
-        <p className="mt-0.5 hidden truncate text-[12.5px] text-paper/50 lg:block">{m.spec}</p>
+        <p key={aml && live ? caught : 'spec'} className={`mt-0.5 hidden truncate text-[12.5px] lg:block ${aml && live ? 'animate-[rlRead_.4s_ease] text-[#ffb48a]' : 'text-paper/50'}`}>{aml && live ? caught : m.spec}</p>
       </div>
       <span className={`hidden shrink-0 items-center gap-1.5 text-[11.5px] transition-colors duration-500 xl:flex ${live ? 'text-[#9ce6bb]' : 'text-paper/35'}`}>
         <span className={`h-1.5 w-1.5 rounded-full ${live ? 'bg-[#5fd394] shadow-[0_0_8px_#5fd394]' : 'bg-white/20'}`} />{live ? 'Connected' : 'Waiting'}
@@ -161,7 +192,7 @@ export default function Rail() {
                 )
               }))}
             </svg>
-            <style>{`@keyframes rlFlow{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}`}</style>
+            <style>{`@keyframes rlFlow{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes rlSweep{to{transform:rotate(360deg)}}@keyframes rlBlip{0%{opacity:1;transform:translate(-50%,-50%) scale(1.5)}35%{opacity:.45;transform:translate(-50%,-50%) scale(1)}100%{opacity:0}}@keyframes rlRead{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}`}</style>
 
             <div className="relative grid grid-cols-[minmax(0,1fr)_40%_minmax(0,1fr)] items-center lg:h-[410px] lg:grid-cols-[34%_32%_34%]">
               <div className="flex flex-col gap-2 sm:gap-3 lg:gap-3.5">

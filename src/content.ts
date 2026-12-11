@@ -133,10 +133,10 @@ export const mcp = {
 export const solutions = {
   title: 'One engine. Different worlds.',
   items: [
-    { t: 'Online casino', d: 'Slots, live dealer and table games from top providers, on one wallet.' },
-    { t: 'Prediction markets', d: 'Rename, re-image, hide and merge markets with full operator control.' },
-    { t: 'Poker platform', d: 'Cash games and tournaments with rake config and a themeable lobby.' },
-    { t: 'Pack ripping', d: 'Provably fair live reveals, inventory and fulfilment tooling.' },
+    { t: 'Online casino', d: 'Slots, live dealer and table games from top providers, on one wallet.', poster: 'casino', artFocus: [68, 76] },
+    { t: 'Prediction markets', d: 'Rename, re-image, hide and merge markets with full operator control.', poster: 'markets', artFocus: [52, 76] },
+    { t: 'Poker platform', d: 'Cash games and tournaments with rake config and a themeable lobby.', poster: 'poker', artFocus: [52, 81] },
+    { t: 'Pack ripping', d: 'Provably fair live reveals, inventory and fulfilment tooling.', poster: 'packs', artFocus: [66, 75] },
   ],
 }
 

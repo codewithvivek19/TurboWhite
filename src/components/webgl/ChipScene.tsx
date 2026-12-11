@@ -9,9 +9,9 @@ import * as THREE from 'three'
  * the snail's shadow falls on the chip, the chip's on the floor.
  */
 
-const RED = '#b3220f'
-const RED_D = '#7d140d'
-const PAPER = '#f5efe6'
+const RED = '#862918'
+const RED_D = '#48160f'
+const INLAY = '#d8ad83'
 
 function edgeTexture() {
   const c = document.createElement('canvas')
@@ -20,8 +20,14 @@ function edgeTexture() {
   g.fillStyle = RED; g.fillRect(0, 0, 1024, 64)
   for (let i = 0; i < 8; i++) {
     const x = (i / 8) * 1024
-    g.fillStyle = PAPER; g.fillRect(x + 40, 0, 52, 64)
+    g.fillStyle = INLAY; g.fillRect(x + 40, 0, 52, 64)
     g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x + 40, 0, 2, 64); g.fillRect(x + 90, 0, 2, 64)
+  }
+  // Brushing follows the circumference of the wrapped edge texture.
+  for (let y = 0; y < c.height; y++) {
+    const light = Math.sin(y * 2.17) * Math.cos(y * 0.23)
+    g.fillStyle = light > 0 ? `rgba(255,222,188,${light * 0.11})` : `rgba(0,0,0,${-light * 0.17})`
+    g.fillRect(0, y, c.width, 1)
   }
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
@@ -36,12 +42,12 @@ function faceTexture(logo?: HTMLImageElement) {
   const cx = S / 2
   // base lacquer
   const base = g.createRadialGradient(cx * 0.8, cx * 0.7, 40, cx, cx, cx)
-  base.addColorStop(0, '#e0391a'); base.addColorStop(0.7, RED); base.addColorStop(1, RED_D)
+  base.addColorStop(0, '#ac4528'); base.addColorStop(0.7, RED); base.addColorStop(1, RED_D)
   g.fillStyle = base; g.beginPath(); g.arc(cx, cx, cx, 0, Math.PI * 2); g.fill()
   // outer inlays
   for (let i = 0; i < 8; i++) {
     g.save(); g.translate(cx, cx); g.rotate((i / 8) * Math.PI * 2)
-    g.fillStyle = PAPER; g.fillRect(-34, -cx + 6, 68, 84)
+    g.fillStyle = INLAY; g.fillRect(-34, -cx + 6, 68, 84)
     g.restore()
   }
   // inner field
@@ -65,12 +71,12 @@ function faceTexture(logo?: HTMLImageElement) {
 function Chip({ radius = 1.6, height = 0.24, spin, logo, face = true }: { radius?: number; height?: number; spin?: MutableRefObject<number>; logo?: HTMLImageElement; face?: boolean }) {
   const ref = useRef<THREE.Group>(null!)
   const mats = useMemo(() => {
-    const side = new THREE.MeshPhysicalMaterial({ map: edgeTexture(), roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.18 })
-    const top = new THREE.MeshPhysicalMaterial({ map: faceTexture(face ? logo : undefined), roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.12 })
+    const side = new THREE.MeshPhysicalMaterial({ map: edgeTexture(), metalness: 0.36, roughness: 0.44, clearcoat: 0.38, clearcoatRoughness: 0.25 })
+    const top = new THREE.MeshPhysicalMaterial({ map: faceTexture(face ? logo : undefined), roughness: 0.42, clearcoat: 0.58, clearcoatRoughness: 0.26 })
     const bottom = new THREE.MeshPhysicalMaterial({ color: RED_D, roughness: 0.6 })
     return [side, top, bottom]
   }, [logo, face])
-  const rim = useMemo(() => new THREE.MeshPhysicalMaterial({ color: '#c42a12', roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.1 }), [])
+  const rim = useMemo(() => new THREE.MeshPhysicalMaterial({ color: '#ba7447', metalness: 0.64, roughness: 0.33, clearcoat: 0.22, clearcoatRoughness: 0.24 }), [])
   useFrame((_, dt) => { if (spin && ref.current) ref.current.rotation.y += dt * 0.35 * spin.current })
   return (
     <group ref={ref}>
@@ -156,11 +162,12 @@ function Snail() {
   )
 }
 
-function Scene({ spin }: { spin: MutableRefObject<number> }) {
+function Scene({ spin, onReady }: { spin: MutableRefObject<number>; onReady?: () => void }) {
   const logo = useLoader(THREE.ImageLoader, '/turbo-logo-light.png')
   const spot = useRef<THREE.SpotLight>(null!)
   const target = useMemo(() => new THREE.Object3D(), [])
   useEffect(() => { if (spot.current) spot.current.target = target }, [target])
+  useEffect(() => { onReady?.() }, [onReady])
   return (
     <>
       <color attach="background" args={['#070404']} />
@@ -170,10 +177,10 @@ function Scene({ spin }: { spin: MutableRefObject<number> }) {
       <primitive object={target} position={[0, TOP * 0.6, 0]} />
       <spotLight
         ref={spot}
-        position={[0.4, 7.6, 1.4]}
-        angle={0.34}
+        position={[-1.8, 7.2, 2.2]}
+        angle={0.43}
         penumbra={0.8}
-        intensity={190}
+        intensity={170}
         decay={2}
         color="#ffe2cc"
         castShadow
@@ -185,7 +192,7 @@ function Scene({ spin }: { spin: MutableRefObject<number> }) {
       {/* soft warm fill from the camera side so the sprite sits in the same light */}
       <pointLight position={[0.6, TOP + 1.4, 3.2]} intensity={3.2} color="#ffd2b0" distance={7} />
       {/* warm kicker from behind so the edges read against the dark */}
-      <pointLight position={[-2.6, TOP + 0.6, -2.4]} intensity={9} color="#ff5a1f" distance={9} />
+      <pointLight position={[-2.6, TOP + 0.6, -2.4]} intensity={6} color="#ff9254" distance={9} />
       {/* floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
         <planeGeometry args={[30, 30]} />
@@ -215,10 +222,10 @@ function Scene({ spin }: { spin: MutableRefObject<number> }) {
   )
 }
 
-export default function ChipScene({ spin }: { spin: MutableRefObject<number> }) {
+export default function ChipScene({ spin, onReady }: { spin: MutableRefObject<number>; onReady?: () => void }) {
   return (
     <Canvas shadows dpr={[1, 1.75]} camera={{ position: [0, 3.9, 6.6], fov: 32 }} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }} onCreated={({ camera }) => camera.lookAt(0, 1.05, 0)}>
-      <Scene spin={spin} />
+      <Scene spin={spin} onReady={onReady} />
     </Canvas>
   )
 }

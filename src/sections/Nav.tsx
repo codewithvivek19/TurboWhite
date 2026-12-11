@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { announcement, megaMenu, nav } from '../content'
 import Button from '../components/ui/Button'
-import AgentLogo from '../components/ui/AgentLogo'
 import { scrollState } from '../lib/smooth'
 
 export function Logo({ className = 'h-9' }: { className?: string }) {
@@ -100,20 +99,23 @@ export default function Nav() {
                   </a>
                 ))}
               </div>
-              <a href="#mcp" className="group relative overflow-hidden rounded-3xl bg-gradient-to-br from-blood via-crimson to-ember p-5">
-                <div className="absolute -right-16 -top-16 h-56 w-56 rounded-full bg-turbo/40 blur-3xl transition group-hover:bg-amber/40" />
-                <p className="eyebrow relative !text-paper/70">AI-native</p>
-                <p className="relative mt-3 flex items-center gap-2 text-xl font-medium tracking-tight">
-                  {megaMenu.ai.t}
-                  <span className="rounded-full bg-paper px-2 py-0.5 text-[10px] text-void">NEW</span>
-                </p>
-                <p className="relative mt-2 text-[13px] leading-relaxed text-paper/80">{megaMenu.ai.d}</p>
-                <div className="relative mt-6 flex flex-wrap gap-1.5">
-                  {megaMenu.ai.models.map((m) => (
-                    <span key={m} className="flex items-center gap-1.5 rounded-full border border-white/15 bg-black/20 py-1 pl-1.5 pr-2.5 text-[10.5px]"><AgentLogo name={m} className="h-3.5 w-3.5" />{m}</span>
-                  ))}
-                </div>
-                <p className="relative mt-6 text-[12px] text-paper/70">{megaMenu.ai.foot} <span className="text-paper">Explore →</span></p>
+              <a
+                href="#mcp"
+                onClick={() => setOpen(false)}
+                aria-label="Explore Turbo MCP. Agents draft. You approve. Campaigns, bonuses and fraud triage."
+                className="group flex min-w-0 flex-col items-center justify-center gap-2.5 rounded-3xl border border-white/10 bg-[#120807] p-3 transition-colors hover:border-turbo/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-turbo"
+              >
+                <img
+                  src="/graphics/worlds/operations-mcp-480.webp"
+                  width={480}
+                  height={600}
+                  alt=""
+                  decoding="async"
+                  className="aspect-[4/5] h-auto max-h-[min(320px,52svh)] w-auto max-w-full rounded-xl object-contain"
+                />
+                <span className="flex w-full items-center justify-between px-2 py-1 text-[13px] text-paper/80 group-hover:text-paper">
+                  Explore Turbo MCP <span aria-hidden="true">→</span>
+                </span>
               </a>
             </motion.div>
           )}
