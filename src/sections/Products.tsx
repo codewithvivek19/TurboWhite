@@ -6,9 +6,10 @@ import { getLenis } from '../lib/smooth'
 
 /**
  * WORLDS — "One engine. Different worlds."
- * Everything on one horizontal track, in three chapters (Products · Infrastructure ·
- * Operations). Desktop/tablet: the section pins and vertical scroll drives the
- * track. Phones: a native swipe rail with snap — no pinning, no scroll-jacking.
+ * Eighteen posters in three chapters (Products · Infrastructure · Operations).
+ * Desktop/tablet: the posters stand on a 3D ring — the section pins and scroll
+ * turns the ring, the poster in front catches the light, the rest recede into
+ * the dark. Phones: a native swipe rail with snap — no pinning, no scroll-jacking.
  * Only transforms animate; images load lazily.
  */
 
@@ -39,6 +40,7 @@ export default function Products() {
   const track = useRef<HTMLDivElement>(null)
   const [chapter, setChapter] = useState(0)
   const bar = useRef<HTMLSpanElement>(null)
+  const ring = useRef(false) // true while the 3D ring drives the section
 
   useLayoutEffect(() => {
     const mm = gsap.matchMedia()
@@ -62,23 +64,56 @@ export default function Products() {
 
     mm.add(PINNED_TRACK, () => {
       const el = track.current!
-      let b = bounds()
-      const dist = () => trackDistance(el)
-      const tw = gsap.to(el.querySelector('.pw-rail'), {
-        x: () => -dist(),
+      const rail = el.querySelector<HTMLElement>('.pw-rail')!
+      const items = Array.from(el.querySelectorAll<HTMLElement>('.pw-item'))
+      const shades = items.map((it) => it.querySelector<HTMLElement>('.pw-shade'))
+      const N = items.length
+      const STEP = 360 / N
+      const starts = Array.from(el.querySelectorAll<HTMLElement>('[data-chapter-start]'), (m) => items.indexOf(m) / (N - 1))
+      ring.current = true
+      gsap.set(el, { perspective: 2400 })
+      gsap.set(rail, { width: '100%', paddingInline: 0 })
+      gsap.set(items, { position: 'absolute', left: '50%', top: 0, xPercent: -50, transformOrigin: '50% 50%', backfaceVisibility: 'hidden' })
+      let R = 1200
+      const measure = () => { R = (items[0].offsetWidth + 34) / (2 * Math.sin((STEP / 2) * (Math.PI / 180))) }
+      const state = { p: 0 }
+      const render = () => {
+        const turn = state.p * (N - 1) * STEP
+        items.forEach((it, i) => {
+          let th = i * STEP - turn
+          th = ((th + 540) % 360) - 180 // −180 … 180, 0 = facing you
+          const a = Math.abs(th)
+          if (a > 80) { it.style.visibility = 'hidden'; return }
+          const r = (th * Math.PI) / 180
+          it.style.visibility = ''
+          it.style.transform = `translate3d(calc(-50% + ${(R * Math.sin(r)).toFixed(1)}px), 0, ${(R * (Math.cos(r) - 1)).toFixed(1)}px) rotateY(${th.toFixed(2)}deg)`
+          it.style.zIndex = String(100 - Math.round(a))
+          const sh = shades[i]
+          if (sh) sh.style.opacity = String(Math.min(0.82, (a / 62) ** 1.25))
+        })
+        report(state.p, starts)
+      }
+      measure(); render()
+      const tw = gsap.to(state, {
+        p: 1,
         ease: 'none',
+        onUpdate: render,
         scrollTrigger: {
           trigger: root.current!.querySelector('.pw-pin'),
           start: 'top top',
-          end: () => '+=' + dist(),
+          end: () => '+=' + Math.round(window.innerHeight * 3.4),
           pin: true,
-          scrub: 0.8,
+          scrub: 0.9,
           invalidateOnRefresh: true,
-          onRefresh: () => { b = bounds() },
-          onUpdate: (s) => report(s.progress, b),
+          onRefresh: () => { measure(); render() },
         },
       })
-      return () => tw.scrollTrigger?.kill()
+      return () => {
+        ring.current = false
+        tw.scrollTrigger?.kill(); tw.kill()
+        items.forEach((it) => { it.style.transform = ''; it.style.visibility = ''; it.style.zIndex = '' })
+        shades.forEach((sh) => sh && (sh.style.opacity = ''))
+      }
     })
 
     // phones (and reduced motion): native horizontal swipe; progress follows the scroller
@@ -99,7 +134,8 @@ export default function Products() {
     const pin = root.current?.querySelector('.pw-pin')
     const st = ScrollTrigger.getAll().find((trigger) => trigger.trigger === pin)
     if (st) {
-      const progress = gsap.utils.clamp(0, 1, left / trackDistance(el))
+      const items = Array.from(el.querySelectorAll<HTMLElement>('.pw-item'))
+      const progress = ring.current ? items.indexOf(target) / (items.length - 1) : gsap.utils.clamp(0, 1, left / trackDistance(el))
       const top = st.start + progress * (st.end - st.start)
       const lenis = getLenis()
       if (lenis) lenis.scrollTo(top, { immediate: true })
@@ -156,6 +192,7 @@ export default function Products() {
                         draggable={false}
                         className="pw-art block h-full w-full select-none object-contain"
                       />
+                      <span aria-hidden="true" className="pw-shade pointer-events-none absolute inset-0 bg-[#070404] opacity-0" />
                       <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[22px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.10)]" />
                     </figure>
                   )
@@ -163,6 +200,9 @@ export default function Products() {
               </div>
             ))}
             <div aria-hidden="true" className="w-1 shrink-0" />
+            {/* the spot the front poster stands in (ring mode only) */}
+            <span aria-hidden="true" className="pointer-events-none absolute -bottom-14 left-1/2 hidden h-28 w-[min(720px,60vw)] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(255,120,60,0.26),rgba(255,90,31,0.08)_55%,transparent)] blur-2xl motion-safe:md:block" />
+            <span aria-hidden="true" className="pointer-events-none absolute -top-24 left-1/2 hidden h-40 w-[min(560px,46vw)] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(255,214,186,0.12),transparent)] blur-2xl motion-safe:md:block" />
           </div>
         </div>
       </div>

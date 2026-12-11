@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { LitCard } from '../components/ui/Lit'
+import DitherSnail from '../components/ui/DitherSnail'
 
 /**
  * STATEMENT — "Built for the moment a product becomes a habit."
@@ -125,6 +126,7 @@ const PRINCIPLES = [
 export default function Statement() {
   const root = useRef<HTMLElement>(null)
   const [lit, setLit] = useState(-1)
+  const snailTrigger = useCallback(() => root.current, [])
 
   useLayoutEffect(() => {
     const ctx = gsap.context(() => {
@@ -147,7 +149,11 @@ export default function Statement() {
     <section ref={root} className="relative overflow-hidden py-32 md:py-44">
       <div className="mx-auto max-w-[1300px] px-5 md:px-8">
         <div className="grid gap-10 lg:grid-cols-[0.7fr_1.3fr]">
-          <p className="eyebrow">The statement</p>
+          <div>
+            <p className="eyebrow">The statement</p>
+            {/* the mascot assembles from light as you read, then pours down into the cards */}
+            <DitherSnail trigger={snailTrigger} className="mt-8 h-[200px] w-full max-w-[340px] sm:h-[240px] lg:mt-16 lg:h-[300px]" />
+          </div>
           <div className="st-head">
             <h2 className="max-w-[15ch] text-[clamp(2.6rem,5.8vw,6rem)] font-medium leading-[0.95] tracking-[-0.05em]">
               {WORDS.map(({ w, accent }, i) => (

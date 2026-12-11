@@ -213,6 +213,51 @@ export function LaunchSim({ onProgress }: SimProps) {
 }
 
 /* ───────────────────────── PLAYERS ───────────────────────── */
+const fmt = (v: number) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+/** Split-flap readout: each changed character drops its top leaf, like a departures board. */
+function flap(root: Element | undefined, text: string, now = false) {
+  if (!root) return
+  const tiles = Array.from(root.querySelectorAll<HTMLElement>('.fl-t'))
+  text.split('').forEach((ch, i) => {
+    const t = tiles[i]
+    if (!t) return
+    const face = t.querySelector<HTMLElement>('.fl-c')!
+    if (face.textContent === ch) return
+    if (now) { face.textContent = ch; return }
+    const leaf = t.querySelector<HTMLElement>('.fl-leaf')!
+    const delay = (tiles.length - i) * 35
+    window.setTimeout(() => {
+      leaf.textContent = face.textContent
+      face.textContent = ch
+      leaf.animate([{ transform: 'rotateX(0deg)', opacity: 1 }, { transform: 'rotateX(-90deg)', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.55,0,1,.45)' })
+      face.animate([{ filter: 'brightness(1.8)' }, { filter: 'brightness(1)' }], { duration: 420, delay: 200 })
+    }, delay)
+  })
+}
+
+function Flap({ text, className = '' }: { text: string; className?: string }) {
+  return (
+    <span className={`pl-flap inline-flex gap-[2px] [perspective:300px] ${className}`}>
+      {text.split('').map((ch, i) => (ch === ',' || ch === '.')
+        ? <span key={i} className="fl-t self-end px-[1px]"><span className="fl-c">{ch}</span><span className="fl-leaf hidden" /></span>
+        : (
+          <span key={i} className="fl-t relative inline-grid w-[0.72em] place-items-center overflow-hidden rounded-[4px] bg-[linear-gradient(180deg,#24130f_0%,#1a0d0a_49%,#0e0605_51%,#170b09_100%)] py-[1px] shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_2px_4px_rgba(0,0,0,0.5)]">
+            <span className="fl-c">{ch}</span>
+            <span aria-hidden="true" className="fl-leaf absolute inset-0 grid origin-center place-items-center bg-[#24130f] py-[1px] opacity-0 [backface-visibility:hidden] [clip-path:inset(0_0_50%_0)]" />
+            <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-black/70" />
+          </span>
+        ))}
+    </span>
+  )
+}
+
+const PODIUM = [
+  { n: 'MK', h: 46, v: '$1,920', rank: 2 },
+  { n: 'JD', h: 66, v: '$2,481', rank: 1 },
+  { n: 'AR', h: 32, v: '$1,604', rank: 3 },
+]
+
 export function PlayersSim({ onProgress }: SimProps) {
   const nodes = [
     { k: 'Casino', x: 12, y: 30, d: '−$40.00' },
@@ -220,15 +265,18 @@ export function PlayersSim({ onProgress }: SimProps) {
     { k: 'Poker', x: 80, y: 32, d: '+$62.00' },
     { k: 'Packs', x: 58, y: 70, d: '−$25.00' },
   ]
+  const START = 2355.7
   const root = useSim((tl, q) => {
-    let bal = 2355.7
-    const money = { v: bal }
-    const paint = () => { (q('.pl-bal')[0] as HTMLElement).textContent = money.v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }
-    tl.set(money, { v: bal, onComplete: paint }, 0)
-    tl.set(q('.pl-dot'), { left: `${nodes[0].x}%`, top: `${nodes[0].y}%` })
+    let bal = START
+    tl.call(() => flap(q('.pl-flap')[0], fmt(START), true), [], 0)
+    tl.set(q('.pl-dot'), { left: `${nodes[0].x}%`, top: `${nodes[0].y}%`, opacity: 1, scale: 1 })
       .set(q('.pl-row'), { opacity: 0, x: 10 })
       .set(q('.pl-tag'), { opacity: 0, scale: 0.8 })
-      .set(q('.pl-node'), { borderColor: 'rgba(255,255,255,0.1)' })
+      .set(q('.pl-node'), { borderColor: 'rgba(255,255,255,0.1)', opacity: 1 })
+      .set(q('.pl-map'), { opacity: 1 })
+      .set(q('.pd-step'), { scaleY: 0 })
+      .set(q('.pd-av'), { opacity: 0, y: 10 })
+      .set(q('.pd-spot'), { opacity: 0 })
     nodes.forEach((n, i) => {
       const at = 0.4 + i * 1.3
       const delta = parseFloat(n.d.replace(/[^0-9.]/g, '')) * (n.d.startsWith('−') ? -1 : 1)
@@ -238,27 +286,63 @@ export function PlayersSim({ onProgress }: SimProps) {
         .to(q('.pl-node')[i], { borderColor: 'rgba(255,90,31,0.7)', boxShadow: '0 0 24px rgba(255,90,31,0.35)', duration: 0.25 }, at + 0.8)
         .to(q('.pl-node')[i], { borderColor: 'rgba(255,255,255,0.1)', boxShadow: '0 0 0 rgba(0,0,0,0)', duration: 0.5 }, at + 1.25)
         .to(q('.pl-row')[i], { opacity: 1, x: 0, duration: 0.35 }, at + 0.85)
-        .to(money, { v: target, duration: 0.5, ease: 'power2.out', onUpdate: paint }, at + 0.85)
+        .call(() => flap(q('.pl-flap')[0], fmt(target)), [], at + 0.85)
     })
-    tl.to(q('.pl-tag'), { opacity: 1, scale: 1, stagger: 0.15, duration: 0.4, ease: 'back.out(2)' }, 5.6).to({}, { duration: 1.6 })
+    // the leaderboard: the map dims, a lit podium rises, JD takes the top step
+    tl.to(q('.pl-map'), { opacity: 0.12, duration: 0.5 }, 5.5)
+      .to(q('.pl-dot'), { opacity: 0, scale: 0.6, duration: 0.3 }, 5.5)
+      .to(q('.pd-step'), { scaleY: 1, duration: 0.7, stagger: { each: 0.12, from: 'edges' }, ease: 'expo.out' }, 5.65)
+      .to(q('.pd-av'), { opacity: 1, y: 0, duration: 0.45, stagger: { each: 0.12, from: 'edges' }, ease: 'back.out(2)' }, 5.95)
+      .to(q('.pd-spot'), { opacity: 1, duration: 0.5 }, 6.25)
+      .to(q('.pl-tag'), { opacity: 1, scale: 1, stagger: 0.12, duration: 0.4, ease: 'back.out(2)' }, 6.3)
+      .to({}, { duration: 1.6 })
   }, onProgress)
   return (
     <div ref={root} className="grid h-full grid-cols-[1.3fr_0.9fr] gap-3 text-[12.5px]">
       <div className="relative overflow-hidden rounded-[14px] border border-white/[0.07] bg-[#130a08]">
-        <svg className="absolute inset-0 h-full w-full" preserveAspectRatio="none" viewBox="0 0 100 100" aria-hidden="true">
-          <path d={`M${nodes.map((n) => `${n.x},${n.y}`).join(' L')}`} fill="none" stroke="rgba(255,255,255,0.1)" strokeDasharray="1.5 1.5" vectorEffect="non-scaling-stroke" />
-        </svg>
-        {nodes.map((n) => (
-          <span key={n.k} className="pl-node absolute -translate-x-1/2 -translate-y-1/2 rounded-[10px] border bg-[#1a0d0a] px-3 py-1.5 text-[12px]" style={{ left: `${n.x}%`, top: `${n.y}%` }}>{n.k}</span>
-        ))}
+        <div className="pl-map absolute inset-0">
+          <svg className="absolute inset-0 h-full w-full" preserveAspectRatio="none" viewBox="0 0 100 100" aria-hidden="true">
+            <path d={`M${nodes.map((n) => `${n.x},${n.y}`).join(' L')}`} fill="none" stroke="rgba(255,255,255,0.1)" strokeDasharray="1.5 1.5" vectorEffect="non-scaling-stroke" />
+          </svg>
+          {nodes.map((n) => (
+            <span key={n.k} className="pl-node absolute -translate-x-1/2 -translate-y-1/2 rounded-[10px] border bg-[#1a0d0a] px-3 py-1.5 text-[12px]" style={{ left: `${n.x}%`, top: `${n.y}%` }}>{n.k}</span>
+          ))}
+        </div>
         <span className="pl-dot absolute z-10 grid h-8 w-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[conic-gradient(from_200deg,#ff5a1f,#fcdf68,#7d140d,#ff5a1f)] p-[2px] shadow-[0_0_22px_rgba(255,90,31,0.6)]"><span className="grid h-full w-full place-items-center rounded-full bg-[#2a0b07] text-[10px] font-medium">JD</span></span>
-        <div className="absolute bottom-3 left-3 flex gap-1.5">
+
+        {/* podium: three lit steps, a cone of light on first place */}
+        <span aria-hidden="true" className="pd-spot pointer-events-none absolute left-1/2 top-0 h-full w-[46%] -translate-x-1/2 bg-[linear-gradient(180deg,rgba(255,214,186,0.20),rgba(255,140,80,0.06)_60%,transparent)] [clip-path:polygon(42%_0,58%_0,100%_100%,0_100%)]" />
+        <div className="absolute inset-x-[8%] bottom-0 flex h-[78%] items-end justify-center gap-[3%]">
+          {PODIUM.map((p) => (
+            <div key={p.n} className="flex h-full w-[30%] flex-col items-center justify-end">
+              <div className="pd-av mb-1.5 flex flex-col items-center">
+                <span className={`grid h-7 w-7 place-items-center rounded-full p-[2px] ${p.rank === 1 ? 'bg-[conic-gradient(from_200deg,#ff5a1f,#fcdf68,#7d140d,#ff5a1f)] shadow-[0_0_20px_rgba(255,90,31,0.7)]' : 'bg-white/20'}`}>
+                  <span className="grid h-full w-full place-items-center rounded-full bg-[#2a0b07] text-[9.5px] font-medium">{p.n}</span>
+                </span>
+                <span className="mt-1 text-[10.5px] tabular-nums text-paper/70">{p.v}</span>
+              </div>
+              <div
+                className="pd-step relative w-full origin-bottom rounded-t-[8px] border border-b-0 border-white/10"
+                style={{
+                  height: `${p.h}%`,
+                  background: p.rank === 1
+                    ? 'linear-gradient(180deg,#ff7a3d 0%,#b3300f 18%,#3a120b 70%,#1a0b08)'
+                    : 'linear-gradient(180deg,#5a2a1c 0%,#2a120c 22%,#170a08)',
+                  boxShadow: p.rank === 1 ? '0 -10px 30px -8px rgba(255,90,31,0.55), inset 0 1px 0 rgba(255,230,210,0.6)' : 'inset 0 1px 0 rgba(255,230,210,0.18)',
+                }}
+              >
+                <span className={`absolute inset-x-0 top-2 text-center text-[15px] font-semibold ${p.rank === 1 ? 'text-paper' : 'text-paper/45'}`}>{p.rank}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           {['High value', 'Multi-product', 'EU'].map((t) => <span key={t} className="pl-tag rounded-full border border-turbo/40 bg-turbo/10 px-2.5 py-1 text-[11px] text-[#ffab85]">{t}</span>)}
         </div>
       </div>
-      <div className="flex flex-col rounded-[14px] border border-white/[0.07] bg-[#130a08] p-3.5">
-        <p className="text-[11.5px] text-paper/45">player_48213 · one wallet</p>
-        <p className="mt-1 text-[26px] font-medium tracking-[-0.04em] tabular-nums">$<span className="pl-bal">2,355.70</span></p>
+      <div className="flex min-w-0 flex-col rounded-[14px] border border-white/[0.07] bg-[#130a08] p-3.5">
+        <p className="truncate text-[11.5px] text-paper/45">player_48213 · one wallet</p>
+        <p className="mt-1.5 flex items-baseline text-[clamp(15px,2.2vw,24px)] font-medium tracking-[-0.02em] tabular-nums"><span className="mr-0.5 text-paper/60">$</span><Flap text={fmt(START)} /></p>
         <div className="mt-3 space-y-2">
           {nodes.map((n) => (
             <p key={n.k} className="pl-row flex justify-between border-t border-white/[0.06] pt-2"><span className="text-paper/70">{n.k}</span><span className={`tabular-nums ${n.d.startsWith('+') ? 'text-[#9ce6bb]' : 'text-paper/60'}`}>{n.d}</span></p>

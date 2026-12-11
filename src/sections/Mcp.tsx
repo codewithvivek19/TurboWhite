@@ -6,13 +6,50 @@ import AgentLogo from '../components/ui/AgentLogo'
 
 const script = [
   { who: 'you', t: 'Launch a weekend reload for high-value poker regs in the EU.' },
+  { who: 'route', t: '' },
   { who: 'agent', t: 'segments.query(tier ≥ 3, product = poker, region = EU) → 1,284 players' },
   { who: 'agent', t: 'bonus.draft(type = reload, match = 50%, cap = €200, wager = 10×)' },
   { who: 'agent', t: 'risk.check → 3 accounts flagged for velocity, excluded' },
   { who: 'approve', t: 'Awaiting approval · est. cost €18.4k · projected NGR +€61k' },
 ]
 
-function Terminal() {
+const ROUTE_TO = 1 // Claude: a multi-step plan with tools → the reasoning model
+
+/** The router: the request is scored against every connected model, the
+ *  highlight sweeps across them, slows, and locks on the one that fits. */
+function Router({ models, onLock }: { models: readonly string[]; onLock: (m: string) => void }) {
+  const [k, setK] = useState(0)
+  const [locked, setLocked] = useState(false)
+  useEffect(() => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduce) { setK(ROUTE_TO); setLocked(true); onLock(models[ROUTE_TO]); return }
+    const total = models.length * 2 + ROUTE_TO // two full sweeps, then land
+    let i = 0, id: ReturnType<typeof setTimeout>
+    const tick = () => {
+      i++
+      setK(i % models.length)
+      if (i >= total) { setLocked(true); onLock(models[ROUTE_TO]); return }
+      id = setTimeout(tick, 45 + Math.pow(i / total, 3) * 260) // decelerates like a wheel
+    }
+    id = setTimeout(tick, 60)
+    return () => clearTimeout(id)
+  }, [])
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <span className="text-paper/45"><span className="text-amber">◆</span> router</span>
+      <span className="flex gap-1">
+        {models.map((m, i) => (
+          <span key={m} title={m} className={`grid h-6 w-6 place-items-center rounded-full transition-[background,box-shadow,opacity] duration-150 ${k === i ? (locked ? 'bg-[#2a0f09] opacity-100 shadow-[0_0_0_1px_rgba(255,90,31,0.9),0_0_14px_rgba(255,90,31,0.7)]' : 'bg-white/[0.08] opacity-100 shadow-[0_0_0_1px_rgba(255,255,255,0.35)]') : 'bg-white/[0.03] opacity-40'}`}>
+            <AgentLogo name={m} className="h-3.5 w-3.5" />
+          </span>
+        ))}
+      </span>
+      <span className={`text-paper/60 transition-opacity duration-300 ${locked ? 'opacity-100' : 'opacity-0'}`}>→ {models[ROUTE_TO]} · multi-step plan · 38 ms</span>
+    </div>
+  )
+}
+
+function Terminal({ onRoute }: { onRoute: (m: string) => void }) {
   const [n, setN] = useState(0)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -20,7 +57,7 @@ function Terminal() {
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return
       io.disconnect()
-      const step = (k: number) => { setN(k); if (k < script.length) id = setTimeout(() => step(k + 1), 900) }
+      const step = (k: number) => { setN(k); if (k < script.length) id = setTimeout(() => step(k + 1), script[k - 1]?.who === 'route' ? 1900 : 900) }
       step(1)
     }, { threshold: 0.4 })
     io.observe(ref.current!)
@@ -38,7 +75,8 @@ function Terminal() {
         {script.slice(0, n).map((l, i) => (
           <div key={i} className="mb-2.5 animate-[fadein_.5s_ease]">
             {l.who === 'you' && <p className="text-paper"><span className="text-turbo">›</span> {l.t}</p>}
-            {l.who === 'agent' && <p className="text-paper/60"><span className="text-amber">◆</span> {l.t}</p>}
+            {l.who === 'route' && <Router models={mcp.models} onLock={onRoute} />}
+            {l.who === 'agent' && <p className="text-paper/60"><AgentLogo name={mcp.models[ROUTE_TO]} className="mr-1.5 inline-block h-3 w-3 align-[-1px]" />{l.t}</p>}
             {l.who === 'approve' && (
               <div className="mt-4 rounded-[12px] bg-[linear-gradient(135deg,rgba(255,90,31,0.16),rgba(125,20,13,0.12))] p-3 text-paper shadow-[inset_0_0_0_1px_rgba(255,90,31,0.28)]">
                 <p>{l.t}</p>
@@ -109,6 +147,7 @@ function Vortex({ boost }: { boost: { current: number } }) {
 export default function Mcp() {
   const root = useRef<HTMLElement>(null)
   const boost = useRef(0)
+  const [routed, setRouted] = useState<string | null>(null)
   useLayoutEffect(() => {
     const ctx = gsap.context(() => {
       gsap.fromTo('.mc-orbit', { rotate: 0 }, { rotate: 120, ease: 'none', scrollTrigger: { trigger: root.current, start: 'top bottom', end: 'bottom top', scrub: true } })
@@ -147,7 +186,7 @@ export default function Mcp() {
               const a = (i / models.length) * Math.PI * 2 - Math.PI / 2
               return (
                 <span key={m} className="absolute" style={{ left: `${50 + Math.cos(a) * 50}%`, top: `${50 + Math.sin(a) * 50}%` }}>
-                  <span title={m} className="mc-chip grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[radial-gradient(circle_at_50%_30%,#241412,#0e0706)] shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_0_24px_rgba(255,90,31,0.28),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-md md:h-14 md:w-14">
+                  <span title={m} className={`mc-chip grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[radial-gradient(circle_at_50%_30%,#241412,#0e0706)] backdrop-blur-md transition-shadow duration-500 md:h-14 md:w-14 ${routed === m ? 'shadow-[0_0_0_1.5px_rgba(255,120,60,0.95),0_0_44px_rgba(255,90,31,0.75),inset_0_1px_0_rgba(255,255,255,0.18)]' : 'shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_0_24px_rgba(255,90,31,0.28),inset_0_1px_0_rgba(255,255,255,0.1)]'}`}>
                     <AgentLogo name={m} className="h-5 w-5 md:h-6 md:w-6" />
                   </span>
                 </span>
@@ -161,7 +200,7 @@ export default function Mcp() {
           {/* the agent's work, docked in front */}
           <div className="relative mt-6 md:absolute md:-bottom-6 md:-left-10 md:mt-0 md:w-[78%]">
             <div className="relative">
-              <Terminal />
+              <Terminal onRoute={(m) => { setRouted(m); boost.current = 1 }} />
             </div>
           </div>
         </div>
