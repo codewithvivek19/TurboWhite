@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { productTabs } from '../content'
+import { getLenis } from '../lib/smooth'
 
 /**
  * WORLDS — "One engine. Different worlds."
@@ -14,10 +15,23 @@ import { productTabs } from '../content'
 type Chapter = keyof typeof productTabs
 const CHAPTERS = Object.keys(productTabs) as Chapter[]
 
-const POSTERS: Record<Chapter, string[]> = {
-  Products: ['casino', 'markets', 'sportsbook', 'lottery', 'poker', 'packs'].map((slug) => `/graphics/world-products-${slug}.webp`),
-  Infrastructure: ['payments', 'aggregation', 'wallets', 'compliance', 'multitenant', 'deploys'].map((slug) => `/graphics/world-infrastructure-${slug}.webp`),
-  Operations: ['mcp', 'campaigns', 'fraud', 'segments', 'reporting', 'responsible'].map((slug) => `/graphics/world-operations-${slug}.webp`),
+const POSTER_SLUGS: Record<Chapter, readonly string[]> = {
+  Products: ['casino', 'markets', 'sportsbook', 'lottery', 'poker', 'packs'],
+  Infrastructure: ['payments', 'aggregation', 'wallets', 'compliance', 'multitenant', 'deploys'],
+  Operations: ['mcp', 'campaigns', 'fraud', 'segments', 'reporting', 'responsible'],
+}
+
+const TRACK_GUTTER = 'max(1.25rem, calc((100vw - 1300px) / 2 + 2rem))'
+const PINNED_TRACK = '(min-width: 768px) and (prefers-reduced-motion: no-preference)'
+
+function chapterOffset(target: HTMLElement) {
+  const rail = target.closest<HTMLElement>('.pw-rail')!
+  return target.offsetLeft - parseFloat(getComputedStyle(rail).paddingLeft)
+}
+
+function trackDistance(viewport: HTMLElement) {
+  const rail = viewport.querySelector<HTMLElement>('.pw-rail')!
+  return Math.max(1, rail.offsetWidth - viewport.clientWidth)
 }
 
 export default function Products() {
@@ -35,8 +49,8 @@ export default function Products() {
     // chapter boundaries as fractions of the track, from the DOM
     const bounds = () => {
       const el = track.current!
-      const marks = Array.from(el.querySelectorAll<HTMLElement>('[data-chapter-start]')).map((m) => m.offsetLeft)
-      const max = Math.max(1, el.scrollWidth - el.clientWidth)
+      const marks = Array.from(el.querySelectorAll<HTMLElement>('[data-chapter-start]'), chapterOffset)
+      const max = trackDistance(el)
       return marks.map((x) => Math.min(1, x / max))
     }
     const report = (p: number, b: number[]) => {
@@ -46,10 +60,10 @@ export default function Products() {
       setChapter(c)
     }
 
-    mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
+    mm.add(PINNED_TRACK, () => {
       const el = track.current!
       let b = bounds()
-      const dist = () => el.scrollWidth - el.clientWidth
+      const dist = () => trackDistance(el)
       const tw = gsap.to(el.querySelector('.pw-rail'), {
         x: () => -dist(),
         ease: 'none',
@@ -70,8 +84,7 @@ export default function Products() {
     // phones (and reduced motion): native horizontal swipe; progress follows the scroller
     mm.add('(max-width: 767px), (prefers-reduced-motion: reduce)', () => {
       const el = track.current!
-      const b = bounds()
-      const onScroll = () => report(el.scrollLeft / Math.max(1, el.scrollWidth - el.clientWidth), b)
+      const onScroll = () => report(el.scrollLeft / trackDistance(el), bounds())
       el.addEventListener('scroll', onScroll, { passive: true })
       return () => el.removeEventListener('scroll', onScroll)
     })
@@ -82,9 +95,18 @@ export default function Products() {
     const el = track.current!
     const target = el.querySelectorAll<HTMLElement>('[data-chapter-start]')[k]
     if (!target) return
-    if (window.innerWidth < 768) { el.scrollTo({ left: target.offsetLeft - 16, behavior: 'smooth' }); return }
-    const st = ScrollTrigger.getAll().find((t) => t.trigger === root.current!.querySelector('.pw-pin'))
-    if (st) window.scrollTo({ top: st.start + (target.offsetLeft / Math.max(1, el.scrollWidth - el.clientWidth)) * (st.end - st.start) })
+    const left = chapterOffset(target)
+    const pin = root.current?.querySelector('.pw-pin')
+    const st = ScrollTrigger.getAll().find((trigger) => trigger.trigger === pin)
+    if (st) {
+      const progress = gsap.utils.clamp(0, 1, left / trackDistance(el))
+      const top = st.start + progress * (st.end - st.start)
+      const lenis = getLenis()
+      if (lenis) lenis.scrollTo(top, { immediate: true })
+      else window.scrollTo({ top })
+    } else {
+      el.scrollTo({ left, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+    }
   }
 
   return (
@@ -100,7 +122,7 @@ export default function Products() {
           <div className="w-full md:w-[360px]">
             <div className="flex gap-5 text-[13.5px]">
               {CHAPTERS.map((c, k) => (
-                <button key={c} onClick={() => jump(k)} className={`transition-colors duration-300 ${chapter === k ? 'text-paper' : 'text-paper/40 hover:text-paper/70'}`}>{c}</button>
+                <button key={c} onClick={() => jump(k)} aria-current={chapter === k ? 'true' : undefined} className={`transition-colors duration-300 ${chapter === k ? 'text-paper' : 'text-paper/40 hover:text-paper/70'}`}>{c}</button>
               ))}
             </div>
             <div className="mt-3 h-[2px] overflow-hidden rounded-full bg-white/10">
@@ -110,21 +132,34 @@ export default function Products() {
         </div>
 
         {/* the track — the posters carry their own type; no text is laid over them */}
-        <div ref={track} className="pw-track mt-10 overflow-x-auto overscroll-x-contain [scrollbar-width:none] md:mt-14 md:overflow-visible [&::-webkit-scrollbar]:hidden snap-x snap-mandatory md:snap-none">
-          <div className="pw-rail relative flex h-[min(92vw,60svh)] w-max gap-3 will-change-transform sm:gap-4 md:h-[min(560px,58vh)]" style={{ paddingInline: 'max(1.25rem, calc((100vw - 1300px) / 2 + 2rem))' }}>
+        <div ref={track} className="pw-track mt-10 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] md:mt-[clamp(24px,5.5vh,56px)] motion-safe:md:snap-none motion-safe:md:overflow-visible [&::-webkit-scrollbar]:hidden" style={{ scrollPaddingInline: TRACK_GUTTER }}>
+          <div className="pw-rail relative flex h-[min(92vw,60svh)] w-max gap-3 will-change-transform sm:gap-4 md:h-[max(240px,min(560px,58vh,calc(100svh-370px)))]" style={{ paddingInline: TRACK_GUTTER }}>
             {CHAPTERS.map((c, ci) => (
               <div key={c} className={`flex h-full shrink-0 gap-3 sm:gap-4 ${ci ? 'ml-5 md:ml-10' : ''}`}>
-                {productTabs[c].map((p, i) => (
-                  <figure
-                    key={c + p.t}
-                    {...(i === 0 ? { 'data-chapter-start': '' } : {})}
-                    className="pw-item group relative aspect-[4/5] h-full shrink-0 snap-center overflow-hidden rounded-[22px] bg-[#0c0706] shadow-[0_40px_80px_-40px_rgba(0,0,0,0.95),inset_0_0_0_1px_rgba(255,255,255,0.06)] md:snap-start"
-                  >
-                    <img src={POSTERS[c][i]} alt={`${p.t} — ${p.d}`} loading="lazy" decoding="async" draggable={false} className="pw-art absolute inset-0 h-full w-full select-none object-cover transition-transform duration-[1.2s] ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.035]" />
-                    {/* glass edge + a breath of top light */}
-                    <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[22px] shadow-[inset_0_1px_0_rgba(255,255,255,0.10),inset_0_0_0_1px_rgba(255,255,255,0.05)]" />
-                  </figure>
-                ))}
+                {productTabs[c].map((p, i) => {
+                  const poster = `/graphics/worlds/${c.toLowerCase()}-${POSTER_SLUGS[c][i]}`
+                  return (
+                    <figure
+                      key={p.t}
+                      data-chapter-start={i === 0 ? '' : undefined}
+                      className="pw-item relative aspect-[4/5] h-full shrink-0 snap-start overflow-hidden rounded-[22px] bg-[#0c0706] shadow-[0_40px_80px_-40px_rgba(0,0,0,0.95)]"
+                    >
+                      <img
+                        src={`${poster}.webp`}
+                        srcSet={`${poster}-480.webp 480w, ${poster}.webp 960w`}
+                        sizes="(min-width: 768px) max(192px, min(448px, 46.4vh, calc(80svh - 296px))), min(73.6vw, 48svh)"
+                        width={960}
+                        height={1200}
+                        alt={`${p.t} — ${p.d}`}
+                        loading="lazy"
+                        decoding="async"
+                        draggable={false}
+                        className="pw-art block h-full w-full select-none object-contain"
+                      />
+                      <span aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[22px] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.10)]" />
+                    </figure>
+                  )
+                })}
               </div>
             ))}
             <div aria-hidden="true" className="w-1 shrink-0" />
