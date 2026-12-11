@@ -71,11 +71,14 @@ export default function Products() {
       const STEP = 360 / N
       const starts = Array.from(el.querySelectorAll<HTMLElement>('[data-chapter-start]'), (m) => items.indexOf(m) / (N - 1))
       ring.current = true
-      gsap.set(el, { perspective: 2400 })
-      gsap.set(rail, { width: '100%', paddingInline: 0 })
+      const wraps = Array.from(rail.children).filter((c) => c.querySelector('.pw-item')) as HTMLElement[]
+      // 3D has to pass through every wrapper, or the browser flattens the ring into a strip
+      gsap.set(el, { perspective: 1500, perspectiveOrigin: '50% 30%' })
+      gsap.set(rail, { width: '100%', paddingInline: 0, transformStyle: 'preserve-3d', rotateX: -4 })
+      gsap.set(wraps, { transformStyle: 'preserve-3d', marginLeft: 0, position: 'absolute', inset: 0 }) // preserve-3d makes each wrapper the posters' containing block: span the track
       gsap.set(items, { position: 'absolute', left: '50%', top: 0, xPercent: -50, transformOrigin: '50% 50%', backfaceVisibility: 'hidden' })
       let R = 1200
-      const measure = () => { R = (items[0].offsetWidth + 34) / (2 * Math.sin((STEP / 2) * (Math.PI / 180))) }
+      const measure = () => { R = (items[0].offsetWidth + 22) / (2 * Math.sin((STEP / 2) * (Math.PI / 180))) }
       const state = { p: 0 }
       const render = () => {
         const turn = state.p * (N - 1) * STEP
@@ -83,13 +86,13 @@ export default function Products() {
           let th = i * STEP - turn
           th = ((th + 540) % 360) - 180 // −180 … 180, 0 = facing you
           const a = Math.abs(th)
-          if (a > 80) { it.style.visibility = 'hidden'; return }
+          if (a > 100) { it.style.visibility = 'hidden'; return }
           const r = (th * Math.PI) / 180
           it.style.visibility = ''
           it.style.transform = `translate3d(calc(-50% + ${(R * Math.sin(r)).toFixed(1)}px), 0, ${(R * (Math.cos(r) - 1)).toFixed(1)}px) rotateY(${th.toFixed(2)}deg)`
           it.style.zIndex = String(100 - Math.round(a))
           const sh = shades[i]
-          if (sh) sh.style.opacity = String(Math.min(0.82, (a / 62) ** 1.25))
+          if (sh) sh.style.opacity = String(Math.min(0.9, (a / 70) ** 1.1 * 0.95))
         })
         report(state.p, starts)
       }
@@ -111,6 +114,7 @@ export default function Products() {
       return () => {
         ring.current = false
         tw.scrollTrigger?.kill(); tw.kill()
+        gsap.set([el, rail, ...wraps], { clearProps: 'perspective,perspectiveOrigin,transformStyle,transform,marginLeft,width,paddingInline,position,inset' })
         items.forEach((it) => { it.style.transform = ''; it.style.visibility = ''; it.style.zIndex = '' })
         shades.forEach((sh) => sh && (sh.style.opacity = ''))
       }
