@@ -246,7 +246,7 @@ export default function Rail() {
   }, [])
 
   return (
-    <section ref={root} id="rail" className="relative h-[240vh] motion-reduce:h-auto motion-reduce:py-24 lg:h-[280vh]">
+    <section ref={root} id="rail" className="relative overflow-x-clip h-[240vh] motion-reduce:h-auto motion-reduce:py-24 lg:h-[280vh]">
       <div className="sticky top-0 flex h-[100svh] flex-col justify-center pt-14 motion-reduce:static motion-reduce:h-auto lg:pt-20">
         <div className="mx-auto w-full max-w-[1200px] px-5 md:px-8">
           <div className="rl-head grid items-end gap-3 sm:gap-6 lg:grid-cols-[1fr_auto]">

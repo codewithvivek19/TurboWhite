@@ -411,7 +411,7 @@ export default function HeroIgnition() {
   }, [])
 
   return (
-    <section ref={root} id="top" className="relative h-[360vh] md:h-[400vh] lg:h-[440vh]">
+    <section ref={root} id="top" className="relative overflow-x-clip h-[360vh] md:h-[400vh] lg:h-[440vh]">
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         {/* dark room */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#060303]/80" />

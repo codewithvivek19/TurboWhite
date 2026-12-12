@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Turbo — control room film</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&display=block" rel="stylesheet" />
+<!--
+  The control-room film. A deterministic GSAP timeline (32 s, four 8 s chapters
+  that line up with the site's tabs: Markets · Packs · Launch · Players).
+  Rendered frame by frame by motion/render.mjs: window.__seek(t) → screenshot → ffmpeg.
+  Composition: 1280 × 800 CSS px. Opened directly it plays in real time.
+-->
+<style>
+  :root { --turbo: #ff5a1f; --amber: #f5b14a; --paper: #F5EFE6; --void: #0b0706; --accent: #ff5a1f; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #000; }
+  body { font-family: Geist, system-ui, sans-serif; color: var(--paper); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+  .serif { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: -0.02em; color: #ff9b6a; }
+  #stage { position: relative; width: 1280px; height: 800px; overflow: hidden; background: radial-gradient(120% 90% at 50% 0%, #1c0d09 0%, #0b0706 55%, #070404 100%); }
+  #dither { position: absolute; inset: 0; opacity: .5; mix-blend-mode: screen; pointer-events: none; }
+  #cone { position: absolute; left: 50%; top: -120px; width: 1100px; height: 1000px; transform: translateX(-50%); pointer-events: none;
+    background: radial-gradient(50% 60% at 50% 0%, rgba(255,214,186,.16), rgba(255,140,80,.06) 45%, transparent 70%); }
+  #world { position: absolute; inset: 0; perspective: 1800px; perspective-origin: 50% 35%; }
+  .ch { position: absolute; inset: 0; transform-style: preserve-3d; opacity: 0; }
+  .abs { position: absolute; }
+  .card { position: absolute; border-radius: 26px; background: linear-gradient(180deg, #1b100d, #0f0807); box-shadow: 0 50px 100px -40px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.08), inset 0 0 0 1px rgba(255,255,255,.06); }
+  .label { font-size: 20px; color: rgba(245,239,230,.5); }
+  /* the site prints each chapter's headline beside the film, so the in-film captions stay off */
+  .kicker { display: none; position: absolute; left: 72px; bottom: 64px; font-size: 64px; font-weight: 500; letter-spacing: -0.045em; line-height: .95; }
+  .kicker .serif { font-size: 1.12em; }
+  .word { display: inline-block; }
+  .poster { position: absolute; border-radius: 24px; overflow: hidden; box-shadow: 0 60px 120px -40px rgba(0,0,0,.95), inset 0 0 0 1px rgba(255,255,255,.08); }
+  .poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .shade { position: absolute; inset: 0; background: #070404; }
+  .pill { display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; padding: 10px 20px; font-size: 22px; background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; border-radius: 16px; padding: 16px 30px; font-size: 24px; font-weight: 500; background: var(--turbo); color: #160806; box-shadow: 0 0 40px rgba(255,90,31,.45); }
+  .cursor { position: absolute; width: 34px; height: 34px; z-index: 50; filter: drop-shadow(0 4px 10px rgba(0,0,0,.6)); }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: #5fd394; box-shadow: 0 0 12px #5fd394; display: inline-block; }
+  .row { display: flex; justify-content: space-between; align-items: center; }
+  .tile { position: absolute; border-radius: 18px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .tile img { width: 100%; height: 100%; object-fit: cover; }
+  .flash { position: absolute; inset: 0; background: radial-gradient(60% 50% at 50% 45%, rgba(255,226,200,.9), rgba(255,120,60,.35) 40%, transparent 70%); opacity: 0; pointer-events: none; mix-blend-mode: screen; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="dither" width="1280" height="800"></canvas>
+  <div id="cone"></div>
+  <div id="world">
+
+    <!-- ───────── 1 · MARKETS ───────── -->
+    <section class="ch" id="c1">
+      <div class="poster" id="m-poster" style="right:-40px; top:70px; width:470px; height:588px;">
+        <img src="/graphics/worlds/products-markets.webp" /><div class="shade" style="opacity:.45"></div>
+      </div>
+      <!-- composer -->
+      <div class="card" id="m-comp" style="left:96px; top:120px; width:700px; height:380px; padding:38px;">
+        <div class="row"><span class="label">New market</span><span class="label" style="color:#ffab85">Turbo console · Markets</span></div>
+        <div style="margin-top:26px; border-radius:18px; padding:24px 26px; background:rgba(0,0,0,.35); box-shadow: inset 0 0 0 1.5px rgba(255,90,31,.45); font-size:34px; letter-spacing:-.02em; min-height:90px;">
+          <span id="m-q"></span><span id="m-caret" style="display:inline-block;width:3px;height:36px;background:var(--turbo);vertical-align:-6px;margin-left:3px"></span>
+        </div>
+        <div style="margin-top:22px; display:flex; gap:14px;">
+          <span class="pill" id="m-p1">Resolves · federalreserve.gov</span>
+          <span class="pill" id="m-p2">Closes · Mar 19</span>
+        </div>
+        <div style="position:absolute; right:38px; bottom:34px;"><span class="btn" id="m-pub">Publish market</span></div>
+      </div>
+      <!-- the live market -->
+      <div class="card" id="m-live" style="left:96px; top:96px; width:760px; height:470px; padding:34px; opacity:0;">
+        <div class="row"><span style="font-size:30px; letter-spacing:-.02em">Will the Fed cut rates in March?</span><span class="pill" style="font-size:18px;padding:8px 16px"><span class="dot"></span>&nbsp;Live</span></div>
+        <div style="display:grid; grid-template-columns: 1.25fr 1fr; gap:26px; margin-top:22px; height:350px;">
+          <div style="position:relative">
+            <div style="display:flex; align-items:baseline; gap:10px"><span id="m-price" style="font-size:96px; font-weight:500; letter-spacing:-.05em">50</span><span style="font-size:40px">¢</span><span style="font-size:28px; color:#9ce6bb; margin-left:6px">Yes</span></div>
+            <svg viewBox="0 0 400 190" style="position:absolute; left:0; bottom:0; width:100%; height:190px">
+              <defs><linearGradient id="mg" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#ff5a1f" stop-opacity=".45"/><stop offset="1" stop-color="#ff5a1f" stop-opacity="0"/></linearGradient></defs>
+              <path id="m-area" d="M0,160 C40,150 70,128 110,134 S170,90 210,98 S290,52 330,62 S380,36 400,30 L400,190 L0,190Z" fill="url(#mg)" opacity="0"/>
+              <path id="m-line" d="M0,160 C40,150 70,128 110,134 S170,90 210,98 S290,52 330,62 S380,36 400,30" fill="none" stroke="#ff5a1f" stroke-width="4" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+              <circle id="m-head" cx="400" cy="30" r="8" fill="#fff1e4" opacity="0" style="filter:drop-shadow(0 0 10px #ff8a4c)"/>
+            </svg>
+          </div>
+          <div id="m-book" style="border-radius:18px; background:rgba(0,0,0,.3); padding:18px 20px; font-size:22px;">
+            <div class="row label" style="font-size:16px; margin-bottom:8px"><span>PRICE</span><span>SIZE</span></div>
+            <div class="row bk" style="color:#ff9a70; padding:6px 0">0.67<span>1,200</span></div>
+            <div class="row bk" style="color:#ff9a70; padding:6px 0">0.66<span>2,400</span></div>
+            <div class="row bk" style="color:#ff9a70; padding:6px 0">0.65<span>900</span></div>
+            <div class="bk" style="text-align:center; padding:8px 0; border-top:1px solid rgba(255,255,255,.1); border-bottom:1px solid rgba(255,255,255,.1); margin:4px 0">0.645</div>
+            <div class="row bk" style="color:#9ce6bb; padding:6px 0">0.64<span>1,800</span></div>
+            <div class="row bk" style="color:#9ce6bb; padding:6px 0">0.63<span>3,000</span></div>
+            <div class="row bk" style="color:#9ce6bb; padding:6px 0">0.62<span>1,350</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="abs trade" style="left:620px; top:540px"><span class="pill" style="color:#9ce6bb">+ $120 · YES</span></div>
+      <div class="abs trade" style="left:820px; top:590px"><span class="pill" style="color:#ff9a70">+ $45 · NO</span></div>
+      <div class="abs trade" style="left:720px; top:640px"><span class="pill" style="color:#9ce6bb">+ $300 · YES</span></div>
+      <div class="kicker" id="k1"><span class="word">A market in</span> <span class="word serif">one click.</span></div>
+    </section>
+
+    <!-- ───────── 2 · PACKS ───────── -->
+    <section class="ch" id="c2">
+      <div class="poster" id="p-poster" style="left:-150px; top:90px; width:380px; height:475px;">
+        <img src="/graphics/worlds/products-packs.webp" /><div class="shade" style="opacity:.62"></div>
+      </div>
+      <div class="abs" id="p-rays" style="left:700px; top:330px; width:900px; height:900px; margin:-450px 0 0 -450px; opacity:0; border-radius:50%;
+        background: repeating-conic-gradient(from 0deg, rgba(255,214,160,.16) 0 4deg, transparent 4deg 14deg); -webkit-mask: radial-gradient(closest-side, #000 20%, transparent 75%); mask: radial-gradient(closest-side, #000 20%, transparent 75%);"></div>
+      <!-- the pack -->
+      <div class="abs" id="p-pack" style="left:590px; top:120px; width:220px; height:320px; transform-style:preserve-3d;">
+        <div class="abs" id="p-strip" style="left:0; top:0; width:220px; height:52px; border-radius:16px 16px 4px 4px; background: linear-gradient(110deg,#5e1a0e,#d9431a 35%,#ffd2b0 50%,#d9431a 65%,#5e1a0e); box-shadow: inset 0 -2px 0 rgba(0,0,0,.4);"></div>
+        <div class="abs" style="left:0; top:56px; width:220px; height:264px; border-radius:4px 4px 16px 16px; background: linear-gradient(110deg,#4a1209,#b3300f 30%,#ff9a62 48%,#b3300f 66%,#3a0e08); box-shadow: 0 40px 80px -30px rgba(0,0,0,.9), inset 0 0 0 1px rgba(255,255,255,.15); display:grid; place-items:center; text-align:center;">
+          <div><div style="font-size:18px; letter-spacing:.3em; opacity:.8">TURBO</div><div style="font-size:40px; font-weight:600; letter-spacing:-.03em; margin-top:6px">GRAIL</div><div style="font-size:16px; letter-spacing:.2em; opacity:.7; margin-top:4px">SERIES 04</div></div>
+        </div>
+      </div>
+      <!-- the cards -->
+      <div id="p-cards"></div>
+      <div class="abs" id="p-seed" style="left:120px; right:0; top:560px; text-align:center; font-size:22px; color:rgba(245,239,230,.55)">seed 0x9f3c…a1 · server hash <span style="color:#9ce6bb">verified ✓</span></div>
+      <div class="abs" id="p-acts" style="left:120px; right:0; top:610px; display:flex; justify-content:center; gap:14px;">
+        <span class="pill" id="p-vault">Vault</span><span class="pill">Ship</span><span class="pill">Sell back</span>
+      </div>
+      <div class="flash" id="p-flash"></div>
+      <div class="kicker" id="k2" style="left:auto; right:72px; text-align:right"><span class="word">Rip live. Prove</span> <span class="word serif">every pull.</span></div>
+    </section>
+
+    <!-- ───────── 3 · LAUNCH ───────── -->
+    <section class="ch" id="c3">
+      <div class="card" id="l-kit" style="left:72px; top:110px; width:380px; height:470px; padding:32px;">
+        <div class="label">Brand kit</div>
+        <div id="l-logo" style="margin-top:22px; width:110px; height:110px; border-radius:28px; display:grid; place-items:center; font-size:62px; font-weight:600; color:#160806; background: var(--accent); box-shadow: 0 0 50px color-mix(in srgb, var(--accent) 50%, transparent);">N</div>
+        <div style="margin-top:26px; display:flex; gap:14px">
+          <span class="sw" style="width:46px;height:46px;border-radius:50%;background:#ff5a1f"></span>
+          <span class="sw" style="width:46px;height:46px;border-radius:50%;background:#8b5cf6"></span>
+          <span class="sw" style="width:46px;height:46px;border-radius:50%;background:#10b981"></span>
+          <span class="sw" style="width:46px;height:46px;border-radius:50%;background:#f5b14a"></span>
+        </div>
+        <div style="margin-top:26px; border-radius:16px; padding:16px 18px; background:rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); font-size:22px" id="l-domain">play.novacasino.com</div>
+        <div id="l-deploy" style="margin-top:16px; border-radius:16px; padding:16px 18px; background:rgba(0,0,0,.35); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); font-size:22px" class="row"><span>Deploy</span><span id="l-dstate" style="color:#9ce6bb">Live ✓</span></div>
+      </div>
+      <!-- the browser -->
+      <div class="card" id="l-win" style="left:500px; top:80px; width:720px; height:540px; overflow:hidden; border-radius:22px;">
+        <div style="display:flex; align-items:center; gap:10px; padding:16px 20px; border-bottom:1px solid rgba(255,255,255,.07)">
+          <span style="width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.15)"></span><span style="width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.15)"></span><span style="width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.15)"></span>
+          <span id="l-url" style="margin-left:14px; font-size:18px; color:rgba(245,239,230,.55)">play.novacasino.com</span>
+        </div>
+        <div style="padding:20px">
+          <div class="row" style="margin-bottom:16px"><span style="display:flex;align-items:center;gap:12px;font-size:24px;font-weight:500"><span id="l-mark" style="width:36px;height:36px;border-radius:10px;background:var(--accent);display:grid;place-items:center;color:#160806;font-size:20px;font-weight:600">N</span><span id="l-name">Nova Casino</span></span><span id="l-cta" style="border-radius:12px;padding:10px 18px;font-size:18px;background:var(--accent);color:#160806">Deposit</span></div>
+          <div id="l-hero" style="position:relative; height:170px; border-radius:18px; overflow:hidden; background: linear-gradient(120deg, var(--accent), #120807 85%);">
+            <img src="/graphics/worlds/products-casino-480.webp" style="position:absolute; right:0; top:-205px; width:300px; opacity:.85; -webkit-mask: linear-gradient(90deg, transparent, #000 40%); mask: linear-gradient(90deg, transparent, #000 40%)" />
+            <div style="position:absolute; left:24px; bottom:22px; font-size:34px; font-weight:500; letter-spacing:-.03em">Welcome back, JD</div>
+          </div>
+          <div id="l-grid" style="display:grid; grid-template-columns: repeat(3, 1fr); gap:12px; margin-top:14px">
+            <div class="lt" style="height:132px;border-radius:14px;overflow:hidden;position:relative"><img src="/graphics/worlds/products-sportsbook-480.webp" style="width:100%;height:100%;object-fit:cover;object-position:50% 96%"/></div>
+            <div class="lt" style="height:132px;border-radius:14px;overflow:hidden;position:relative"><img src="/graphics/worlds/products-poker-480.webp" style="width:100%;height:100%;object-fit:cover;object-position:50% 96%"/></div>
+            <div class="lt" style="height:132px;border-radius:14px;overflow:hidden;position:relative"><img src="/graphics/worlds/products-lottery-480.webp" style="width:100%;height:100%;object-fit:cover;object-position:50% 96%"/></div>
+          </div>
+        </div>
+        <div class="abs" id="l-tint" style="inset:0; background:var(--accent); mix-blend-mode:color; opacity:0; pointer-events:none"></div>
+      </div>
+      <div class="kicker" id="k3"><span class="word">Brand kit in.</span> <span class="word">Platform</span> <span class="word serif">out.</span></div>
+    </section>
+
+    <!-- ───────── 4 · PLAYERS ───────── -->
+    <section class="ch" id="c4">
+      <div id="w-tiles" style="position:absolute; inset:0; transform-style:preserve-3d"></div>
+      <svg class="abs" id="w-path" style="left:0;top:0;width:1280px;height:800px;overflow:visible">
+        <path id="w-trail" d="" fill="none" stroke="#ffb27a" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 10" opacity=".55"/>
+      </svg>
+      <div class="abs" id="w-orb" style="width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;padding:4px;background:conic-gradient(from 200deg,#ff5a1f,#fcdf68,#7d140d,#ff5a1f);box-shadow:0 0 40px rgba(255,90,31,.8);z-index:20">
+        <div style="width:100%;height:100%;border-radius:50%;background:#2a0b07;display:grid;place-items:center;font-size:28px;font-weight:500">JD</div>
+      </div>
+      <div id="w-deltas"></div>
+      <div class="card" id="w-wallet" style="right:72px; bottom:80px; width:420px; height:190px; padding:28px;">
+        <div class="label">player_48213 · one wallet</div>
+        <div id="w-bal" style="margin-top:14px; font-size:72px; font-weight:500; letter-spacing:-.04em">$2,355.70</div>
+        <div style="margin-top:6px; display:flex; gap:10px"><span class="pill" style="font-size:16px;padding:6px 14px;color:#ffab85">High value</span><span class="pill" style="font-size:16px;padding:6px 14px;color:#ffab85">Multi-product</span></div>
+      </div>
+      <div class="kicker" id="k4" style="bottom:auto; top:64px"><span class="word">One wallet.</span> <span class="word serif">Every</span> <span class="word">product.</span></div>
+      <!-- end card -->
+      <div class="abs" id="end" style="inset:0; display:grid; place-items:center; opacity:0; background: radial-gradient(60% 60% at 50% 50%, rgba(255,90,31,.14), transparent 70%)">
+        <div style="text-align:center"><img src="/turbo-logo-light.png" style="width:420px" /><div style="margin-top:22px; font-size:28px; color:rgba(245,239,230,.6)">The real-money operating system</div></div>
+      </div>
+    </section>
+  </div>
+  <!-- the cursor -->
+  <svg class="cursor" id="cur" viewBox="0 0 20 20" style="left:0;top:0;opacity:0"><path d="M3 2l13 7.5-6 1.4-2.6 5.8z" fill="#fff4ea" stroke="#120807" stroke-width="1"/></svg>
+  <div id="fade" class="abs" style="inset:0; background:#070404; opacity:1; pointer-events:none"></div>
+</div>
+
+<script type="module">
+import gsap from 'gsap'
+
+/* deterministic ordered-dither atmosphere, drawn once */
+{
+  const c = document.getElementById('dither'), x = c.getContext('2d')
+  const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+  for (let y = 0; y < 800; y += 6) for (let i = 0; i < 1280; i += 6) {
+    const dx = (i - 640) / 900, dy = y / 800
+    const v = Math.max(0, 0.55 - Math.hypot(dx, dy * 0.9)) * 1.1 + (y > 640 ? (y - 640) / 1400 : 0)
+    if (v > (B[((y / 6) % 4) * 4 + ((i / 6) % 4)] + 0.5) / 16) { x.fillStyle = v > 0.5 ? '#ff7a3d' : '#7a2412'; x.globalAlpha = 0.35 + v * 0.5; x.fillRect(i, y, 2.4, 2.4) }
+  }
+}
+
+const $ = (s) => document.querySelector(s)
+const $$ = (s) => Array.from(document.querySelectorAll(s))
+const tl = gsap.timeline({ paused: true, defaults: { ease: 'power3.out' } })
+const typeTo = (el, text, at, cps = 24) => {
+  const o = { n: 0 }
+  tl.fromTo(o, { n: 0 }, { n: text.length, duration: text.length / cps, ease: 'none', onUpdate: () => { el.textContent = text.slice(0, Math.round(o.n)) } }, at)
+}
+const money = (v) => '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const kicker = (id, at) => tl.fromTo(`${id} .word`, { y: 40, opacity: 0, filter: 'blur(10px)' }, { y: 0, opacity: 1, filter: 'blur(0px)', stagger: 0.12, duration: 0.9, ease: 'expo.out' }, at)
+const chapter = (id, t0) => {
+  tl.fromTo(id, { opacity: 0, z: -120, rotateX: 6 }, { opacity: 1, z: 0, rotateX: 0, duration: 0.8, ease: 'expo.out' }, t0)
+  tl.to(id, { z: 40, duration: 7.2, ease: 'none' }, t0 + 0.4) // slow camera push
+  if (t0 < 24) tl.to(id, { opacity: 0, z: 160, filter: 'blur(14px)', duration: 0.55, ease: 'power2.in' }, t0 + 7.45)
+}
+
+/* global: fade in, the light breathes */
+tl.to('#fade', { opacity: 0, duration: 0.6, ease: 'power1.out' }, 0)
+tl.fromTo('#cone', { opacity: 0.75 }, { opacity: 1, duration: 4, yoyo: true, repeat: 7, ease: 'sine.inOut' }, 0)
+
+/* ───────── 1 · MARKETS (0–8) ───────── */
+chapter('#c1', 0)
+tl.fromTo('#m-poster', { rotateY: -28, x: 80, opacity: 0 }, { rotateY: -18, x: 0, opacity: 1, duration: 1.2, ease: 'expo.out' }, 0.1)
+tl.fromTo('#m-comp', { y: 40, opacity: 0, rotateX: 10 }, { y: 0, opacity: 1, rotateX: 0, duration: 0.9, ease: 'expo.out' }, 0.15)
+tl.set('#m-q', { textContent: '' }, 0)
+typeTo($('#m-q'), 'Will the Fed cut rates in March?', 0.7, 22)
+tl.fromTo(['#m-p1', '#m-p2'], { opacity: 0, y: 10 }, { opacity: 1, y: 0, stagger: 0.15, duration: 0.4 }, 2.2)
+tl.fromTo('#m-caret', { opacity: 1 }, { opacity: 0, duration: 0.3, repeat: 9, yoyo: true, ease: 'steps(1)' }, 0)
+tl.fromTo('#cur', { x: 1100, y: 720, opacity: 0 }, { x: 680, y: 452, opacity: 1, duration: 0.9, ease: 'power2.inOut' }, 2.2)
+tl.to('#m-pub', { scale: 0.94, duration: 0.08, yoyo: true, repeat: 1, ease: 'power2.out' }, 3.1)
+tl.to('#cur', { scale: 0.85, duration: 0.08, yoyo: true, repeat: 1 }, 3.1)
+tl.to('#cur', { opacity: 0, x: 760, y: 520, duration: 0.4 }, 3.35)
+tl.to('#m-comp', { rotateX: -70, y: -60, opacity: 0, duration: 0.55, ease: 'power2.in', transformOrigin: '50% 0%' }, 3.3)
+tl.fromTo('#m-live', { opacity: 0, rotateX: 50, y: 60, transformOrigin: '50% 100%' }, { opacity: 1, rotateX: 0, y: 0, duration: 0.9, ease: 'expo.out' }, 3.6)
+tl.to('#m-line', { strokeDashoffset: 0, duration: 1.6, ease: 'power2.inOut' }, 3.9)
+tl.to('#m-area', { opacity: 1, duration: 1 }, 4.6)
+tl.to('#m-head', { opacity: 1, duration: 0.3 }, 5.4)
+{ const o = { v: 50 }; tl.to(o, { v: 64, duration: 1.8, ease: 'power2.out', onUpdate: () => { $('#m-price').textContent = Math.round(o.v) } }, 3.9) }
+tl.fromTo('#m-book .bk', { opacity: 0, x: 20 }, { opacity: 1, x: 0, stagger: 0.07, duration: 0.4 }, 4.1)
+tl.fromTo('.trade', { opacity: 0, y: 30 }, { opacity: 1, y: 0, stagger: 0.35, duration: 0.5, ease: 'back.out(2)' }, 5.2)
+tl.to('.trade', { y: -50, opacity: 0, stagger: 0.35, duration: 0.9, ease: 'power1.in' }, 6.2)
+kicker('#k1', 4.4)
+
+/* ───────── 2 · PACKS (8–16) ───────── */
+const T2 = 8
+chapter('#c2', T2)
+const tiers = [['BASE', 0], ['HOLO', 1], ['GRAIL', 3], ['RARE', 2], ['BASE', 0]]
+$('#p-cards').innerHTML = tiers.map(([t, k], i) => `
+  <div class="abs pc" style="left:${640 - 80}px; top:150px; width:160px; height:230px; transform-style:preserve-3d">
+    <div class="abs" style="inset:0; border-radius:16px; backface-visibility:hidden; transform: rotateY(180deg); background: repeating-linear-gradient(45deg,#3a0e08 0 10px,#2a0a06 10px 20px); box-shadow: inset 0 0 0 2px rgba(255,140,80,.35)"></div>
+    <div class="abs" style="inset:0; border-radius:16px; backface-visibility:hidden; padding:14px; ${k === 3
+      ? 'background: linear-gradient(150deg,#fcdf68,#ff5a1f 45%,#7d140d); box-shadow: 0 0 80px rgba(252,223,104,.6), inset 0 0 0 2px rgba(255,240,200,.8);'
+      : `background: linear-gradient(180deg, rgba(255,255,255,${0.06 + k * 0.04}), rgba(255,255,255,.02)); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,${0.12 + k * 0.08});`}">
+      <div style="font-size:16px; letter-spacing:.14em; ${k === 3 ? 'color:#2a0b07; font-weight:600' : 'color:rgba(245,239,230,.75)'}">${t}</div>
+      <div style="position:absolute; left:14px; bottom:12px; font-size:15px; ${k === 3 ? 'color:#2a0b07' : 'color:rgba(245,239,230,.5)'}">#${4821 + i * 37}</div>
+    </div>
+  </div>`).join('')
+tl.fromTo('#p-poster', { rotateY: 28, x: -80, opacity: 0 }, { rotateY: 16, x: 0, opacity: 1, duration: 1.2, ease: 'expo.out' }, T2 + 0.1)
+tl.fromTo('#p-pack', { y: 80, opacity: 0, rotateY: -25 }, { y: 0, opacity: 1, rotateY: 0, duration: 1, ease: 'expo.out' }, T2 + 0.2)
+tl.to('#p-pack', { rotateY: 8, duration: 1, yoyo: true, repeat: 1, ease: 'sine.inOut' }, T2 + 1.1)
+tl.to('#p-strip', { x: 260, y: -120, rotate: 38, opacity: 0, duration: 0.7, ease: 'power2.in' }, T2 + 2.4)
+tl.to('#p-flash', { opacity: 1, duration: 0.12 }, T2 + 2.75).to('#p-flash', { opacity: 0, duration: 0.9, ease: 'expo.out' }, T2 + 2.87)
+tl.to('#p-pack', { y: 260, opacity: 0, scale: 0.85, duration: 0.6, ease: 'power2.in' }, T2 + 2.8)
+const pcs = $$('.pc')
+pcs.forEach((el, i) => {
+  const off = i - 2
+  tl.fromTo(el, { x: 0, y: 40, rotateY: 180, rotate: 0, opacity: 0, scale: 0.8 },
+    { x: 60 + off * 185, y: Math.abs(off) * 22, rotate: off * 5, opacity: 1, scale: 1, duration: 0.8, ease: 'expo.out' }, T2 + 2.9 + i * 0.06)
+  tl.to(el, { rotateY: 0, duration: 0.6, ease: 'power2.inOut' }, T2 + 3.7 + (i === 2 ? 1.0 : Math.abs(off) * 0.22))
+})
+tl.to(pcs[2], { y: -40, scale: 1.16, duration: 0.6, ease: 'back.out(2)' }, T2 + 4.7)
+tl.to('#p-rays', { opacity: 1, rotate: 25, duration: 1.2 }, T2 + 4.7).to('#p-rays', { rotate: 60, duration: 2.5, ease: 'none' }, T2 + 5.9)
+tl.fromTo('#p-seed', { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.5 }, T2 + 5.2)
+tl.fromTo('#p-acts .pill', { opacity: 0, y: 14 }, { opacity: 1, y: 0, stagger: 0.1, duration: 0.45, ease: 'back.out(2)' }, T2 + 5.5)
+tl.fromTo('#cur', { x: 880, y: 760, opacity: 0, scale: 1 }, { x: 574, y: 642, opacity: 1, duration: 0.8, ease: 'power2.inOut' }, T2 + 5.9)
+tl.to('#p-vault', { background: '#ff5a1f', color: '#160806', boxShadow: '0 0 40px rgba(255,90,31,.6)', duration: 0.2 }, T2 + 6.75)
+tl.to('#cur', { scale: 0.85, duration: 0.08, yoyo: true, repeat: 1 }, T2 + 6.7)
+tl.to('#cur', { opacity: 0, duration: 0.3 }, T2 + 7.1)
+kicker('#k2', T2 + 4.9)
+
+/* ───────── 3 · LAUNCH (16–24) ───────── */
+const T3 = 16
+chapter('#c3', T3)
+const stage = $('#stage')
+tl.fromTo('#l-kit', { x: -60, opacity: 0 }, { x: 0, opacity: 1, duration: 0.9, ease: 'expo.out' }, T3 + 0.1)
+tl.fromTo('#l-win', { x: 80, opacity: 0, rotateY: -14 }, { x: 0, opacity: 1, rotateY: -6, duration: 1.1, ease: 'expo.out' }, T3 + 0.2)
+tl.fromTo('#l-logo', { y: -220, rotate: -20, opacity: 0 }, { y: 0, rotate: 0, opacity: 1, duration: 0.9, ease: 'bounce.out' }, T3 + 0.5)
+tl.fromTo('.sw', { scale: 0 }, { scale: 1, stagger: 0.08, duration: 0.4, ease: 'back.out(3)' }, T3 + 1.0)
+tl.fromTo(['#l-hero', '.lt'], { opacity: 0, y: 24 }, { opacity: 1, y: 0, stagger: 0.09, duration: 0.6, ease: 'expo.out' }, T3 + 0.9)
+tl.set('#l-dstate', { textContent: 'Building…', color: '#f5b14a' }, T3)
+tl.set('#l-dstate', { textContent: 'Live ✓', color: '#9ce6bb' }, T3 + 2.2)
+const brands = [
+  ['Nova Casino', 'N', 'play.novacasino.com', '#ff5a1f'],
+  ['Pulse Markets', 'P', 'pulse.markets', '#8b5cf6'],
+  ['Kite Sports', 'K', 'kitesports.io', '#10b981'],
+]
+brands.forEach(([name, mark, url, col], i) => {
+  if (!i) { tl.set(stage, { '--accent': col }, T3); tl.set(['#l-name'], { textContent: name }, T3); tl.set(['#l-mark', '#l-logo'], { textContent: mark }, T3); tl.set(['#l-url', '#l-domain'], { textContent: url }, T3); return }
+  const at = T3 + 2.4 + (i - 1) * 2.1
+  tl.to('#l-win', { rotateY: -2, duration: 0.25, yoyo: true, repeat: 1, ease: 'power2.inOut' }, at)
+  tl.to(stage, { '--accent': col, duration: 0.6, ease: 'power2.inOut' }, at)
+  tl.to('#l-tint', { opacity: 0.18, duration: 0.25, yoyo: true, repeat: 1 }, at)
+  tl.set('#l-name', { textContent: name }, at + 0.2)
+  tl.set(['#l-mark', '#l-logo'], { textContent: mark }, at + 0.2)
+  tl.fromTo('#l-logo', { scale: 0.7 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' }, at + 0.2)
+  tl.set(['#l-url', '#l-domain'], { textContent: url }, at + 0.2)
+  tl.fromTo(`.sw:nth-child(${i + 1})`, { boxShadow: '0 0 0 0px #F5EFE6' }, { boxShadow: '0 0 0 4px #F5EFE6', duration: 0.3 }, at)
+  tl.to(`.sw:nth-child(${i + 1})`, { boxShadow: '0 0 0 0px #F5EFE6', duration: 0.3 }, at + 1.6)
+})
+kicker('#k3', T3 + 1.2)
+
+/* ───────── 4 · PLAYERS (24–32) ───────── */
+const T4 = 24
+chapter('#c4', T4)
+const stops = [
+  ['Casino', 'products-casino', 230, 330, '−$40.00', -40],
+  ['Markets', 'products-markets', 500, 270, '+$128.50', 128.5],
+  ['Poker', 'products-poker', 770, 300, '+$62.00', 62],
+  ['Packs', 'products-packs', 1040, 360, '−$25.00', -25],
+]
+$('#w-tiles').innerHTML = stops.map(([k, p, x, y], i) => `
+  <div class="tile wt" style="left:${x - 105}px; top:${y - 140}px; width:210px; height:262px; transform: rotateY(${(i - 1.5) * -10}deg)">
+    <img src="/graphics/worlds/${p}-480.webp" />
+    <div style="position:absolute; left:0; right:0; bottom:0; padding:14px 16px; font-size:20px; font-weight:500; background: linear-gradient(transparent, rgba(0,0,0,.85))">${k}</div>
+  </div>`).join('')
+$('#w-deltas').innerHTML = stops.map(([, , x, y, d]) => `<div class="abs wd" style="left:${x - 70}px; top:${y + 140}px; width:140px; text-align:center"><span class="pill" style="font-size:20px; ${d.startsWith('+') ? 'color:#9ce6bb' : 'color:rgba(245,239,230,.75)'}">${d}</span></div>`).join('')
+const pathD = 'M' + stops.map(([, , x, y]) => `${x},${y}`).join(' L')
+$('#w-trail').setAttribute('d', pathD)
+tl.fromTo('.wt', { opacity: 0, y: 60, z: -200 }, { opacity: 1, y: 0, z: 0, stagger: 0.1, duration: 0.9, ease: 'expo.out' }, T4 + 0.1)
+tl.fromTo('#w-wallet', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.8, ease: 'expo.out' }, T4 + 0.4)
+tl.fromTo('#w-trail', { opacity: 0 }, { opacity: 0.55, duration: 0.6 }, T4 + 0.6)
+tl.set('#w-orb', { left: stops[0][2], top: stops[0][3], scale: 0 }, T4)
+tl.to('#w-orb', { scale: 1, duration: 0.5, ease: 'back.out(2)' }, T4 + 0.8)
+let bal = 2355.7
+tl.set('#w-bal', { textContent: money(bal) }, T4)
+stops.forEach(([, , x, y, , dv], i) => {
+  const at = T4 + 1.1 + i * 1.15
+  if (i) tl.to('#w-orb', { left: x, top: y, duration: 0.75, ease: 'power2.inOut' }, at - 0.75)
+  tl.to(`.wt:nth-child(${i + 1})`, { boxShadow: 'inset 0 0 0 3px rgba(255,120,60,.95), 0 0 60px rgba(255,90,31,.5)', duration: 0.25 }, at)
+  tl.to(`.wt:nth-child(${i + 1})`, { boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.08), 0 0 0 rgba(0,0,0,0)', duration: 0.5 }, at + 0.7)
+  tl.fromTo(`.wd:nth-child(${i + 1})`, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4, ease: 'back.out(2)' }, at)
+  const from = bal; bal += dv; const to = bal; const o = { v: from }
+  tl.fromTo(o, { v: from }, { v: to, duration: 0.6, ease: 'power2.out', onUpdate: () => { $('#w-bal').textContent = money(o.v) } }, at + 0.05)
+})
+kicker('#k4', T4 + 0.3)
+// end card, then black for a seamless loop
+tl.to(['#w-tiles', '#w-path', '#w-orb', '#w-deltas', '#w-wallet', '#k4'], { opacity: 0, filter: 'blur(10px)', duration: 0.6, ease: 'power2.in' }, T4 + 6.0)
+tl.fromTo('#end', { opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1, duration: 0.8, ease: 'expo.out' }, T4 + 6.3)
+tl.to('#fade', { opacity: 1, duration: 0.5, ease: 'power1.in' }, T4 + 7.5)
+tl.set({}, {}, 32)
+
+window.__duration = tl.duration()
+window.__seek = (t) => { tl.seek(t, false) }
+await document.fonts.ready
+await Promise.all(Array.from(document.images).map((im) => im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r })))
+window.__ready = true
+if (!new URLSearchParams(location.search).has('render')) { tl.play(); tl.eventCallback('onComplete', () => tl.restart()) }
+</script>
+</body>
+</html>

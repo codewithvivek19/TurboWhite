@@ -1,10 +1,9 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { platform } from '../content'
 import { getLenis } from '../lib/smooth'
-import { sims } from './PlatformSims'
 
 function OrderBook() {
   const asks = [[0.68, 1200], [0.67, 860], [0.66, 2400], [0.65, 640]]
@@ -127,6 +126,7 @@ function Players() {
 }
 
 const panels = [OrderBook, Packs, Launch, Players]
+const CHAPTER = 8 // seconds per tab in /video/control-room.mp4
 
 export default function Platform() {
   const root = useRef<HTMLElement>(null)
@@ -168,15 +168,42 @@ export default function Platform() {
 
   const tab = platform.tabs[active]
   const Panel = panels[active]
-  const Sim = sims[active]
+  void Panel
   const bar = useRef<HTMLSpanElement>(null)
   const tc = useRef<HTMLSpanElement>(null)
+  const film = useRef<HTMLVideoElement>(null)
   const fmt = (x: number) => `00:${String(Math.floor(x)).padStart(2, '0')}`
-  const onProgress = (p: number, t: number, d: number) => {
-    if (bar.current) bar.current.style.transform = `scaleX(${p})`
-    if (tc.current) tc.current.textContent = `${fmt(t)} / ${fmt(d)}`
-  }
-  void Panel
+
+  // the control-room film: 4 chapters × 8 s that line up with the tabs.
+  // The active tab's chapter loops; switching tabs cuts to that chapter.
+  useEffect(() => {
+    const v = film.current
+    if (!v) return
+    const a = active * CHAPTER, z = a + CHAPTER - 0.06
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduce) { v.pause(); v.currentTime = a + 5.5; return }
+    if (v.currentTime < a || v.currentTime > z) v.currentTime = a
+    v.play().catch(() => {})
+    let id = 0
+    const tick = () => {
+      if (v.currentTime >= z || v.currentTime < a - 0.2) v.currentTime = a
+      const t = Math.max(0, v.currentTime - a)
+      if (bar.current) bar.current.style.transform = `scaleX(${t / CHAPTER})`
+      if (tc.current) tc.current.textContent = `${fmt(t)} / ${fmt(CHAPTER)}`
+      id = requestAnimationFrame(tick)
+    }
+    id = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(id)
+  }, [active])
+
+  // only spend decode time while the section is on screen
+  useEffect(() => {
+    const v = film.current
+    if (!v) return
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause() })
+    io.observe(v)
+    return () => io.disconnect()
+  }, [])
 
   return (
     <section ref={root} id="platform" className="relative h-[var(--pf-h)] motion-reduce:h-auto motion-reduce:py-24" style={{ ['--pf-h' as string]: `${n * 85 + 60}vh` }}>
@@ -223,18 +250,27 @@ export default function Platform() {
                     </div>
                   </motion.div>
                 </AnimatePresence>
-                <div className="relative flex h-[min(380px,50svh)] flex-col overflow-hidden rounded-[14px] bg-[#0d0706] md:h-[420px]">
-                  <div className="relative min-h-0 flex-1 p-3">
-                    <AnimatePresence mode="wait">
-                      <motion.div key={tab.k} className="h-full" initial={{ opacity: 0, y: 14, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} exit={{ opacity: 0, y: -10, filter: 'blur(8px)' }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
-                        <Sim onProgress={onProgress} />
-                      </motion.div>
-                    </AnimatePresence>
+                <div className="relative flex flex-col overflow-hidden rounded-[14px] bg-[#0d0706] lg:h-[420px]">
+                  <div className="relative aspect-[16/10] w-full lg:aspect-auto lg:min-h-0 lg:flex-1">
+                    <video
+                      ref={film}
+                      className="absolute inset-0 h-full w-full object-cover"
+                      muted
+                      playsInline
+                      preload="metadata"
+                      poster="/video/control-room-poster.jpg"
+                      aria-label={`${tab.k}: ${tab.h}`}
+                    >
+                      <source src="/video/control-room-960.mp4" type="video/mp4" media="(max-width: 767px)" />
+                      <source src="/video/control-room.mp4" type="video/mp4" />
+                    </video>
+                    {/* a soft vignette so the film sits inside the console glass */}
+                    <span aria-hidden="true" className="pointer-events-none absolute inset-0 shadow-[inset_0_0_60px_rgba(0,0,0,0.55)]" />
                   </div>
                   {/* film-style player bar: the simulation plays at constant speed, on loop */}
                   <div className="flex items-center gap-3 border-t border-white/[0.06] px-4 py-2.5 text-[11.5px] text-paper/55">
                     <span className="grid h-6 w-6 place-items-center rounded-full bg-white/[0.06]"><span className="ml-0.5 h-0 w-0 border-y-[4px] border-l-[7px] border-y-transparent border-l-paper/80" /></span>
-                    <span className="hidden sm:inline">{tab.k} · live simulation</span>
+                    <span className="hidden sm:inline">{tab.k} · control room film</span>
                     <span className="relative h-[3px] flex-1 overflow-hidden rounded-full bg-white/10">
                       <span ref={bar} className="absolute inset-0 origin-left scale-x-0 bg-[linear-gradient(90deg,#ff5a1f,#ffd2b0)]" />
                     </span>
