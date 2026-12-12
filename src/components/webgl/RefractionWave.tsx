@@ -1,11 +1,16 @@
 import { useEffect, useRef } from 'react'
 
 /**
- * The page ends the way it starts: in light. A slow wave of light rolls along the
- * bottom of the footer and splits like it passed through glass — each colour band
- * bends a little differently, so the crest fringes amber → white → ember.
- * Raw WebGL on one full-screen triangle; renders only while on screen; a single
- * still frame under reduced motion.
+ * The page ends the way it starts: in light — this time a real light. A hot
+ * source sits just below the horizon behind the wordmark, like a sun about to
+ * rise. What you see is what that light would do:
+ *  - a thin, nearly straight horizon line where the light grazes a glass edge
+ *    (brightest under the source, falling off with distance, never neon)
+ *  - an anisotropic bloom and a soft atmospheric glow above it (inverse-square-ish)
+ *  - refracted caustics rippling up through the haze, fading with height
+ *  - a dim, blurred reflection below the edge, faint chromatic fringing
+ * All in linear light, then ACES tone-mapped, dithered against banding.
+ * Raw WebGL on one triangle; only renders on screen; a still under reduced motion.
  */
 
 const VERT = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }`
@@ -14,50 +19,88 @@ const FRAG = `
 precision highp float;
 uniform vec2 uRes;
 uniform float uT;
-uniform vec2 uMouse; // 0..1, -1 when away
+uniform vec2 uMouse; // x: 0..1, -1 when away
 
-// the wave's height at x for one wavelength band; k shifts the refraction per band
-float crest(float x, float t, float k){
-  float y = 0.42
-    + 0.11 * sin(x * 2.3 + t * 0.55 + k * 0.9)
-    + 0.05 * sin(x * 5.1 - t * 0.8 + k * 1.7)
-    + 0.022 * sin(x * 11.0 + t * 1.3 - k * 2.3);
-  return y;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+}
+float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
+
+// caustic network: bright where the gradient of a warped field folds
+float caustic(vec2 p, float t){
+  vec2 q = p + vec2(fbm(p * 1.3 + t * 0.07), fbm(p * 1.3 - t * 0.05)) * 1.6;
+  float f = fbm(q * 2.2 + vec2(0.0, -t * 0.12));
+  return pow(1.0 - abs(f * 2.0 - 1.0), 16.0);
 }
 
-float band(vec2 uv, float t, float k, float mx){
-  float y = crest(uv.x * 3.0, t, k);
-  // the pointer lifts the wave like a lens passing over it
-  y += 0.07 * exp(-pow((uv.x - mx) * 5.0, 2.0)) * step(0.0, mx);
-  float d = uv.y - y;
-  float core = exp(-pow(d * 70.0, 2.0));                  // the bright filament
-  float glow = exp(-abs(d) * 9.0) * 0.35;                 // its bloom
-  float sheet = smoothstep(0.0, -0.5, d) * 0.10;          // light spilling below the crest
-  return core + glow + sheet;
-}
+vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 
 void main(){
-  vec2 uv = gl_FragCoord.xy / uRes;
+  vec2 frag = gl_FragCoord.xy;
+  float asp = uRes.x / uRes.y;
+  vec2 uv = frag / uRes;
+  vec2 p = vec2(uv.x * asp, uv.y);
   float t = uT;
-  float mx = uMouse.x;
-  // three bands bent by slightly different amounts = dispersion
-  float r = band(uv, t, 0.00, mx);
-  float g = band(uv + vec2(0.0, 0.006), t, 0.06, mx);
-  float b = band(uv + vec2(0.0, 0.013), t, 0.13, mx);
-  vec3 c = vec3(1.0, 0.36, 0.12) * r * 1.1
-         + vec3(1.0, 0.78, 0.55) * g * 0.75
-         + vec3(0.55, 0.12, 0.08) * b * 0.9;
-  // a travelling highlight along the crest
-  float run = exp(-pow(fract(uv.x * 0.5 - t * 0.06) - 0.5, 2.0) * 40.0);
-  c += vec3(1.0, 0.85, 0.7) * r * run * 0.8;
-  // fade the edges so it never shows a hard frame
-  float fx = smoothstep(0.0, 0.12, uv.x) * smoothstep(1.0, 0.88, uv.x);
-  float fy = smoothstep(1.0, 0.7, uv.y);
-  c *= fx * fy;
-  // film grain to keep the gradient from banding
-  float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
-  c += (n - 0.5) * 0.012;
-  gl_FragColor = vec4(c, 1.0);
+
+  // the light source drifts slowly; the pointer pulls it a little
+  float sx = 0.5 + 0.18 * sin(t * 0.09) + 0.05 * sin(t * 0.23);
+  if (uMouse.x >= 0.0) sx = mix(sx, uMouse.x, 0.35);
+  float hy = 0.34; // horizon height
+  // the glass edge is not perfectly straight: a long, slow undulation of a few px
+  float edge = hy + 0.006 * sin(uv.x * 7.0 + t * 0.35) + 0.003 * sin(uv.x * 17.0 - t * 0.5);
+  float dy = uv.y - edge;
+  vec2 src = vec2(sx * asp, hy - 0.04);
+  float dx = (p.x - src.x);
+
+  // spectrum of the source: hot white core → amber → ember at the edges
+  vec3 hot = vec3(1.0, 0.86, 0.70), amber = vec3(1.0, 0.45, 0.16), ember = vec3(0.55, 0.11, 0.04);
+
+  // 1. horizon line: thin, its brightness follows the source with smooth falloff
+  float lateral = 1.0 / (1.0 + dx * dx * 9.0);
+  float lineW = 1.4 / uRes.y + 0.0015;
+  float line = exp(-pow(dy / lineW, 2.0)) * (0.25 + 2.6 * lateral);
+  vec3 col = mix(amber, hot, lateral) * line;
+
+  // chromatic fringe: blue-short / red-long offsets either side of the line
+  col.r += exp(-pow((dy + 0.0035) / (lineW * 1.6), 2.0)) * 0.35 * lateral;
+  col.b += exp(-pow((dy - 0.0030) / (lineW * 1.6), 2.0)) * 0.10 * lateral;
+
+  // 2. bloom around the source: wide horizontally, tight vertically (anamorphic)
+  vec2 d = vec2(dx * 0.55, (p.y - src.y) * 1.6);
+  float r2 = dot(d, d);
+  float bloom = 0.010 / (r2 + 0.010);
+  col += amber * bloom * 0.55 * step(0.0, dy + 0.02);
+  col += hot * (0.0025 / (r2 + 0.0025)) * 0.5 * step(0.0, dy);
+
+  // 3. atmosphere above the edge: warm haze that thins with height
+  float above = step(0.0, dy);
+  float haze = exp(-dy * 5.0) * (0.18 + 0.6 * lateral) * above;
+  col += mix(ember, amber, lateral) * haze * 0.35;
+
+  // 4. caustics refracted up through the haze, strongest near the source
+  float c = caustic(vec2(p.x * 1.6, dy * 3.0), t * 0.6);
+  col += mix(amber, hot, 0.4) * c * exp(-dy * 11.0) * lateral * lateral * 0.16 * above;
+
+  // 5. below the edge: a dim, smeared reflection of the light, then dark glass
+  float below = 1.0 - above;
+  float refl = exp(dy * 26.0) * (0.15 + 0.7 * lateral) * (0.7 + 0.3 * noise(vec2(p.x * 40.0, t * 0.6)));
+  col += amber * refl * 0.30 * below;
+
+  // dust motes catching the light
+  vec2 mp = p * vec2(26.0, 18.0) + vec2(t * 0.15, t * 0.32);
+  float mote = smoothstep(0.985, 1.0, hash(floor(mp))) * smoothstep(0.35, 0.0, length(fract(mp) - 0.5));
+  col += hot * mote * lateral * exp(-dy * 3.0) * above * 0.6;
+
+  // frame: fade sides and top so nothing ends on a hard edge
+  col *= smoothstep(0.0, 0.10, uv.x) * smoothstep(1.0, 0.90, uv.x) * smoothstep(1.0, 0.72, uv.y);
+
+  col = aces(col * 1.15);
+  col = pow(col, vec3(1.0 / 2.2)); // to display
+  col += (hash(frag + fract(t)) - 0.5) / 255.0 * 1.5; // dither
+  gl_FragColor = vec4(col, 1.0);
 }
 `
 

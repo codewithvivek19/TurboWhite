@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { mcp } from '../content'
 import { FadeUp, SplitReveal } from '../components/ui/Reveal'
-import AgentLogo from '../components/ui/AgentLogo'
+import AgentLogo, { AgentWordmark, BRAND_GLOW } from '../components/ui/AgentLogo'
 
 const script = [
   { who: 'you', t: 'Launch a weekend reload for high-value poker regs in the EU.' },
@@ -167,8 +167,9 @@ export default function Mcp() {
             <p data-r className="mt-6 max-w-[44ch] text-[16.5px] leading-relaxed text-paper/65">{mcp.body}</p>
             <div data-r className="mt-8 flex flex-wrap gap-2">
               {models.map((m) => (
-                <button key={m} type="button" onMouseEnter={() => (boost.current = 1)} onFocus={() => (boost.current = 1)} className="flex items-center gap-2.5 rounded-full border border-white/[0.08] bg-white/[0.03] py-2 pl-2.5 pr-4 text-[13.5px] text-paper/80 transition hover:border-turbo/50 hover:bg-white/[0.06] hover:text-paper">
-                  <span className="grid h-7 w-7 place-items-center rounded-full bg-[#0b0605] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]"><AgentLogo name={m} className="h-4 w-4" /></span>{m}
+                <button key={m} type="button" aria-label={m} onMouseEnter={() => (boost.current = 1)} onFocus={() => (boost.current = 1)} className="group flex h-14 items-center gap-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] pl-2.5 pr-5 transition hover:border-white/20 hover:bg-white/[0.06]">
+                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#0b0605] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] transition-shadow duration-300 group-hover:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.14),0_0_22px_var(--g)]" style={{ ['--g' as string]: BRAND_GLOW[m] }}><AgentLogo name={m} className="h-5 w-5" /></span>
+                  <AgentWordmark name={m} className="h-[17px] opacity-90 transition-opacity group-hover:opacity-100" />
                 </button>
               ))}
             </div>
@@ -186,8 +187,8 @@ export default function Mcp() {
               const a = (i / models.length) * Math.PI * 2 - Math.PI / 2
               return (
                 <span key={m} className="absolute" style={{ left: `${50 + Math.cos(a) * 50}%`, top: `${50 + Math.sin(a) * 50}%` }}>
-                  <span title={m} className={`mc-chip grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[radial-gradient(circle_at_50%_30%,#241412,#0e0706)] backdrop-blur-md transition-shadow duration-500 md:h-14 md:w-14 ${routed === m ? 'shadow-[0_0_0_1.5px_rgba(255,120,60,0.95),0_0_44px_rgba(255,90,31,0.75),inset_0_1px_0_rgba(255,255,255,0.18)]' : 'shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_0_24px_rgba(255,90,31,0.28),inset_0_1px_0_rgba(255,255,255,0.1)]'}`}>
-                    <AgentLogo name={m} className="h-5 w-5 md:h-6 md:w-6" />
+                  <span title={m} className="mc-chip grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-[radial-gradient(circle_at_50%_30%,#2a1916,#0e0706)] backdrop-blur-md transition-shadow duration-500 md:h-[84px] md:w-[84px]" style={{ boxShadow: routed === m ? `0 0 0 1.5px rgba(255,120,60,0.95), 0 0 54px rgba(255,90,31,0.8), inset 0 1px 0 rgba(255,255,255,0.2)` : `0 0 0 1px rgba(255,255,255,0.10), 0 0 34px ${BRAND_GLOW[m]}, inset 0 1px 0 rgba(255,255,255,0.12)` }}>
+                    <AgentLogo name={m} className="h-7 w-7 md:h-10 md:w-10" />
                   </span>
                 </span>
               )
