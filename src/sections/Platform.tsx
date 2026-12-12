@@ -132,86 +132,65 @@ export default function Platform() {
   const root = useRef<HTMLElement>(null)
   const [active, setActive] = useState(0)
   const [prog, setProg] = useState(0)
-  const [locked, setLocked] = useState(false)
   const n = platform.tabs.length
   const film = useRef<HTMLVideoElement>(null)
   const bar = useRef<HTMLSpanElement>(null)
   const tc = useRef<HTMLSpanElement>(null)
   const activeRef = useRef(0)
   activeRef.current = active
-  /**
-   * wait → the section hasn't been reached yet
-   * film → it has: the page is held at this section while the film plays all four chapters once
-   * free → the film has played (or was skipped): scroll is back, each tab loops its own chapter
-   */
-  const mode = useRef<'wait' | 'film' | 'free'>('wait')
-  const release = useRef<() => void>(() => {})
+  const st = useRef<ScrollTrigger | null>(null)
+  const lastInput = useRef(0)
   const fmt = (x: number) => `00:${String(Math.floor(x)).padStart(2, '0')}`
+  /** scroll position of the middle of chapter i */
+  const chapterY = (i: number) => {
+    const t = st.current
+    return t ? t.start + ((t.end - t.start) * (i + 0.5)) / n : 0
+  }
 
+  /**
+   * Scroll paces the film, it never holds you:
+   *  - each chapter owns a stretch of scroll; a gentle snap settles you in the
+   *    middle of one when you stop, so a casual reader lands on every chapter
+   *  - sit still and the film carries on: when a chapter ends, the page glides
+   *    on to the next one by itself, so watching needs no input at all
+   *  - in a hurry, just keep scrolling: nothing stops you
+   */
   useLayoutEffect(() => {
     const mm = gsap.matchMedia()
     mm.add('(prefers-reduced-motion: no-preference)', () => {
-      const unlock = () => {
-        if (mode.current !== 'film') return
-        mode.current = 'free'
-        setLocked(false)
-        getLenis()?.start()
-        document.documentElement.classList.remove('pf-hold')
-        detach()
-      }
-      release.current = unlock
-      // escape hatches while held: scroll / swipe back up, or the keyboard
-      let ty = 0
-      let holdY = 0
-      // belt and braces: whatever moves the page while held, put it back
-      const onScroll = () => { if (mode.current === 'film' && Math.abs(window.scrollY - holdY) > 1) window.scrollTo(0, holdY) }
-      // while held, forward scrolling is swallowed; backward scrolling lets go
-      const onWheel = (e: WheelEvent) => {
-        if (e.deltaY < -8) { unlock(); getLenis()?.scrollTo(window.scrollY - window.innerHeight * 0.4) }
-        else e.preventDefault()
-      }
-      const onTouchStart = (e: TouchEvent) => { ty = e.touches[0].clientY }
-      const onTouchMove = (e: TouchEvent) => { if (e.touches[0].clientY - ty > 40) unlock(); else e.preventDefault() }
-      const onKey = (e: KeyboardEvent) => {
-        if (['Escape', 'ArrowUp', 'PageUp', 'Home'].includes(e.key)) unlock()
-        else if ([' ', 'ArrowDown', 'PageDown', 'End'].includes(e.key)) e.preventDefault()
-      }
-      const attach = () => {
-        window.addEventListener('wheel', onWheel, { passive: false })
-        window.addEventListener('touchstart', onTouchStart, { passive: true })
-        window.addEventListener('touchmove', onTouchMove, { passive: false })
-        window.addEventListener('keydown', onKey)
-        window.addEventListener('scroll', onScroll)
-      }
-      const detach = () => {
-        window.removeEventListener('wheel', onWheel)
-        window.removeEventListener('touchstart', onTouchStart)
-        window.removeEventListener('touchmove', onTouchMove)
-        window.removeEventListener('keydown', onKey)
-        window.removeEventListener('scroll', onScroll)
-      }
-      const st = ScrollTrigger.create({
+      const t = ScrollTrigger.create({
         trigger: root.current,
         start: 'top top',
-        onEnter: (self) => {
-          const v = film.current
-          if (mode.current !== 'wait' || !v) return
-          mode.current = 'film'
-          getLenis()?.stop()
-          // settle exactly on the section (after this scroll tick has finished)
-          const snap = () => { getLenis()?.scrollTo(self.start, { immediate: true, force: true }); if (!getLenis()) window.scrollTo(0, self.start) }
-          holdY = self.start
-          snap(); requestAnimationFrame(snap)
-          document.documentElement.classList.add('pf-hold')
-          setLocked(true)
-          setActive(0)
-          v.currentTime = 0
-          // never trap anyone: if the film can't play, hand the scroll straight back
-          v.play().catch(unlock)
-          attach()
+        end: 'bottom bottom',
+        onUpdate: (self) => {
+          const i = Math.min(n - 1, Math.floor(self.progress * n))
+          if (i !== activeRef.current) {
+            activeRef.current = i
+            setActive(i)
+            const v = film.current
+            if (v) { v.currentTime = i * CHAPTER + 0.01; v.play().catch(() => {}) }
+          }
+        },
+        snap: {
+          // only inside the section: near either end, let people leave freely
+          snapTo: (p: number) => (p < 0.03 || p > 0.97 ? p : (Math.min(n - 1, Math.floor(p * n)) + 0.5) / n),
+          delay: 0.4,
+          duration: { min: 0.35, max: 0.8 },
+          ease: 'power2.inOut',
+          inertia: false,
         },
       })
-      return () => { st.kill(); unlock(); detach() }
+      st.current = t
+      const mark = () => { lastInput.current = performance.now() }
+      window.addEventListener('wheel', mark, { passive: true })
+      window.addEventListener('touchmove', mark, { passive: true })
+      window.addEventListener('keydown', mark)
+      return () => {
+        t.kill(); st.current = null
+        window.removeEventListener('wheel', mark)
+        window.removeEventListener('touchmove', mark)
+        window.removeEventListener('keydown', mark)
+      }
     })
     const ctx = gsap.context(() => {
       gsap.fromTo('.pf-frame', { rotateX: 9, y: 70, scale: 0.96, opacity: 0 }, {
@@ -223,25 +202,27 @@ export default function Platform() {
     return () => { ctx.revert(); mm.revert() }
   }, [n])
 
-  // one clock for the film: while held it plays straight through and drives the tabs;
-  // afterwards the active tab's chapter loops
+  // one clock: the active chapter plays; at its end the page moves on if you're watching, else it loops
   useEffect(() => {
     const v = film.current
     if (!v) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { v.pause(); v.currentTime = active * CHAPTER + 5.5; return }
     let id = 0
     const tick = () => {
-      const t = v.currentTime
-      let i = activeRef.current
-      if (mode.current === 'film') {
-        i = Math.min(n - 1, Math.floor(t / CHAPTER))
-        if (i !== activeRef.current) { activeRef.current = i; setActive(i) }
-        if (v.ended || t >= n * CHAPTER - 0.1) release.current()
-      } else {
-        const a = i * CHAPTER, z = a + CHAPTER - 0.06
-        if (t >= z || t < a - 0.2) v.currentTime = a
+      const i = activeRef.current
+      const a = i * CHAPTER
+      if (v.currentTime < a - 0.2 || v.currentTime > a + CHAPTER) v.currentTime = a
+      if (v.currentTime >= a + CHAPTER - 0.12) {
+        const t = st.current
+        const idle = performance.now() - lastInput.current > 1200
+        if (t?.isActive && idle && i < n - 1) {
+          activeRef.current = i + 1
+          setActive(i + 1)
+          v.currentTime = (i + 1) * CHAPTER + 0.01
+          getLenis()?.scrollTo(chapterY(i + 1), { duration: 1.2 })
+        } else v.currentTime = a
       }
-      const local = Math.max(0, Math.min(CHAPTER, v.currentTime - i * CHAPTER))
+      const local = Math.max(0, Math.min(CHAPTER, v.currentTime - activeRef.current * CHAPTER))
       if (bar.current) bar.current.style.transform = `scaleX(${local / CHAPTER})`
       if (tc.current) tc.current.textContent = `${fmt(local)} / ${fmt(CHAPTER)}`
       setProg((p) => (Math.abs(p - local / CHAPTER) > 0.02 ? local / CHAPTER : p))
@@ -255,16 +236,18 @@ export default function Platform() {
   useEffect(() => {
     const v = film.current
     if (!v) return
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else if (mode.current !== 'film') v.pause() })
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause() })
     io.observe(v)
     return () => io.disconnect()
   }, [])
 
   const jump = (i: number) => {
-    setActive(i)
     activeRef.current = i
+    setActive(i)
     const v = film.current
     if (v) { v.currentTime = i * CHAPTER + 0.01; v.play().catch(() => {}) }
+    lastInput.current = performance.now()
+    if (st.current) getLenis()?.scrollTo(chapterY(i), { duration: 0.9 })
   }
 
   const tab = platform.tabs[active]
@@ -272,8 +255,8 @@ export default function Platform() {
   void Panel
 
   return (
-    <section ref={root} id="platform" className="relative min-h-[100svh] motion-reduce:py-24">
-      <div className="flex min-h-[100svh] flex-col justify-center pt-16 pb-6 motion-reduce:h-auto lg:pt-20">
+    <section ref={root} id="platform" className="relative h-[var(--pf-h)] motion-reduce:h-auto motion-reduce:py-24" style={{ ['--pf-h' as string]: `${n * 75 + 100}vh` }}>
+      <div className="sticky top-0 flex h-[100svh] flex-col justify-center pt-16 motion-reduce:static motion-reduce:h-auto lg:pt-20">
         <div className="mx-auto w-full max-w-[1180px] px-5">
           <div className="pf-head flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-end lg:gap-6">
             <div>
@@ -300,11 +283,7 @@ export default function Platform() {
 
               <div className="flex items-center justify-between rounded-t-[16px] border-b border-white/[0.06] px-4 py-2.5 text-[12.5px] text-paper/55">
                 <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[#5fd394] shadow-[0_0_8px_#5fd394]" /> Turbo console · {tab.k}</span>
-                {locked ? (
-                  <button type="button" onClick={() => release.current()} className="rounded-full bg-white/[0.06] px-3 py-1 text-[13px] text-paper/80 transition hover:bg-white/[0.12] hover:text-paper">Skip film ↓</button>
-                ) : (
-                  <span className="tabular-nums">0{active + 1} / 0{n}</span>
-                )}
+                <span className="tabular-nums">0{active + 1} / 0{n}</span>
               </div>
               <div className="grid gap-2 p-2 sm:gap-4 sm:p-3 md:grid-cols-[0.82fr_1.18fr] md:p-4">
                 <AnimatePresence mode="wait">
@@ -340,7 +319,7 @@ export default function Platform() {
                   {/* film-style player bar: the simulation plays at constant speed, on loop */}
                   <div className="flex items-center gap-3 border-t border-white/[0.06] px-4 py-2.5 text-[11.5px] text-paper/55">
                     <span className="grid h-6 w-6 place-items-center rounded-full bg-white/[0.06]"><span className="ml-0.5 h-0 w-0 border-y-[4px] border-l-[7px] border-y-transparent border-l-paper/80" /></span>
-                    <span className="hidden sm:inline">{tab.k} · control room film</span>
+                    <span className="hidden sm:inline">{active < n - 1 ? `Plays on to ${platform.tabs[active + 1].k} · scroll to skip` : `${tab.k} · scroll on when ready`}</span>
                     <span className="relative h-[3px] flex-1 overflow-hidden rounded-full bg-white/10">
                       <span ref={bar} className="absolute inset-0 origin-left scale-x-0 bg-[linear-gradient(90deg,#ff5a1f,#ffd2b0)]" />
                     </span>

@@ -37,28 +37,33 @@ const CW = 1080 // console design size
 const CH = 675
 const S0 = (LW - BZ.x * 2) / CW
 
-function FlipWords({ words }: { words: string[] }) {
+/**
+ * The rotating vertical, set like a slot reel: the word rolls up out of a
+ * clipped window with a touch of motion blur, and the width eases to fit.
+ */
+function ReelWords({ words }: { words: string[] }) {
   const [i, setI] = useState(0)
+  const sizer = useRef<HTMLSpanElement>(null)
+  const [w, setW] = useState<number | undefined>(undefined)
   useEffect(() => {
     const id = setInterval(() => setI((v) => (v + 1) % words.length), 2600)
     return () => clearInterval(id)
   }, [words.length])
+  useLayoutEffect(() => { if (sizer.current) setW(sizer.current.offsetWidth) }, [i])
   return (
-    <span className="relative inline-block min-h-[1.05em] align-top">
-      <AnimatePresence mode="wait">
-        <motion.span key={words[i]} className="accent inline-block whitespace-nowrap pr-2" aria-live="polite">
-          {words[i].split('').map((c, k) => (
-            <motion.span
-              key={k}
-              className="inline-block"
-              initial={{ opacity: 0, y: 24, filter: 'blur(10px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, y: -18, filter: 'blur(8px)', transition: { duration: 0.25, delay: k * 0.012 } }}
-              transition={{ duration: 0.5, delay: k * 0.025, ease: [0.22, 1, 0.36, 1] }}
-            >
-              {c === ' ' ? ' ' : c}
-            </motion.span>
-          ))}
+    <span className="relative inline-block overflow-hidden align-bottom transition-[width] duration-500 [transition-timing-function:cubic-bezier(.22,1,.36,1)]" style={{ width: w, height: '1.08em' }}>
+      <span ref={sizer} aria-hidden="true" className="invisible absolute whitespace-nowrap pr-[0.08em]">{words[i]}</span>
+      <AnimatePresence initial={false}>
+        <motion.span
+          key={words[i]}
+          className="accent absolute left-0 top-0 whitespace-nowrap pr-[0.08em]"
+          aria-live="polite"
+          initial={{ y: '100%', filter: 'blur(6px)' }}
+          animate={{ y: '0%', filter: 'blur(0px)' }}
+          exit={{ y: '-100%', filter: 'blur(6px)' }}
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {words[i]}
         </motion.span>
       </AnimatePresence>
     </span>
@@ -452,15 +457,19 @@ export default function HeroIgnition() {
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[6] bg-[radial-gradient(120%_90%_at_50%_45%,transparent_55%,rgba(0,0,0,0.65)_100%)]" />
 
         {/* copy */}
-        <div className="h-copy relative z-30 mx-auto grid max-w-[1240px] grid-cols-1 items-end gap-6 px-5 pt-28 md:gap-8 lg:grid-cols-[1.3fr_0.7fr] lg:pt-[15vh]">
+        <div className="h-copy relative z-30 mx-auto grid max-w-[1240px] grid-cols-1 items-end gap-6 px-5 pt-28 md:gap-8 lg:grid-cols-[1.25fr_0.75fr] lg:gap-12 lg:pt-[15vh]">
           <div>
-            <h1 className="text-[clamp(2.4rem,5.2vw,4.9rem)] font-medium leading-[0.98] tracking-[-0.045em]">
-              <span className="h-line block overflow-hidden pb-[0.06em]"><span className="inline-block bg-[linear-gradient(105deg,#fff_30%,#ffe1cf_70%,#ffc6a3)] bg-clip-text text-transparent">The entire real‑money</span></span>
-              <span className="h-line block overflow-hidden pb-[0.06em]"><span className="inline-block bg-[linear-gradient(105deg,#fff_30%,#ffe1cf_70%,#ffc6a3)] bg-clip-text text-transparent">stack for</span></span>
-              <span className="h-line block overflow-hidden pb-[0.12em] text-[1.1em] font-normal leading-[0.9]"><span className="inline-block"><FlipWords words={hero.words} /></span></span>
+            <h1 className="text-[clamp(2.4rem,5vw,4.75rem)] font-medium leading-[0.95] tracking-[-0.05em]">
+              <span className="h-line block overflow-hidden pb-[0.08em]"><span className="inline-block bg-[linear-gradient(105deg,#fff_30%,#ffe1cf_70%,#ffc6a3)] bg-clip-text text-transparent">The entire real‑money</span></span>
+              <span className="h-line block overflow-hidden pb-[0.08em]"><span className="inline-block bg-[linear-gradient(105deg,#fff_30%,#ffe1cf_70%,#ffc6a3)] bg-clip-text text-transparent">stack for</span></span>
+              <span className="h-line block pb-[0.1em]"><span className="inline-block"><ReelWords words={hero.words} /></span></span>
             </h1>
           </div>
-          <div ref={side} className="lg:pb-3">
+          <div ref={side} className="lg:pb-2">
+            {/* a hairline the light has just touched */}
+            <span aria-hidden="true" className="h-sub relative mb-5 hidden h-px w-full max-w-[26rem] bg-white/[0.08] lg:block">
+              <span className="absolute inset-y-0 left-0 w-1/3 bg-[linear-gradient(90deg,#ff5a1f,#ffd2b0,transparent)]" />
+            </span>
             <p className="h-sub max-w-[26rem] text-[15px] leading-relaxed text-paper/70 md:text-[16px]">{hero.sub}</p>
             <div className="h-cta mt-6 flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center md:mt-7 md:gap-4">
               <Button variant="glow">{hero.primary}</Button>

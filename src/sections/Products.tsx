@@ -161,36 +161,32 @@ export default function Products() {
               One engine. <span className="accent">Different</span> worlds.
             </h2>
           </div>
-          {/* the selector: a rev meter — one lit segment per world, grouped by chapter */}
+          {/* the selector: no chrome — three words over a strip of dithered light cells.
+              Two cells per poster; the one in front burns hot, the light thins out ahead
+              of it in a Bayer pattern, the rest wait in the dark. */}
           <div className="w-full md:w-[440px]">
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-3 gap-5">
               {CHAPTERS.map((c, k) => {
                 const on = chapter === k
-                const base = k * 6
                 return (
-                  <button
-                    key={c}
-                    onClick={() => jump(k)}
-                    aria-current={on ? 'true' : undefined}
-                    className={`group relative rounded-[14px] px-3 pb-3 pt-2.5 text-left transition-[background,box-shadow] duration-500 ${on ? 'bg-white/[0.06] shadow-[inset_0_0_0_1px_rgba(255,170,120,0.28),0_20px_40px_-24px_rgba(255,90,31,0.6)]' : 'hover:bg-white/[0.03]'}`}
-                  >
-                    <span className="flex items-baseline justify-between gap-2">
-                      <span className={`text-[15px] font-medium tracking-[-0.02em] transition-colors duration-300 ${on ? 'text-paper' : 'text-paper/40 group-hover:text-paper/70'}`}><span className="sm:hidden">{SHORT[k]}</span><span className="hidden sm:inline">{c}</span></span>
-                      <span className={`hidden text-[15px] sm:inline tabular-nums tracking-[-0.02em] transition-colors duration-300 ${on ? 'text-[#ffb488]' : 'text-paper/25'}`}>0{k + 1}</span>
+                  <button key={c} onClick={() => jump(k)} aria-current={on ? 'true' : undefined} className="group text-left">
+                    <span className={`block text-[15px] font-medium tracking-[-0.02em] transition-colors duration-300 ${on ? 'text-paper' : 'text-paper/35 group-hover:text-paper/70'}`}>
+                      <span className="sm:hidden">{SHORT[k]}</span><span className="hidden sm:inline">{c}</span>
                     </span>
-                    <span className="mt-2.5 flex gap-[3px]" aria-hidden="true">
-                      {Array.from({ length: 6 }, (_, i) => {
-                        const n = base + i
-                        const lit = n <= poster
-                        const hot = n === poster
+                    <span aria-hidden="true" className="mt-3 grid grid-flow-col grid-rows-2 gap-[3px]" style={{ gridTemplateColumns: 'repeat(12, minmax(0, 1fr))' }}>
+                      {Array.from({ length: 24 }, (_, j) => {
+                        const col = Math.floor(j / 2), row = j % 2
+                        const n = k * 6 + Math.floor(col / 2)          // which poster this cell belongs to
+                        const ahead = n - poster
+                        const bayer = [[0, 2], [3, 1]][row][col % 2] / 4 // 2×2 ordered dither
+                        const lit = ahead < 0 ? 1 : ahead === 0 ? 2 : ahead === 1 ? (bayer < 0.5 ? 1 : 0) : ahead === 2 ? (bayer < 0.25 ? 1 : 0) : 0
                         return (
                           <span
-                            key={i}
-                            className="h-[14px] flex-1 rounded-[3px] transition-[background,box-shadow,transform] duration-300"
+                            key={j}
+                            className="aspect-square rounded-[1.5px] transition-[background-color,box-shadow] duration-300"
                             style={{
-                              background: hot ? 'linear-gradient(180deg,#fff7ee,#ffc49a)' : lit ? `linear-gradient(180deg,${n > 11 ? '#ff7a3d' : n > 5 ? '#ff9a55' : '#ffb26a'},#c43a12)` : 'rgba(255,255,255,0.07)',
-                              boxShadow: hot ? '0 0 14px rgba(255,170,110,0.9), 0 0 2px #fff' : lit ? '0 0 8px rgba(255,90,31,0.35)' : 'inset 0 0 0 1px rgba(255,255,255,0.03)',
-                              transform: hot ? 'scaleY(1.25)' : undefined,
+                              backgroundColor: lit === 2 ? '#fff1e2' : lit === 1 ? (ahead < 0 ? '#ff6a2c' : '#a83212') : 'rgba(255,255,255,0.07)',
+                              boxShadow: lit === 2 ? '0 0 10px rgba(255,170,110,0.95)' : lit === 1 && ahead < 0 ? '0 0 6px rgba(255,90,31,0.45)' : 'none',
                             }}
                           />
                         )
