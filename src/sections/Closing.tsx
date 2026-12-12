@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import gsap from 'gsap'
 import { cta, faq, footer } from '../content'
@@ -7,7 +7,7 @@ import Button from '../components/ui/Button'
 import { SplitReveal } from '../components/ui/Reveal'
 import { Logo } from './Nav'
 
-const ChipScene = lazy(() => import('../components/webgl/ChipScene'))
+import HouseRules from '../components/ui/HouseRules'
 import { EdgeLight } from '../components/ui/Lit'
 
 export function Faq() {
@@ -16,7 +16,7 @@ export function Faq() {
     <section id="faq" className="relative py-28 md:py-36">
       <div className="mx-auto grid max-w-[1300px] grid-cols-1 gap-12 px-5 md:px-8 lg:grid-cols-[0.8fr_1.2fr]">
         <div className="lg:sticky lg:top-28 lg:self-start">
-          <p className="eyebrow mb-5">FAQ</p>
+          
           <SplitReveal text="Questions operators ask" className="max-w-[12ch] text-[clamp(2.2rem,4.4vw,4rem)] font-medium leading-[0.98] tracking-[-0.045em]" />
           <p className="mt-6 max-w-[34ch] text-[15px] leading-relaxed text-paper/55">Still curious? The team behind the platform answers within a working day.</p>
         </div>
@@ -49,64 +49,20 @@ export function Faq() {
 
 export function Cta() {
   const root = useRef<HTMLElement>(null)
-  const spin = useRef(1)
-  const [mounted, setMounted] = useState(false)
-  const [showMotion, setShowMotion] = useState(false)
-  const [sceneReady, setSceneReady] = useState(false)
-  const onSceneReady = useCallback(() => setSceneReady(true), [])
-  useEffect(() => {
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return
-      setMounted(true)
-      io.disconnect()
-    }, { rootMargin: '500px' })
-    io.observe(root.current!)
-    return () => io.disconnect()
-  }, [])
-  useEffect(() => {
-    const query = window.matchMedia('(min-width: 1024px) and (pointer: fine) and (prefers-reduced-motion: no-preference)')
-    const sync = () => {
-      setShowMotion(query.matches)
-      if (!query.matches) setSceneReady(false)
-    }
-    sync()
-    query.addEventListener('change', sync)
-    return () => query.removeEventListener('change', sync)
-  }, [])
-  useLayoutEffect(() => {
-    const mm = gsap.matchMedia(root)
-    mm.add('(prefers-reduced-motion: no-preference)', () => {
-      gsap.fromTo('.cta-stage', { y: 100, opacity: 0, scale: 0.92 }, { y: 0, opacity: 1, scale: 1, ease: 'none', scrollTrigger: { trigger: root.current, start: 'top bottom', end: 'center 60%', scrub: 1 } })
-    })
-    return () => mm.revert()
-  }, [])
-  const rev = (fast: boolean) => gsap.to(spin, { current: fast ? 5 : 1, duration: 0.7, ease: 'power2.out' })
 
   return (
     <section ref={root} id="cta" className="relative overflow-hidden py-28 md:py-40">
       <div className="relative mx-auto grid max-w-[1300px] items-center gap-6 px-5 md:px-8 lg:grid-cols-[1fr_1.05fr] lg:gap-10">
         <div className="relative z-10">
-          <p className="eyebrow mb-6">Start here</p>
           <SplitReveal text={cta.title} className="max-w-[12ch] text-[clamp(2.8rem,6vw,6rem)] font-medium leading-[0.95] tracking-[-0.05em]" />
           <p className="mt-6 max-w-[40ch] text-[17px] leading-relaxed text-paper/65">{cta.body}</p>
-          <div className="mt-10 flex flex-wrap gap-3" onMouseEnter={() => rev(true)} onMouseLeave={() => rev(false)}>
+          <div className="mt-10 flex flex-wrap gap-3">
             <Button variant="glow">{cta.primary}</Button>
             <Button variant="ghost">{cta.secondary}</Button>
           </div>
         </div>
 
-        <div aria-hidden="true" className="cta-stage relative mx-auto aspect-square w-full max-w-[640px]" onMouseEnter={() => rev(true)} onMouseLeave={() => rev(false)}>
-          <div className="absolute inset-0 overflow-hidden [mask-image:radial-gradient(closest-side,#000_78%,transparent_100%)]">
-            <img src="/graphics/cta-house-still.webp" alt="" width={1680} height={1680} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain" />
-            {mounted && showMotion && (
-              <div className={`absolute inset-0 transition-opacity duration-500 ${sceneReady ? 'opacity-100' : 'opacity-0'}`}>
-                <Suspense fallback={null}>
-                  <ChipScene spin={spin} onReady={onSceneReady} />
-                </Suspense>
-              </div>
-            )}
-          </div>
-        </div>
+        <HouseRules className="cta-stage" />
       </div>
     </section>
   )
@@ -155,11 +111,11 @@ function SpeedLogo() {
       {/* the wordmark, lit by a sweeping light */}
       <div className="sl-main absolute inset-0 origin-left">
         <div
-          className="absolute inset-0 animate-[logoSweep_7s_linear_infinite] opacity-90"
+          className="absolute inset-0 opacity-0"
           style={{ ...maskStyle, backgroundImage: 'linear-gradient(100deg, rgba(255,90,31,0.12) 0%, rgba(255,90,31,0.12) 40%, rgba(255,214,180,0.9) 50%, rgba(255,90,31,0.12) 60%, rgba(255,90,31,0.12) 100%)', backgroundSize: '300% 100%' }}
         />
       </div>
-      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#070404] to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-[18%] bg-gradient-to-t from-[#070404] to-transparent" />
       <style>{`@keyframes logoSweep{from{background-position:120% 0}to{background-position:-120% 0}}`}</style>
     </div>
   )
@@ -192,9 +148,11 @@ export function Footer() {
           <div className="flex gap-5">{footer.socials.map((s) => <a key={s} href="#top" className="hover:text-paper">{s}</a>)}</div>
         </div>
       </div>
-      {/* a refracted light wave rolls under the wordmark */}
-      <RefractionWave className="absolute inset-x-0 bottom-0 h-[min(420px,60vw)] w-full mix-blend-screen" />
-      <div className="relative"><SpeedLogo /></div>
+      {/* the light rises behind the wordmark: the letters cut shafts out of it and catch its rim */}
+      <div className="relative">
+        <RefractionWave className="absolute inset-x-0 bottom-0 top-[-70%] mix-blend-screen" />
+        <SpeedLogo />
+      </div>
     </footer>
   )
 }

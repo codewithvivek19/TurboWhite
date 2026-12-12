@@ -22,6 +22,9 @@ const POSTER_SLUGS: Record<Chapter, readonly string[]> = {
   Operations: ['mcp', 'campaigns', 'fraud', 'segments', 'reporting', 'responsible'],
 }
 
+const SHORT = ['Products', 'Infra', 'Ops']
+const ALL = CHAPTERS.flatMap((c) => productTabs[c].map((p) => ({ c, t: p.t })))
+
 const TRACK_GUTTER = 'max(1.25rem, calc((100vw - 1300px) / 2 + 2rem))'
 const PINNED_TRACK = '(min-width: 768px) and (prefers-reduced-motion: no-preference)'
 
@@ -39,7 +42,7 @@ export default function Products() {
   const root = useRef<HTMLElement>(null)
   const track = useRef<HTMLDivElement>(null)
   const [chapter, setChapter] = useState(0)
-  const bar = useRef<HTMLSpanElement>(null)
+  const [poster, setPoster] = useState(0)
   const ring = useRef(false) // true while the 3D ring drives the section
 
   useLayoutEffect(() => {
@@ -56,7 +59,7 @@ export default function Products() {
       return marks.map((x) => Math.min(1, x / max))
     }
     const report = (p: number, b: number[]) => {
-      if (bar.current) bar.current.style.transform = `scaleX(${p})`
+      setPoster(Math.round(gsap.utils.clamp(0, 1, p) * (ALL.length - 1)))
       let c = 0
       b.forEach((x, k) => { if (p >= x - 0.02) c = k })
       setChapter(c)
@@ -154,20 +157,53 @@ export default function Products() {
       <div className="pw-pin relative flex min-h-[100svh] flex-col justify-center overflow-hidden py-24 md:pb-6 md:pt-24">
         <div className="pw-head mx-auto flex w-full max-w-[1300px] flex-col gap-6 px-5 md:flex-row md:items-end md:justify-between md:px-8">
           <div>
-            <p className="eyebrow mb-5">The worlds</p>
             <h2 className="max-w-[12ch] text-[clamp(2.4rem,5vw,5rem)] font-medium leading-[0.95] tracking-[-0.05em]">
-              One engine. <span className="serif-i font-normal text-[#ff9b6a]">Different</span> worlds.
+              One engine. <span className="accent">Different</span> worlds.
             </h2>
           </div>
-          <div className="w-full md:w-[360px]">
-            <div className="flex gap-5 text-[13.5px]">
-              {CHAPTERS.map((c, k) => (
-                <button key={c} onClick={() => jump(k)} aria-current={chapter === k ? 'true' : undefined} className={`transition-colors duration-300 ${chapter === k ? 'text-paper' : 'text-paper/40 hover:text-paper/70'}`}>{c}</button>
-              ))}
+          {/* the selector: a rev meter — one lit segment per world, grouped by chapter */}
+          <div className="w-full md:w-[440px]">
+            <div className="grid grid-cols-3 gap-2.5">
+              {CHAPTERS.map((c, k) => {
+                const on = chapter === k
+                const base = k * 6
+                return (
+                  <button
+                    key={c}
+                    onClick={() => jump(k)}
+                    aria-current={on ? 'true' : undefined}
+                    className={`group relative rounded-[14px] px-3 pb-3 pt-2.5 text-left transition-[background,box-shadow] duration-500 ${on ? 'bg-white/[0.06] shadow-[inset_0_0_0_1px_rgba(255,170,120,0.28),0_20px_40px_-24px_rgba(255,90,31,0.6)]' : 'hover:bg-white/[0.03]'}`}
+                  >
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className={`text-[15px] font-medium tracking-[-0.02em] transition-colors duration-300 ${on ? 'text-paper' : 'text-paper/40 group-hover:text-paper/70'}`}><span className="sm:hidden">{SHORT[k]}</span><span className="hidden sm:inline">{c}</span></span>
+                      <span className={`hidden text-[15px] sm:inline tabular-nums tracking-[-0.02em] transition-colors duration-300 ${on ? 'text-[#ffb488]' : 'text-paper/25'}`}>0{k + 1}</span>
+                    </span>
+                    <span className="mt-2.5 flex gap-[3px]" aria-hidden="true">
+                      {Array.from({ length: 6 }, (_, i) => {
+                        const n = base + i
+                        const lit = n <= poster
+                        const hot = n === poster
+                        return (
+                          <span
+                            key={i}
+                            className="h-[14px] flex-1 rounded-[3px] transition-[background,box-shadow,transform] duration-300"
+                            style={{
+                              background: hot ? 'linear-gradient(180deg,#fff7ee,#ffc49a)' : lit ? `linear-gradient(180deg,${n > 11 ? '#ff7a3d' : n > 5 ? '#ff9a55' : '#ffb26a'},#c43a12)` : 'rgba(255,255,255,0.07)',
+                              boxShadow: hot ? '0 0 14px rgba(255,170,110,0.9), 0 0 2px #fff' : lit ? '0 0 8px rgba(255,90,31,0.35)' : 'inset 0 0 0 1px rgba(255,255,255,0.03)',
+                              transform: hot ? 'scaleY(1.25)' : undefined,
+                            }}
+                          />
+                        )
+                      })}
+                    </span>
+                  </button>
+                )
+              })}
             </div>
-            <div className="mt-3 h-[2px] overflow-hidden rounded-full bg-white/10">
-              <span ref={bar} className="block h-full origin-left scale-x-0 bg-[linear-gradient(90deg,#ff5a1f,#ffd2b0)]" />
-            </div>
+            <p className="mt-4 flex items-baseline justify-between gap-4 px-1 text-[17px] tracking-[-0.02em]" aria-live="polite">
+              <span className="truncate text-paper">{ALL[poster]?.t}</span>
+              <span className="tabular-nums text-paper/40">{String(poster + 1).padStart(2, '0')} / {ALL.length}</span>
+            </p>
           </div>
         </div>
 

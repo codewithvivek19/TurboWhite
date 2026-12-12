@@ -161,7 +161,7 @@ export default function Mcp() {
     <section ref={root} id="mcp" className="relative overflow-hidden py-28 md:py-40">
       <div className="mx-auto grid max-w-[1300px] grid-cols-1 items-center gap-16 px-5 md:px-8 lg:grid-cols-[0.9fr_1.1fr]">
         <div className="relative z-10">
-          <p className="eyebrow mb-5">{mcp.eyebrow}</p>
+          
           <SplitReveal text={mcp.title} className="max-w-[13ch] text-[clamp(2.4rem,5vw,4.8rem)] font-medium leading-[0.98] tracking-[-0.045em]" />
           <FadeUp>
             <p data-r className="mt-6 max-w-[44ch] text-[16.5px] leading-relaxed text-paper/65">{mcp.body}</p>

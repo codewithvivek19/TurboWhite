@@ -11,7 +11,7 @@ export default {
       fontFamily: {
         sans: ['Geist', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         mono: ['Geist', 'ui-sans-serif', 'sans-serif'], // no monospace anywhere
-        display: ['"Instrument Serif"', 'Georgia', 'serif'],
+        display: ['Geist', 'ui-sans-serif', 'sans-serif'],
       },
       letterSpacing: { tightest: '-0.055em' },
     },

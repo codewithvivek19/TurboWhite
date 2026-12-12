@@ -132,95 +132,161 @@ export default function Platform() {
   const root = useRef<HTMLElement>(null)
   const [active, setActive] = useState(0)
   const [prog, setProg] = useState(0)
+  const [locked, setLocked] = useState(false)
   const n = platform.tabs.length
+  const film = useRef<HTMLVideoElement>(null)
+  const bar = useRef<HTMLSpanElement>(null)
+  const tc = useRef<HTMLSpanElement>(null)
+  const activeRef = useRef(0)
+  activeRef.current = active
+  /**
+   * wait → the section hasn't been reached yet
+   * film → it has: the page is held at this section while the film plays all four chapters once
+   * free → the film has played (or was skipped): scroll is back, each tab loops its own chapter
+   */
+  const mode = useRef<'wait' | 'film' | 'free'>('wait')
+  const release = useRef<() => void>(() => {})
+  const fmt = (x: number) => `00:${String(Math.floor(x)).padStart(2, '0')}`
 
   useLayoutEffect(() => {
     const mm = gsap.matchMedia()
     mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const unlock = () => {
+        if (mode.current !== 'film') return
+        mode.current = 'free'
+        setLocked(false)
+        getLenis()?.start()
+        document.documentElement.classList.remove('pf-hold')
+        detach()
+      }
+      release.current = unlock
+      // escape hatches while held: scroll / swipe back up, or the keyboard
+      let ty = 0
+      let holdY = 0
+      // belt and braces: whatever moves the page while held, put it back
+      const onScroll = () => { if (mode.current === 'film' && Math.abs(window.scrollY - holdY) > 1) window.scrollTo(0, holdY) }
+      // while held, forward scrolling is swallowed; backward scrolling lets go
+      const onWheel = (e: WheelEvent) => {
+        if (e.deltaY < -8) { unlock(); getLenis()?.scrollTo(window.scrollY - window.innerHeight * 0.4) }
+        else e.preventDefault()
+      }
+      const onTouchStart = (e: TouchEvent) => { ty = e.touches[0].clientY }
+      const onTouchMove = (e: TouchEvent) => { if (e.touches[0].clientY - ty > 40) unlock(); else e.preventDefault() }
+      const onKey = (e: KeyboardEvent) => {
+        if (['Escape', 'ArrowUp', 'PageUp', 'Home'].includes(e.key)) unlock()
+        else if ([' ', 'ArrowDown', 'PageDown', 'End'].includes(e.key)) e.preventDefault()
+      }
+      const attach = () => {
+        window.addEventListener('wheel', onWheel, { passive: false })
+        window.addEventListener('touchstart', onTouchStart, { passive: true })
+        window.addEventListener('touchmove', onTouchMove, { passive: false })
+        window.addEventListener('keydown', onKey)
+        window.addEventListener('scroll', onScroll)
+      }
+      const detach = () => {
+        window.removeEventListener('wheel', onWheel)
+        window.removeEventListener('touchstart', onTouchStart)
+        window.removeEventListener('touchmove', onTouchMove)
+        window.removeEventListener('keydown', onKey)
+        window.removeEventListener('scroll', onScroll)
+      }
       const st = ScrollTrigger.create({
-        trigger: root.current, start: 'top top', end: 'bottom bottom',
-        onUpdate: (self) => {
-          const idx = Math.min(n - 1, Math.floor(self.progress * n))
-          setActive(idx)
-          setProg(self.progress * n - idx)
+        trigger: root.current,
+        start: 'top top',
+        onEnter: (self) => {
+          const v = film.current
+          if (mode.current !== 'wait' || !v) return
+          mode.current = 'film'
+          getLenis()?.stop()
+          // settle exactly on the section (after this scroll tick has finished)
+          const snap = () => { getLenis()?.scrollTo(self.start, { immediate: true, force: true }); if (!getLenis()) window.scrollTo(0, self.start) }
+          holdY = self.start
+          snap(); requestAnimationFrame(snap)
+          document.documentElement.classList.add('pf-hold')
+          setLocked(true)
+          setActive(0)
+          v.currentTime = 0
+          // never trap anyone: if the film can't play, hand the scroll straight back
+          v.play().catch(unlock)
+          attach()
         },
       })
-      return () => st.kill()
+      return () => { st.kill(); unlock(); detach() }
     })
     const ctx = gsap.context(() => {
       gsap.fromTo('.pf-frame', { rotateX: 9, y: 70, scale: 0.96, opacity: 0 }, {
         rotateX: 0, y: 0, scale: 1, opacity: 1, ease: 'none',
-        scrollTrigger: { trigger: root.current, start: 'top 85%', end: 'top 15%', scrub: 1 },
+        scrollTrigger: { trigger: root.current, start: 'top 85%', end: 'top 10%', scrub: 1 },
       })
       gsap.from('.pf-head > *', { y: 30, opacity: 0, stagger: 0.08, duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: root.current, start: 'top 70%' } })
     }, root)
     return () => { ctx.revert(); mm.revert() }
   }, [n])
 
-  const jump = (i: number) => {
-    setActive(i)
-    const el = root.current!
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const top = el.getBoundingClientRect().top + window.scrollY
-    const span = el.offsetHeight - window.innerHeight
-    getLenis()?.scrollTo(top + (span * (i + 0.2)) / n)
-  }
-
-  const tab = platform.tabs[active]
-  const Panel = panels[active]
-  void Panel
-  const bar = useRef<HTMLSpanElement>(null)
-  const tc = useRef<HTMLSpanElement>(null)
-  const film = useRef<HTMLVideoElement>(null)
-  const fmt = (x: number) => `00:${String(Math.floor(x)).padStart(2, '0')}`
-
-  // the control-room film: 4 chapters × 8 s that line up with the tabs.
-  // The active tab's chapter loops; switching tabs cuts to that chapter.
+  // one clock for the film: while held it plays straight through and drives the tabs;
+  // afterwards the active tab's chapter loops
   useEffect(() => {
     const v = film.current
     if (!v) return
-    const a = active * CHAPTER, z = a + CHAPTER - 0.06
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduce) { v.pause(); v.currentTime = a + 5.5; return }
-    if (v.currentTime < a || v.currentTime > z) v.currentTime = a
-    v.play().catch(() => {})
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { v.pause(); v.currentTime = active * CHAPTER + 5.5; return }
     let id = 0
     const tick = () => {
-      if (v.currentTime >= z || v.currentTime < a - 0.2) v.currentTime = a
-      const t = Math.max(0, v.currentTime - a)
-      if (bar.current) bar.current.style.transform = `scaleX(${t / CHAPTER})`
-      if (tc.current) tc.current.textContent = `${fmt(t)} / ${fmt(CHAPTER)}`
+      const t = v.currentTime
+      let i = activeRef.current
+      if (mode.current === 'film') {
+        i = Math.min(n - 1, Math.floor(t / CHAPTER))
+        if (i !== activeRef.current) { activeRef.current = i; setActive(i) }
+        if (v.ended || t >= n * CHAPTER - 0.1) release.current()
+      } else {
+        const a = i * CHAPTER, z = a + CHAPTER - 0.06
+        if (t >= z || t < a - 0.2) v.currentTime = a
+      }
+      const local = Math.max(0, Math.min(CHAPTER, v.currentTime - i * CHAPTER))
+      if (bar.current) bar.current.style.transform = `scaleX(${local / CHAPTER})`
+      if (tc.current) tc.current.textContent = `${fmt(local)} / ${fmt(CHAPTER)}`
+      setProg((p) => (Math.abs(p - local / CHAPTER) > 0.02 ? local / CHAPTER : p))
       id = requestAnimationFrame(tick)
     }
     id = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(id)
-  }, [active])
+  }, [n, active])
 
   // only spend decode time while the section is on screen
   useEffect(() => {
     const v = film.current
     if (!v) return
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause() })
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else if (mode.current !== 'film') v.pause() })
     io.observe(v)
     return () => io.disconnect()
   }, [])
 
+  const jump = (i: number) => {
+    setActive(i)
+    activeRef.current = i
+    const v = film.current
+    if (v) { v.currentTime = i * CHAPTER + 0.01; v.play().catch(() => {}) }
+  }
+
+  const tab = platform.tabs[active]
+  const Panel = panels[active]
+  void Panel
+
   return (
-    <section ref={root} id="platform" className="relative h-[var(--pf-h)] motion-reduce:h-auto motion-reduce:py-24" style={{ ['--pf-h' as string]: `${n * 85 + 60}vh` }}>
-      <div className="sticky top-0 flex h-[100svh] flex-col justify-center pt-16 motion-reduce:static motion-reduce:h-auto lg:pt-20">
+    <section ref={root} id="platform" className="relative min-h-[100svh] motion-reduce:py-24">
+      <div className="flex min-h-[100svh] flex-col justify-center pt-16 pb-6 motion-reduce:h-auto lg:pt-20">
         <div className="mx-auto w-full max-w-[1180px] px-5">
           <div className="pf-head flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-end lg:gap-6">
             <div>
-              <p className="eyebrow mb-3 lg:mb-5">The control room</p>
+              
               <h2 className="max-w-[16ch] text-[clamp(1.9rem,4.4vw,4.2rem)] font-medium leading-[0.98] tracking-[-0.045em]">{platform.title}</h2>
             </div>
             <div className="flex w-full gap-2 lg:w-auto">
               {platform.tabs.map((t, i) => (
                 <button key={t.k} onClick={() => jump(i)} className="group flex-1 text-left lg:w-[120px] lg:flex-none">
                   <span className="relative block h-[2px] overflow-hidden rounded-full bg-white/10">
-                    <span className="absolute inset-y-0 left-0 bg-[linear-gradient(90deg,#ff5a1f,#ffd2b0)] transition-[width] duration-150" style={{ width: i < active ? '100%' : i === active ? `${Math.max(prog, 0.04) * 100}%` : '0%' }} />
+                    <span className="absolute inset-y-0 left-0 bg-[linear-gradient(90deg,#ff5a1f,#ffd2b0)] transition-[width] duration-150" style={{ width: i < active ? '100%' : i === active ? `${Math.max(prog, 0.02) * 100}%` : '0%' }} />
                   </span>
-                  <span className={`mt-2.5 block text-[13.5px] transition-colors ${i === active ? 'text-paper' : 'text-paper/40 group-hover:text-paper/70'}`}>{t.k}</span>
+                  <span className={`mt-2.5 block text-[15px] transition-colors ${i === active ? 'text-paper' : 'text-paper/40 group-hover:text-paper/70'}`}>{t.k}</span>
                 </button>
               ))}
             </div>
@@ -234,7 +300,11 @@ export default function Platform() {
 
               <div className="flex items-center justify-between rounded-t-[16px] border-b border-white/[0.06] px-4 py-2.5 text-[12.5px] text-paper/55">
                 <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[#5fd394] shadow-[0_0_8px_#5fd394]" /> Turbo console · {tab.k}</span>
-                <span className="tabular-nums">0{active + 1} / 0{n}</span>
+                {locked ? (
+                  <button type="button" onClick={() => release.current()} className="rounded-full bg-white/[0.06] px-3 py-1 text-[13px] text-paper/80 transition hover:bg-white/[0.12] hover:text-paper">Skip film ↓</button>
+                ) : (
+                  <span className="tabular-nums">0{active + 1} / 0{n}</span>
+                )}
               </div>
               <div className="grid gap-2 p-2 sm:gap-4 sm:p-3 md:grid-cols-[0.82fr_1.18fr] md:p-4">
                 <AnimatePresence mode="wait">

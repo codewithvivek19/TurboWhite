@@ -275,7 +275,7 @@ export default function Solutions() {
       <div className="mx-auto max-w-[1300px] px-5 md:px-8">
         <div className="grid items-end gap-6 lg:grid-cols-[1fr_auto]">
           <div>
-            <p className="eyebrow mb-5">The system</p>
+            
             <SplitReveal text="Flip a switch. Open a world." className="max-w-[14ch] text-[clamp(2.4rem,5vw,4.8rem)] font-medium leading-[0.98] tracking-[-0.045em]" />
           </div>
           <p className="relative z-10 max-w-[32ch] text-[15.5px] leading-relaxed text-paper/60">Every vertical runs on the same wallet, ledger and compliance core. Turning one on is a switch, not a rebuild.</p>

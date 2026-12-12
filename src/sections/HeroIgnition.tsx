@@ -46,7 +46,7 @@ function FlipWords({ words }: { words: string[] }) {
   return (
     <span className="relative inline-block min-h-[1.05em] align-top">
       <AnimatePresence mode="wait">
-        <motion.span key={words[i]} className="serif-i inline-block whitespace-nowrap pr-2 text-[#ff9b6a] [text-shadow:0_0_40px_rgba(255,90,31,0.45)]" aria-live="polite">
+        <motion.span key={words[i]} className="accent inline-block whitespace-nowrap pr-2" aria-live="polite">
           {words[i].split('').map((c, k) => (
             <motion.span
               key={k}
@@ -361,33 +361,30 @@ export default function HeroIgnition() {
           .fromTo('.mb-world', { rotateX: -20, z: 0 }, { rotateX: -15, z: 140, duration: 0.19, ease: 'power1.inOut' }, 0.03)   // camera pushes in
           .fromTo('.mb-dolly', { y: () => -geo().lift }, { y: 0, duration: 0.19, ease: 'power2.inOut' }, 0.03)
           // ── 3 · hold (0.22 → 0.28): the open laptop gets a beat ──
-          // ── 4 · lift: first straight off the glass (a lit seam opens), then back over the keys ──
-          .fromTo('.h-console', onLid(LID_TILT), { ...liftOff(46), duration: 0.04, ease: 'power2.out', immediateRender: false }, 0.28)
-          .fromTo('.mb-seam', { opacity: 0 }, { opacity: 1, duration: 0.03 }, 0.28)
-          .to('.h-console', { rotateX: 64, y: -46 - CH, z: 300, scale: S0 * 1.02, duration: 0.16, ease: 'power2.inOut' }, 0.32)
-          .to('.mb-seam', { opacity: 0.25, duration: 0.1 }, 0.34)
-          .fromTo('.h-wall', { scale: 1.05, filter: 'brightness(0.5)' }, { scale: 1, filter: 'brightness(1.05)', duration: 0.14, immediateRender: false }, 0.31)
-          .to(beamState, { blend: 1, duration: 0.06, ease: 'power1.inOut' }, 0.3)
-          .to(lidAngle, { a: LID_TILT + 3, duration: 0.03, ease: 'power2.out', onUpdate: () => { gsap.set('.mb-lid', { rotateX: lidAngle.a }) } }, 0.32)   // recoil as it lets go
-          .to(lidAngle, { a: LID_TILT, duration: 0.12, ease: 'elastic.out(1, 0.32)', onUpdate: () => { gsap.set('.mb-lid', { rotateX: lidAngle.a }) } }, 0.35)
-          .to('.mb-lidedge', { filter: 'brightness(0.45)', duration: 0.06 }, 0.3)
-          .fromTo('.h-conrim', { opacity: 0 }, { opacity: 1, duration: 0.06 }, 0.32)
-          .to('.mb-world', { rotateX: -12, rotateZ: -1.1, z: 160, duration: 0.16, ease: 'power1.inOut' }, 0.32)
-          .to('.mb-laptop .mb-face', { filter: 'blur(1.4px)', duration: 0.12 }, 0.36)                // rack focus
-          // ── 5 · rise: crane to eye level; console swings upright and comes to you ──
-          .to('.mb-world', { rotateX: 0, rotateZ: 0, z: 0, duration: 0.34, ease: 'power2.inOut' }, 0.48)
-          .to('.h-console', { rotateX: 0, z: 0, y: () => geo().yEnd, scale: () => geo().sEnd, duration: 0.34, ease: 'expo.inOut' }, 0.48)
-          .fromTo('.h-sweep', { backgroundPosition: '140% 0' }, { backgroundPosition: '-40% 0', duration: 0.34, ease: 'power2.inOut' }, 0.48)
-          .to('.mb-laptop', { y: () => geo().vh / geo().S * 0.55, z: -380, rotateX: 8, duration: 0.32, ease: 'power2.in' }, 0.49)   // it drops away below
-          .to('.mb-laptop .mb-face', { filter: 'blur(10px)', opacity: 0, duration: 0.18, ease: 'power1.in' }, 0.56)
-          .to(beamState, { power: 0.9, duration: 0.2 }, 0.55)
-          // ── 6 · settle: a pulse runs through the light, the console lands ──
-          .to(beamState, { flash: 0.5, duration: 0.02, ease: 'power2.out' }, 0.835)
-          .to(beamState, { flash: 0, duration: 0.1, ease: 'power2.out' }, 0.855)
-          .to('.h-console', { scale: () => geo().sEnd * 1.012, duration: 0.02, ease: 'power2.out' }, 0.84)
-          .to('.h-console', { scale: () => geo().sEnd, duration: 0.07, ease: 'elastic.out(1, 0.4)' }, 0.86)
-          .fromTo('.h-float-l', { opacity: 0, x: -90, y: 60, rotate: -4, scale: 0.9 }, { opacity: 1, x: 0, y: 0, rotate: 0, scale: 1, duration: 0.1, ease: 'back.out(1.4)' }, 0.87)
-          .fromTo('.h-float-r', { opacity: 0, x: 90, y: -30, rotate: 3, scale: 0.9 }, { opacity: 1, x: 0, y: 0, rotate: 0, scale: 1, duration: 0.1, ease: 'back.out(1.4)' }, 0.89)
+          // ── 4 · lift: the console eases straight off the glass along the screen's normal (a lit seam opens) ──
+          .fromTo('.h-console', onLid(LID_TILT), { ...liftOff(70), duration: 0.1, ease: 'sine.inOut', immediateRender: false }, 0.26)
+          .fromTo('.mb-seam', { opacity: 0 }, { opacity: 1, duration: 0.06 }, 0.27)
+          .to('.mb-seam', { opacity: 0, duration: 0.16 }, 0.4)
+          // the light hands over in the same breath: it slides from the lid's edge to the console's edge
+          .to(beamState, { blend: 1, duration: 0.2, ease: 'sine.inOut' }, 0.3)
+          .to('.mb-lidedge', { filter: 'brightness(0.45)', duration: 0.2, ease: 'sine.inOut' }, 0.3)
+          .fromTo('.h-conrim', { opacity: 0 }, { opacity: 1, duration: 0.2, ease: 'sine.inOut' }, 0.3)
+          .fromTo('.h-wall', { scale: 1.05, filter: 'brightness(0.5)' }, { scale: 1, filter: 'brightness(1.05)', duration: 0.3, ease: 'sine.inOut', immediateRender: false }, 0.3)
+          // ── 5 · one continuous move: the camera cranes to eye level while the console rises to meet it.
+          //       Every channel is monotonic (no flip, no overshoot) and shares one ease, so it glides. ──
+          .to('.mb-world', { rotateX: 0, z: 0, duration: 0.5, ease: 'power2.inOut' }, 0.32)
+          .to('.h-console', { rotateX: 0, z: 0, y: () => geo().yEnd, scale: () => geo().sEnd, duration: 0.5, ease: 'power2.inOut' }, 0.34)
+          .fromTo('.h-sweep', { backgroundPosition: '140% 0' }, { backgroundPosition: '-40% 0', duration: 0.42, ease: 'sine.inOut' }, 0.4)
+          // the laptop recedes below frame and out of focus while the console passes in front of it
+          .to('.mb-laptop .mb-face', { filter: 'blur(1.4px)', duration: 0.12, ease: 'none' }, 0.34)
+          .to('.mb-laptop', { y: () => geo().vh / geo().S * 0.55, z: -380, rotateX: 8, duration: 0.46, ease: 'power2.inOut' }, 0.38)
+          .to('.mb-laptop .mb-face', { filter: 'blur(10px)', opacity: 0, duration: 0.26, ease: 'power1.in' }, 0.56)
+          .to(beamState, { power: 0.9, duration: 0.3, ease: 'sine.inOut' }, 0.5)
+          // ── 6 · settle: a soft pulse runs down the light as the console arrives ──
+          .to(beamState, { flash: 0.32, duration: 0.03, ease: 'sine.out' }, 0.83)
+          .to(beamState, { flash: 0, duration: 0.12, ease: 'sine.out' }, 0.86)
+          .fromTo('.h-float-l', { opacity: 0, x: -60, y: 30 }, { opacity: 1, x: 0, y: 0, duration: 0.12, ease: 'power3.out' }, 0.84)
+          .fromTo('.h-float-r', { opacity: 0, x: 60, y: -20 }, { opacity: 1, x: 0, y: 0, duration: 0.12, ease: 'power3.out' }, 0.87)
           .to({}, { duration: 0.08 })
       })
 

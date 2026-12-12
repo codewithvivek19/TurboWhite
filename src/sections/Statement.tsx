@@ -150,14 +150,13 @@ export default function Statement() {
       <div className="mx-auto max-w-[1300px] px-5 md:px-8">
         <div className="grid gap-10 lg:grid-cols-[0.7fr_1.3fr]">
           <div>
-            <p className="eyebrow">The statement</p>
             {/* the mascot assembles from light as you read, then pours down into the cards */}
             <DitherSnail trigger={snailTrigger} className="mt-8 h-[200px] w-full max-w-[340px] sm:h-[240px] lg:mt-16 lg:h-[300px]" />
           </div>
           <div className="st-head">
             <h2 className="max-w-[15ch] text-[clamp(2.6rem,5.8vw,6rem)] font-medium leading-[0.95] tracking-[-0.05em]">
               {WORDS.map(({ w, accent }, i) => (
-                <span key={i} className={`st-w inline-block ${accent ? 'serif-i font-normal text-[#ff9b6a] [text-shadow:0_0_40px_rgba(255,90,31,0.4)]' : ''}`}>
+                <span key={i} className={`st-w inline-block ${accent ? 'accent' : ''}`}>
                   {w}&nbsp;
                 </span>
               ))}

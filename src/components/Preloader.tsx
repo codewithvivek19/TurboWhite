@@ -17,11 +17,12 @@ import { beamState } from './webgl/HeroBeam'
  */
 
 const LINES = [
-  [0, 'Warming up the shell'],
-  [0.22, 'Greasing the trail'],
-  [0.45, 'Checking the odds'],
-  [0.7, 'Engaging turbo'],
-  [0.97, 'Hold on to something.'],
+  [0, 'Rolling onto the grid'],
+  [0.2, 'Tyres warming up'],
+  [0.4, 'Fuel in, shell polished'],
+  [0.6, 'Engines up'],
+  [0.8, 'Eyes on the lights'],
+  [0.97, 'Lights out. Go, go, go!'],
 ] as const
 
 const ASSETS = ['/graphics/snail-3d-sm.webp', '/graphics/lid-silk-dither.png', '/turbo-logo-light.png']
@@ -85,7 +86,11 @@ export default function Preloader({ onDone }: { onDone: () => void }) {
     const boost = () => {
       if (S.boosting) return
       S.boosting = true
-      setLine('Hold on to something.')
+      setLine('Lights out. Go, go, go!')
+      // lights out: the red lamps drop, the gantry flashes green
+      el.querySelectorAll<HTMLElement>('.pl-lamp').forEach((l) => { l.classList.remove('on'); l.classList.add('go') })
+      gsap.fromTo('.pl-go', { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.25, ease: 'back.out(3)' })
+      gsap.to('.pl-flag', { rotate: -14, duration: 0.12, yoyo: true, repeat: 5, ease: 'sine.inOut' })
       const { y } = track()
       // where the hero's beam will land
       const lid = document.querySelector('.mb-lidfront') as HTMLElement | null
@@ -146,6 +151,12 @@ export default function Preloader({ onDone }: { onDone: () => void }) {
         num.textContent = String(Math.round(S.p * 100)).padStart(3, '0')
         const bar = el.querySelector('.pl-fill') as HTMLElement
         bar.style.transform = `scaleX(${S.p})`
+        // start lights: one more red lamp for every fifth of the lap
+        const lit = Math.min(5, Math.floor(S.p * 5.05))
+        el.querySelectorAll<HTMLElement>('.pl-lamp').forEach((l, i) => l.classList.toggle('on', i < lit))
+        const clock = el.querySelector('.pl-clock') as HTMLElement
+        const ms = now - S.t0
+        clock.textContent = `${String(Math.floor(ms / 60000)).padStart(2, '0')}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}.${String(Math.floor(ms / 10) % 100).padStart(2, '0')}`
         if (S.p >= 1 && t > 0.9) boost()
       }
 
@@ -273,11 +284,27 @@ export default function Preloader({ onDone }: { onDone: () => void }) {
 
       <canvas ref={cvs} className="pointer-events-none absolute inset-0" />
 
-      {/* track */}
-      <div className="pl-ui absolute left-[6%] right-[6%] top-[64%] h-px bg-white/[0.08] max-md:top-[60%] md:left-[8%] md:right-[8%]">
-        {Array.from({ length: 11 }).map((_, i) => (
-          <span key={i} className="absolute -top-[5px] h-[11px] w-px bg-white/15" style={{ left: `${i * 10}%` }} />
-        ))}
+      {/* the start gantry: five lamps fill red as the page loads, then go out together */}
+      <div className="pl-ui absolute left-1/2 top-[13%] -translate-x-1/2 max-md:top-[17%]">
+        <div className="relative flex gap-2.5 rounded-[18px] bg-[linear-gradient(180deg,#1a1110,#0d0807)] p-2.5 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.07),inset_0_0_0_1px_rgba(255,255,255,0.05)] md:gap-3 md:p-3">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <span key={i} className="pl-lamp grid h-9 w-9 place-items-center rounded-full bg-[#1f1413] shadow-[inset_0_2px_6px_rgba(0,0,0,0.9)] md:h-12 md:w-12">
+              <span className="h-[62%] w-[62%] rounded-full" />
+            </span>
+          ))}
+          <span className="pl-go pointer-events-none absolute -bottom-10 left-1/2 -translate-x-1/2 whitespace-nowrap text-[15px] font-semibold tracking-[-0.02em] text-[#7dffa8] opacity-0 [text-shadow:0_0_20px_rgba(95,211,148,0.8)]">Lights out</span>
+        </div>
+      </div>
+
+      {/* track: tarmac line with rumble-strip kerbs, start line and a chequered finish */}
+      <div className="pl-ui absolute left-[6%] right-[6%] top-[64%] max-md:top-[60%] md:left-[8%] md:right-[8%]">
+        <div className="absolute inset-x-0 -top-px h-[2px] bg-white/[0.08]" />
+        <div className="absolute inset-x-0 top-[6px] h-[7px] rounded-[2px] opacity-70 [background:repeating-linear-gradient(90deg,#c42a12_0_22px,#efe6dc_22px_44px)] [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]" />
+        <span className="absolute -top-[16px] left-0 h-[30px] w-[3px] rounded-full bg-paper/70" />
+        <div className="pl-flag absolute -top-[86px] left-[60%] origin-bottom-left md:left-[68%]">
+          <span className="absolute left-0 top-0 h-[90px] w-[3px] rounded-full bg-paper/80" />
+          <span className="absolute left-[3px] top-0 block h-[34px] w-[52px] rounded-r-[3px] [background:conic-gradient(#f5efe6_25%,#140b0a_0_50%,#f5efe6_0_75%,#140b0a_0)_0_0/13px_13px] shadow-[0_8px_20px_rgba(0,0,0,0.5)] [animation:pl-wave_1.4s_ease-in-out_infinite]" />
+        </div>
       </div>
 
       {/* the snail */}
@@ -295,22 +322,22 @@ export default function Preloader({ onDone }: { onDone: () => void }) {
       {/* type */}
       <div className="pl-ui absolute left-5 top-5 flex items-center gap-2.5 md:left-10 md:top-8">
         <img src="/turbo-logo-light.png" alt="Turbo White Label" className="h-8 w-auto md:h-9" />
-        <span className="ml-1 border-l border-white/10 pl-3 text-[13px] text-paper/45">Grand Prix</span>
+        <span className="ml-1 border-l border-white/10 pl-3 text-[15px] font-medium tracking-[-0.02em] text-paper/60">Grand Prix</span>
       </div>
       <p className="pl-ui absolute right-5 top-5 hidden text-right text-[13px] leading-snug text-paper/45 md:right-10 md:top-8 md:block">
-        The fastest snail on the internet<br />is loading your platform.
+        Car 01 · The fastest snail on the internet<br />is driving your platform in.
       </p>
 
       <div className="absolute bottom-6 left-5 right-5 flex items-end justify-between gap-6 md:bottom-10 md:left-10 md:right-10">
         <div className="pl-ui min-w-0">
-          <p className="eyebrow">{line}</p>
+          <p className="flex items-center gap-3 text-[15px] font-medium tracking-[-0.02em] text-paper/80"><span>{line}</span><span className="pl-clock tabular-nums text-[#ffb488]">00:00.00</span></p>
           <div className="mt-3 h-[3px] w-[min(320px,46vw)] overflow-hidden rounded-full bg-white/10">
             <div className="pl-fill h-full origin-left scale-x-0 rounded-full bg-[linear-gradient(90deg,#7d140d,#ff5a1f,#ffd2b0)]" />
           </div>
         </div>
         <div className="pl-ui text-right">
           <p className="pl-num text-[clamp(72px,17vw,220px)] font-medium leading-[0.78] tracking-[-0.06em] tabular-nums">000</p>
-          <p className="mt-2 text-[12px] text-paper/45">% to full turbo</p>
+          <p className="mt-2 text-[14px] text-paper/55">% of lap one</p>
         </div>
       </div>
 

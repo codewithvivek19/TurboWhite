@@ -251,7 +251,7 @@ export default function Rail() {
         <div className="mx-auto w-full max-w-[1200px] px-5 md:px-8">
           <div className="rl-head grid items-end gap-3 sm:gap-6 lg:grid-cols-[1fr_auto]">
             <div>
-              <p className="eyebrow mb-3 lg:mb-5">{rail.eyebrow}</p>
+              
               <h2 className="max-w-[15ch] text-[clamp(1.9rem,4.4vw,4.2rem)] font-medium leading-[0.98] tracking-[-0.045em]">{rail.title}</h2>
             </div>
             <p className="max-w-[38ch] text-[14px] leading-relaxed text-paper/60 sm:text-[15.5px]">{rail.body}</p>
