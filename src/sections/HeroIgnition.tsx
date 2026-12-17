@@ -4,7 +4,9 @@ import { AnimatePresence, motion } from 'motion/react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { hero } from '../content'
-import Button from '../components/ui/Button'
+import Btn from '../components/ui/Btn'
+import { Link } from 'react-router-dom'
+import { products } from '../products'
 import HeroBeam, { beamState } from '../components/webgl/HeroBeam'
 import HeroConsole from './HeroConsole'
 
@@ -196,28 +198,8 @@ export default function HeroIgnition() {
     return () => mq.removeEventListener('change', on)
   }, [])
   const root = useRef<HTMLElement>(null)
-  const side = useRef<HTMLDivElement>(null)
+  const stage = useRef<HTMLDivElement>(null)
 
-  // keep the right-hand copy clear of the beam column at every width (the beam's x
-  // depends on the lid's projected size, the copy's on the grid — they can collide)
-  useEffect(() => {
-    let id = 0, pad = -1
-    const tick = () => {
-      const el = side.current
-      if (el && scrollState.y < window.innerHeight * 0.5) {
-        let want = 0
-        if (window.innerWidth >= 1024 && beamState.x > 0) {
-          const left = el.getBoundingClientRect().left
-          const clear = beamState.x + 36 // beam core + its halo
-          if (clear > left - 8 && beamState.x < left + el.offsetWidth * 0.6) want = Math.min(140, Math.round(clear - left))
-        }
-        if (want !== pad) { pad = want; el.style.paddingLeft = want ? `${want}px` : '' }
-      }
-      id = requestAnimationFrame(tick)
-    }
-    id = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(id)
-  }, [])
   const lidL = useRef<HTMLSpanElement>(null)
   const lidR = useRef<HTMLSpanElement>(null)
   const conL = useRef<HTMLSpanElement>(null)
@@ -285,7 +267,8 @@ export default function HeroIgnition() {
       place()
       // perspective + camera tilt lift the lid's projected top; measure and correct once, at rest
       const calibrate = () => {
-        if (window.scrollY > 4) return
+        const stTop = stage.current?.getBoundingClientRect().top ?? 0
+        if (stTop < -4) return // only at rest, before the scroll timeline has moved anything
         const lid = q('.mb-lidfront')[0] as HTMLElement | undefined
         if (!lid) return
         // measure with the camera at its resting pose (the intro dolly is still offset)
@@ -295,7 +278,7 @@ export default function HeroIgnition() {
         gsap.set('.mb-par', { y: 0, scale: 1 })
         gsap.set('.mb-dolly', { y: 0 })
         gsap.set('.mb-lid', { rotateX: LID_TILT })   // stage against the open lid, camera at rest
-        cal += geo().lidTop - lid.getBoundingClientRect().top
+        cal += geo().lidTop - (lid.getBoundingClientRect().top - stTop)
         gsap.set('.mb-lid', { rotateX: la })
         gsap.set('.mb-dolly', { y: dy })
         gsap.set('.mb-par', { y: py, scale: ps })
@@ -322,11 +305,15 @@ export default function HeroIgnition() {
         .to(lidAngle, { a: LID_CLOSED + 2.2, duration: 0.08, ease: 'power2.out', onUpdate: setLid }, 0.8)
         .to(lidAngle, { a: LID_CLOSED, duration: 1.1, ease: 'elastic.out(1, 0.3)', onUpdate: setLid }, 0.88)
         .to(light, { lit: 1, duration: 1.2, ease: 'power2.out', onUpdate: setLid }, 0.85)
-        // copy arrives after the light has landed
-        .from('.h-line > span', { yPercent: 112, duration: 1.3, stagger: 0.08, ease: 'expo.out' }, 1.05)
-        .from('.h-sub, .h-cta', { y: 18, opacity: 0, duration: 1.0, stagger: 0.08, ease: 'expo.out' }, 1.35)
-      // the preloader hands its light over → ignite
-      const ignite = () => intro.play()
+      // the copy rises as soon as the page is ready
+      const copyIn = gsap.timeline({ paused: true })
+        .from('.h-line > span', { yPercent: 112, duration: 1.2, stagger: 0.08, ease: 'expo.out' }, 0)
+        .from('.h-sub, .h-cta, .h-picks', { y: 18, opacity: 0, duration: 0.9, stagger: 0.07, ease: 'expo.out' }, 0.25)
+      // the stage ignites once it is properly in view (it sits below the copy now)
+      let ready = false, seen = false
+      const go = () => { if (ready && seen) intro.play() }
+      ScrollTrigger.create({ trigger: stage.current, start: 'top 55%', once: true, onEnter: () => { seen = true; go() } })
+      const ignite = () => { ready = true; copyIn.play(); go() }
       if ((window as unknown as { __turboReady?: boolean }).__turboReady) ignite()
       else window.addEventListener('turbo:ready', ignite, { once: true })
 
@@ -356,7 +343,7 @@ export default function HeroIgnition() {
       mm.add('(prefers-reduced-motion: no-preference)', () => {
         gsap.timeline({
           defaults: { ease: 'none' },
-          scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom bottom', scrub: 1.1, invalidateOnRefresh: true, onRefresh: place },
+          scrollTrigger: { trigger: stage.current, start: 'top top', end: 'bottom bottom', scrub: 1.1, invalidateOnRefresh: true, onRefresh: place },
         })
           // ── 1 · copy steps aside (no blur smear over the laptop) ──
           .to('.h-copy', { y: -60, opacity: 0, duration: 0.06, ease: 'power1.in' }, 0)
@@ -413,11 +400,40 @@ export default function HeroIgnition() {
   }, [])
 
   return (
-    <section ref={root} id="top" className="relative overflow-x-clip h-[360vh] md:h-[400vh] lg:h-[440vh]">
-      <div className="sticky top-0 h-[100svh] overflow-hidden">
-        {/* dark room */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[#060303]/80" />
+    <section ref={root} id="top" className="relative overflow-x-clip">
+      {/* ── the offer, in plain light: what Turbo is and where to go next ── */}
+      <div className="h-intro wrap pb-12 pt-[118px] md:pb-16 md:pt-[150px]">
+        <div className="grid grid-cols-1 items-end gap-8 lg:grid-cols-[1.6fr_0.7fr] lg:gap-12">
+          <h1 className="text-[clamp(2.6rem,7vw,4.6rem)] lg:text-[clamp(2.6rem,5.2vw,4.6rem)] font-medium leading-[0.98] tracking-[-0.04em] lg:whitespace-nowrap">
+            <span className="h-line block overflow-hidden pb-[0.06em]"><span className="inline-block">The entire real&#8209;money</span></span>
+            <span className="h-line block overflow-hidden pb-[0.06em]"><span className="inline-block">stack for</span></span>
+            <span className="h-line block pb-[0.08em]"><span className="inline-block"><ReelWords words={hero.words} /></span></span>
+          </h1>
+          <div className="lg:pb-3">
+            <p className="h-sub lead max-w-[30rem]">{hero.sub}</p>
+            <div className="h-cta mt-7 flex flex-wrap items-center gap-3">
+              <Btn to="/#cta" size="lg">{hero.primary}</Btn>
+              <Btn to="/#products" variant="line" size="lg" arrow={false}>Explore products</Btn>
+            </div>
+          </div>
+        </div>
+        {/* every product, one click away */}
+        <ul className="h-picks mt-12 flex flex-wrap gap-2 md:mt-16" aria-label="Products">
+          {products.map((p) => (
+            <li key={p.slug}>
+              <Link to={`/products/${p.slug}`} className="inline-flex h-10 items-center gap-2 rounded-full bg-sand px-4 text-[15px] font-medium text-coal transition-colors hover:bg-coal hover:text-bone">
+                {p.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
 
+      {/* ── the stage: the same cinematic shot, framed as a screen on the page ── */}
+      <div ref={stage} className="relative h-[290vh] md:h-[310vh] lg:h-[330vh]">
+      <div className="h-sticky sticky top-0 h-[100svh] overflow-hidden bg-night [clip-path:inset(0_8px_0_8px_round_20px)] md:[clip-path:inset(0_16px_0_16px_round_24px)]">
+        {/* keeps the staging maths (it measures where the copy ends) */}
+        <div className="h-copy pointer-events-none h-[64px] md:h-[76px]" aria-hidden="true" />
         {/* ── 3D stage ── */}
         <div className="absolute inset-0 [perspective:2100px] [perspective-origin:50%_42%]">
           <div className="mb-rig absolute left-0 top-0 [transform-style:preserve-3d]">
@@ -455,28 +471,6 @@ export default function HeroIgnition() {
 
         {/* lens: vignette */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[6] bg-[radial-gradient(120%_90%_at_50%_45%,transparent_55%,rgba(0,0,0,0.65)_100%)]" />
-
-        {/* copy */}
-        <div className="h-copy relative z-30 mx-auto grid max-w-[1240px] grid-cols-1 items-end gap-6 px-5 pt-28 md:gap-8 lg:grid-cols-[1.25fr_0.75fr] lg:gap-12 lg:pt-[15vh]">
-          <div>
-            <h1 className="text-[clamp(2.4rem,5vw,4.75rem)] font-medium leading-[0.95] tracking-[-0.05em]">
-              <span className="h-line block overflow-hidden pb-[0.08em]"><span className="inline-block bg-[linear-gradient(105deg,#fff_30%,#ffe1cf_70%,#ffc6a3)] bg-clip-text text-transparent">The entire real‑money</span></span>
-              <span className="h-line block overflow-hidden pb-[0.08em]"><span className="inline-block bg-[linear-gradient(105deg,#fff_30%,#ffe1cf_70%,#ffc6a3)] bg-clip-text text-transparent">stack for</span></span>
-              <span className="h-line block pb-[0.1em]"><span className="inline-block"><ReelWords words={hero.words} /></span></span>
-            </h1>
-          </div>
-          <div ref={side} className="lg:pb-2">
-            {/* a hairline the light has just touched */}
-            <span aria-hidden="true" className="h-sub relative mb-5 hidden h-px w-full max-w-[26rem] bg-white/[0.08] lg:block">
-              <span className="absolute inset-y-0 left-0 w-1/3 bg-[linear-gradient(90deg,#ff5a1f,#ffd2b0,transparent)]" />
-            </span>
-            <p className="h-sub max-w-[26rem] text-[15px] leading-relaxed text-paper/70 md:text-[16px]">{hero.sub}</p>
-            <div className="h-cta mt-6 flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center md:mt-7 md:gap-4">
-              <Button variant="glow">{hero.primary}</Button>
-              <Button variant="ghost">{hero.secondary}</Button>
-            </div>
-          </div>
-        </div>
 
         {/* satellites, docked around the console's final frame */}
         <div className="h-floatwrap pointer-events-none absolute left-1/2 z-[7] hidden -translate-x-1/2 xl:block" style={{ aspectRatio: '16 / 10' }}>
@@ -520,7 +514,7 @@ export default function HeroIgnition() {
               </div>
             </div>
         </div>
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-[8] h-32 bg-gradient-to-t from-[#070404] to-transparent" />
+      </div>
       </div>
     </section>
   )

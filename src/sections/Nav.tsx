@@ -1,155 +1,197 @@
 import { useEffect, useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { announcement, megaMenu, nav } from '../content'
-import Button from '../components/ui/Button'
-import { scrollState } from '../lib/smooth'
+import { products, infrastructure } from '../products'
+import Btn, { Arrow } from '../components/ui/Btn'
 
-export function Logo({ className = 'h-9' }: { className?: string }) {
+export function Logo({ className = 'h-9', dark = true }: { className?: string; dark?: boolean }) {
   return (
-    <a href="#top" className="flex shrink-0 items-center" aria-label="Turbo White Label home">
-      <img src="/turbo-logo-light.png" alt="Turbo White Label" width={1207} height={394} className={`${className} w-auto select-none`} draggable={false} />
-    </a>
+    <Link to="/" className="flex shrink-0 items-center" aria-label="Turbo White Label home">
+      <img src={dark ? '/turbo-logo-dark.png' : '/turbo-logo-light.png'} alt="Turbo White Label" width={1207} height={394} className={`${className} w-auto select-none`} draggable={false} />
+    </Link>
   )
 }
 
+const LINKS = [
+  { label: 'Platform', to: '/#platform' },
+  { label: 'Infrastructure', to: '/#infrastructure' },
+  { label: 'Turbo MCP', to: '/mcp' },
+  { label: 'FAQ', to: '/#faq' },
+]
+
+const thumb = (p: string) => p.replace('.webp', '-480.webp')
+
 export default function Nav() {
-  const [open, setOpen] = useState(false)
+  const [menu, setMenu] = useState(false)
   const [mobile, setMobile] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const { pathname, hash } = useLocation()
+
+  useEffect(() => { setMenu(false); setMobile(false) }, [pathname, hash])
   useEffect(() => {
-    let id = 0
-    const tick = () => { setScrolled(scrollState.y > 40); id = requestAnimationFrame(tick) }
-    id = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(id)
+    const on = () => setScrolled(window.scrollY > 8)
+    on()
+    window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
   }, [])
+  useEffect(() => {
+    if (!menu) return
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false)
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [menu])
+
+  const onProducts = pathname.startsWith('/products')
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50">
-      <motion.div
-        animate={{ height: scrolled ? 0 : 'auto', opacity: scrolled ? 0 : 1 }}
-        className="overflow-hidden border-b border-white/5 bg-black/40 backdrop-blur-md"
-      >
-        <a href="#mcp" className="flex items-center justify-center gap-3 px-4 py-2 text-[12.5px] text-paper/80 hover:text-paper">
-          <span className="rounded-full bg-turbo px-2 py-0.5 text-[10px] text-void">{announcement.tag}</span>
-          <span className="truncate">{announcement.text}</span>
-          <span className="hidden text-turbo sm:inline">{announcement.cta} →</span>
-        </a>
-      </motion.div>
+    <header className="fixed inset-x-0 top-0 z-50" onMouseLeave={() => setMenu(false)}>
+      <div className={`border-b transition-colors duration-300 ${scrolled || menu || mobile ? 'border-line bg-bone/95 backdrop-blur-md' : 'border-transparent bg-bone'}`}>
+        <nav className="wrap flex h-[68px] items-center justify-between gap-6" aria-label="Primary">
+          <Logo className="h-8 md:h-9" />
 
-      <div className="mx-auto mt-3 max-w-[1240px] px-4">
-        <nav
-          className={`flex items-center justify-between rounded-full px-3 py-2 pl-5 transition-all duration-500 ${scrolled ? 'glass' : 'border border-transparent'}`}
-          onMouseLeave={() => setOpen(false)}
-          aria-label="Primary"
-        >
-          <Logo />
           <ul className="hidden items-center gap-1 lg:flex">
-            {nav.links.map((l) => (
-              <li key={l}>
-                <a
-                    href={l === 'Products' ? '#products' : l === 'System' ? '#platform' : l === 'MCP' ? '#mcp' : '#faq'}
-                    onMouseEnter={() => setOpen(l === 'Products')}
-                    onFocus={() => setOpen(l === 'Products')}
-                  className="rounded-full px-3.5 py-2 text-[13.5px] text-paper/75 transition hover:bg-white/5 hover:text-paper"
+            <li>
+              <button
+                type="button"
+                aria-expanded={menu}
+                aria-controls="products-menu"
+                onMouseEnter={() => setMenu(true)}
+                onClick={() => setMenu((m) => !m)}
+                className={`flex h-10 items-center gap-1.5 rounded-full px-4 text-[15px] font-medium transition-colors hover:bg-sand ${onProducts || menu ? 'text-coal' : 'text-soft hover:text-coal'}`}
+              >
+                Products
+                <svg viewBox="0 0 12 12" className={`h-3 w-3 transition-transform ${menu ? 'rotate-180' : ''}`} aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </button>
+            </li>
+            {LINKS.map((l) => (
+              <li key={l.label}>
+                <NavLink
+                  to={l.to}
+                  onMouseEnter={() => setMenu(false)}
+                  className={({ isActive }) => `flex h-10 items-center rounded-full px-4 text-[15px] font-medium transition-colors hover:bg-sand hover:text-coal ${isActive && !l.to.includes('#') ? 'text-coal' : 'text-soft'}`}
                 >
-                  {l}{l === 'Products' && <span className="ml-1 inline-block text-[10px] opacity-60">↘</span>}
-                </a>
+                  {l.label}
+                </NavLink>
               </li>
             ))}
           </ul>
-          <div className="hidden items-center gap-1 lg:flex">
-            <a href="#platform" className="px-3 py-2 text-[13.5px] text-paper/75 hover:text-paper">{nav.login}</a>
-            <Button className="!py-2.5">{nav.sales}</Button>
+
+          <div className="hidden items-center gap-2 lg:flex">
+            <Btn to="/#cta" variant="primary">Book a call</Btn>
           </div>
-          <button className="glass grid h-10 w-10 place-items-center rounded-full lg:hidden" onClick={() => setMobile((m) => !m)} aria-label="Menu" aria-expanded={mobile}>
-            <span className="relative block h-3 w-4">
-              <span className={`absolute left-0 top-0 h-px w-4 bg-paper transition ${mobile ? 'top-1.5 rotate-45' : ''}`} />
-              <span className={`absolute bottom-0 left-0 h-px w-4 bg-paper transition ${mobile ? 'bottom-1.5 -rotate-45' : ''}`} />
+
+          <button
+            type="button"
+            className="grid h-11 w-11 place-items-center rounded-full bg-sand lg:hidden"
+            onClick={() => setMobile((m) => !m)}
+            aria-label={mobile ? 'Close menu' : 'Open menu'}
+            aria-expanded={mobile}
+          >
+            <span className="relative block h-3 w-[18px]">
+              <span className={`absolute left-0 h-[1.5px] w-full bg-coal transition-all duration-300 ${mobile ? 'top-[5px] rotate-45' : 'top-0'}`} />
+              <span className={`absolute left-0 h-[1.5px] w-full bg-coal transition-all duration-300 ${mobile ? 'top-[5px] -rotate-45' : 'top-[10px]'}`} />
             </span>
           </button>
         </nav>
 
+        {/* desktop products menu */}
         <AnimatePresence>
-          {open && (
+          {menu && (
             <motion.div
-              initial={{ opacity: 0, y: -8, filter: 'blur(6px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, y: -8, filter: 'blur(6px)' }}
-              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              onMouseEnter={() => setOpen(true)}
-              onMouseLeave={() => setOpen(false)}
-              className="glass mt-2 hidden grid-cols-[1.2fr_1fr_1fr] gap-2 rounded-[28px] p-2 lg:grid"
-              style={{ background: 'rgba(14,6,5,0.85)' }}
+              id="products-menu"
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="hidden border-t border-line lg:block"
             >
-              <div className="rounded-3xl p-4">
-                <p className="eyebrow mb-3">Verticals</p>
-                {megaMenu.verticals.map((v) => (
-                  <a key={v.t} href="#products" className="block rounded-2xl p-3 transition hover:bg-white/5">
-                    <p className="text-sm font-medium">{v.t}</p>
-                    <p className="text-[12.5px] leading-snug text-mute">{v.d}</p>
-                  </a>
-                ))}
+              <div className="wrap grid grid-cols-[1.5fr_1fr_0.9fr] gap-10 py-8">
+                <div>
+                  <p className="mb-3 text-[14px] font-medium text-faint">Products</p>
+                  <ul className="grid grid-cols-2 gap-x-6">
+                    {products.map((p) => (
+                      <li key={p.slug}>
+                        <Link to={`/products/${p.slug}`} className="group flex items-center gap-3.5 rounded-xl p-2.5 -ml-2.5 transition-colors hover:bg-sand">
+                          <img src={thumb(p.poster)} alt="" width={48} height={60} className="h-[60px] w-12 shrink-0 rounded-md object-cover" />
+                          <span>
+                            <span className="block text-[16px] font-medium text-coal">{p.name}</span>
+                            <span className="block text-[14px] leading-snug text-soft">{p.short}</span>
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <p className="mb-3 text-[14px] font-medium text-faint">Infrastructure</p>
+                  <ul>
+                    {infrastructure.map((i) => (
+                      <li key={i.t}>
+                        <Link to="/#infrastructure" className="block rounded-xl p-2.5 -ml-2.5 transition-colors hover:bg-sand">
+                          <span className="block text-[16px] font-medium text-coal">{i.t}</span>
+                          <span className="block text-[14px] leading-snug text-soft">{i.d}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <Link to="/mcp" className="group flex flex-col overflow-hidden rounded-2xl bg-night text-bone">
+                  <img src="/graphics/worlds/operations-mcp-480.webp" alt="" width={480} height={600} className="h-48 w-full object-cover object-top" />
+                  <span className="flex flex-1 flex-col justify-between gap-3 p-5">
+                    <span>
+                      <span className="block text-[17px] font-medium">Turbo MCP</span>
+                      <span className="mt-1 block text-[14px] leading-snug text-bone/70">Agents draft campaigns, bonuses and fraud reviews. Your team approves.</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[#ffb27a]">Explore Turbo MCP <Arrow className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" /></span>
+                  </span>
+                </Link>
               </div>
-              <div className="rounded-3xl p-4">
-                <p className="eyebrow mb-3">Infrastructure</p>
-                {megaMenu.infrastructure.map((v) => (
-                  <a key={v.t} href="#rail" className="block rounded-2xl p-3 transition hover:bg-white/5">
-                    <p className="text-sm font-medium">{v.t}</p>
-                    <p className="text-[12.5px] leading-snug text-mute">{v.d}</p>
-                  </a>
-                ))}
-              </div>
-              <a
-                href="#mcp"
-                onClick={() => setOpen(false)}
-                aria-label="Explore Turbo MCP. Agents draft. You approve. Campaigns, bonuses and fraud triage."
-                className="group flex min-w-0 flex-col items-center justify-center gap-2.5 rounded-3xl border border-white/10 bg-[#120807] p-3 transition-colors hover:border-turbo/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-turbo"
-              >
-                <img
-                  src="/graphics/worlds/operations-mcp-480.webp"
-                  width={480}
-                  height={600}
-                  alt=""
-                  decoding="async"
-                  className="aspect-[4/5] h-auto max-h-[min(320px,52svh)] w-auto max-w-full rounded-xl object-contain"
-                />
-                <span className="flex w-full items-center justify-between px-2 py-1 text-[13px] text-paper/80 group-hover:text-paper">
-                  Explore Turbo MCP <span aria-hidden="true">→</span>
-                </span>
-              </a>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        <AnimatePresence>
-          {mobile && (
-            <motion.div
-              initial={{ opacity: 0, y: -10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10, scale: 0.98 }}
-              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              className="glass mt-2 origin-top overflow-hidden rounded-[28px] p-2 lg:hidden" style={{ background: 'rgba(14,6,5,0.94)' }}
-            >
-              <ul className="px-2 pt-1">
-                {nav.links.map((l, i) => (
-                  <motion.li key={l} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 + i * 0.05, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
-                    <a
-                      href={l === 'Products' ? '#products' : l === 'System' ? '#platform' : l === 'MCP' ? '#mcp' : '#faq'}
-                      onClick={() => setMobile(false)}
-                      className="group flex min-h-[60px] items-center justify-between border-b border-white/[0.06] px-2 text-[clamp(1.5rem,6.4vw,2rem)] font-medium tracking-[-0.035em] text-paper/90 active:text-paper"
-                    >
-                      {l}
-                      <span className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.05] text-[15px] text-paper/60 transition group-active:bg-turbo group-active:text-void">↗</span>
-                    </a>
-                  </motion.li>
-                ))}
-              </ul>
-              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.28, duration: 0.4 }} onClick={() => setMobile(false)} className="mt-3 grid gap-2 sm:grid-cols-2">
-                <Button className="h-[52px] w-full justify-center text-[15px]" href="#cta">{nav.sales}</Button>
-                <Button variant="ghost" className="h-[52px] w-full justify-center text-[15px]" href="#platform">{nav.login}</Button>
-              </motion.div>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
+
+      {/* mobile menu */}
+      <AnimatePresence>
+        {mobile && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-x-0 bottom-0 top-[68px] overflow-y-auto bg-bone lg:hidden"
+            data-lenis-prevent
+          >
+            <div className="wrap pb-10 pt-4">
+              <p className="mb-1 text-[14px] font-medium text-faint">Products</p>
+              <ul className="divide-y divide-line border-y border-line">
+                {products.map((p) => (
+                  <li key={p.slug}>
+                    <Link to={`/products/${p.slug}`} className="flex items-center gap-4 py-3">
+                      <img src={thumb(p.poster)} alt="" width={40} height={50} className="h-[50px] w-10 shrink-0 rounded-md object-cover" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[18px] font-medium text-coal">{p.name}</span>
+                        <span className="block truncate text-[14px] text-soft">{p.short}</span>
+                      </span>
+                      <Arrow className="h-4 w-4 shrink-0 text-faint" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <ul className="mt-6">
+                {LINKS.map((l) => (
+                  <li key={l.label}>
+                    <Link to={l.to} className="flex min-h-[52px] items-center justify-between text-[20px] font-medium text-coal">
+                      {l.label} <Arrow className="h-4 w-4 text-faint" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <Btn to="/#cta" size="lg" className="mt-8 w-full">Book a call</Btn>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   )
 }

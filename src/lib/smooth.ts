@@ -12,6 +12,8 @@ export const prefersReducedMotion = () =>
 
 let lenis: Lenis | null = null
 export const getLenis = () => lenis
+/** clearance for the fixed nav (and the in-page index on product pages) */
+export const anchorOffset = () => (document.querySelector('[data-subnav]') ? -124 : -68)
 
 export function initSmoothScroll() {
   lenis = new Lenis({
@@ -46,7 +48,7 @@ export function initSmoothScroll() {
     const el = document.querySelector(id)
     if (!el) return
     e.preventDefault()
-    lenis?.scrollTo(el as HTMLElement, { offset: -40 })
+    lenis?.scrollTo(el as HTMLElement, { offset: anchorOffset() })
   }
   document.addEventListener('click', onClick)
 

@@ -79,7 +79,7 @@ export default function HouseRules({ className = '' }: { className?: string }) {
     <div ref={root} className={`relative [perspective:1400px] ${className}`}>
       {/* overhead light: a warm pool on the panel's face and a soft spill on the floor */}
       <span aria-hidden="true" className="pointer-events-none absolute -top-24 left-1/2 h-64 w-[90%] -translate-x-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(255,200,160,0.16),transparent)] blur-2xl" />
-      <div className="hr-panel relative mx-auto w-full max-w-[540px] rounded-[26px] [transform-style:preserve-3d]">
+      <div className="hr-panel relative mx-auto w-full max-w-[540px] rounded-[26px] text-paper [transform-style:preserve-3d]">
         {/* the machined body: a stacked side wall gives it thickness */}
         <div className="relative rounded-[26px] bg-[linear-gradient(180deg,#221715,#140d0c_55%,#0f0908)] p-5 shadow-[0_1px_0_#2a1d1b,0_2px_0_#211715,0_3px_0_#1b1311,0_4px_0_#160f0e,0_5px_0_#120c0b,0_60px_100px_-30px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,226,200,0.14),inset_0_0_0_1px_rgba(255,255,255,0.05)] sm:p-6">
           {/* light falling across the top of the face */}

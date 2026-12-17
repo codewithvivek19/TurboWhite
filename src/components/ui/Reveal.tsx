@@ -48,3 +48,28 @@ export function FadeUp({ children, className, as: Tag = 'div', stagger = 0.08 }:
   }, [stagger])
   return <Tag ref={ref} className={className}>{children}</Tag>
 }
+
+/**
+ * Quiet entrance for the light system: content is visible by default; only
+ * blocks that start below the fold are lowered, then rise once when they enter.
+ */
+export default function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (el.getBoundingClientRect().top < window.innerHeight * 0.9) return
+    el.style.opacity = '0'
+    el.style.transform = 'translateY(24px)'
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return
+      el.style.transition = `opacity .8s cubic-bezier(.22,1,.36,1) ${delay}s, transform .9s cubic-bezier(.22,1,.36,1) ${delay}s`
+      el.style.opacity = '1'
+      el.style.transform = 'none'
+      io.disconnect()
+    }, { rootMargin: '0px 0px -8% 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [delay])
+  return <div ref={ref} className={className}>{children}</div>
+}

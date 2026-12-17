@@ -140,6 +140,9 @@ export const solutions = {
   ],
 }
 
+// ⚠️ placeholder: replace with Turbo's real booking link or sales inbox
+export const contactHref = 'mailto:hello@turbowhitelabel.com'
+
 export const cta = {
   title: 'Make your own house rules.',
   body: 'Bring the idea. Turbo brings the rails, the controls and the room to grow.',

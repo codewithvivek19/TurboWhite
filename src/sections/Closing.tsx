@@ -1,40 +1,40 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import gsap from 'gsap'
-import { cta, faq, footer } from '../content'
+import { contactHref, cta, faq, footer } from '../content'
 import RefractionWave from '../components/webgl/RefractionWave'
-import Button from '../components/ui/Button'
-import { SplitReveal } from '../components/ui/Reveal'
+import Btn from '../components/ui/Btn'
+import { Link } from 'react-router-dom'
+import { products } from '../products'
 import { Logo } from './Nav'
 
 import HouseRules from '../components/ui/HouseRules'
-import { EdgeLight } from '../components/ui/Lit'
 
-export function Faq() {
+export function Faq({ items = faq, title = 'Questions operators ask' }: { items?: { q: string; a: string }[]; title?: string }) {
   const [open, setOpen] = useState<number | null>(0)
   return (
-    <section id="faq" className="relative py-28 md:py-36">
-      <div className="mx-auto grid max-w-[1300px] grid-cols-1 gap-12 px-5 md:px-8 lg:grid-cols-[0.8fr_1.2fr]">
-        <div className="lg:sticky lg:top-28 lg:self-start">
-          
-          <SplitReveal text="Questions operators ask" className="max-w-[12ch] text-[clamp(2.2rem,4.4vw,4rem)] font-medium leading-[0.98] tracking-[-0.045em]" />
-          <p className="mt-6 max-w-[34ch] text-[15px] leading-relaxed text-paper/55">Still curious? The team behind the platform answers within a working day.</p>
+    <section id="faq" className="py-24 md:py-32">
+      <div className="wrap grid grid-cols-1 gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+        <div>
+          <h2 className="h-section max-w-[12ch]">{title}</h2>
+          <p className="body-copy mt-5 max-w-[34ch]">Still have a question? The team behind the platform answers within one working day.</p>
         </div>
-        <div className="flex flex-col gap-2">
-          {faq.map((f, i) => {
+        <div className="border-t border-line">
+          {items.map((f, i) => {
             const isOpen = open === i
             return (
-              <div key={f.q} className={`relative overflow-hidden rounded-[20px] border transition-colors duration-500 ${isOpen ? 'border-white/[0.1] bg-[linear-gradient(180deg,#160b09,#0d0706)]' : 'border-white/[0.05] bg-transparent hover:border-white/[0.09]'}`}>
-                {isOpen && <EdgeLight at={18} />}
-                <span className={`absolute left-0 top-5 h-8 w-[2px] rounded-full bg-[linear-gradient(180deg,#fff1e2,#ff5a1f)] shadow-[0_0_14px_#ff5a1f] transition-opacity duration-500 ${isOpen ? 'opacity-100' : 'opacity-0'}`} />
-                <button onClick={() => setOpen(isOpen ? null : i)} aria-expanded={isOpen} className="flex w-full items-center justify-between gap-6 px-6 py-5 text-left text-[17.5px] font-medium tracking-[-0.02em]">
+              <div key={f.q} className="border-b border-line">
+                <button onClick={() => setOpen(isOpen ? null : i)} aria-expanded={isOpen} className="flex w-full items-center justify-between gap-6 py-6 text-left text-[clamp(1.1rem,1.5vw,1.3rem)] font-medium tracking-[-0.02em] text-coal">
                   {f.q}
-                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border transition duration-500 ${isOpen ? 'rotate-45 border-turbo bg-turbo text-void shadow-[0_0_20px_rgba(255,90,31,0.5)]' : 'border-white/15'}`}>+</span>
+                  <span aria-hidden="true" className={`relative grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors duration-300 ${isOpen ? 'bg-brand' : 'bg-sand'}`}>
+                    <span className="absolute h-[1.5px] w-3.5 bg-coal" />
+                    <span className={`absolute h-3.5 w-[1.5px] bg-coal transition-transform duration-300 ${isOpen ? 'scale-y-0' : ''}`} />
+                  </span>
                 </button>
                 <AnimatePresence initial={false}>
                   {isOpen && (
-                    <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
-                      <p className="max-w-[60ch] px-6 pb-6 text-[15.5px] leading-relaxed text-paper/60">{f.a}</p>
+                    <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
+                      <p className="body-copy max-w-[62ch] pb-7">{f.a}</p>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -47,22 +47,21 @@ export function Faq() {
   )
 }
 
-export function Cta() {
-  const root = useRef<HTMLElement>(null)
-
+export function Cta({ title = cta.title, body = cta.body }: { title?: string; body?: string }) {
   return (
-    <section ref={root} id="cta" className="relative overflow-hidden py-28 md:py-40">
-      <div className="relative mx-auto grid max-w-[1300px] items-center gap-6 px-5 md:px-8 lg:grid-cols-[1fr_1.05fr] lg:gap-10">
-        <div className="relative z-10">
-          <SplitReveal text={cta.title} className="max-w-[12ch] text-[clamp(2.8rem,6vw,6rem)] font-medium leading-[0.95] tracking-[-0.05em]" />
-          <p className="mt-6 max-w-[40ch] text-[17px] leading-relaxed text-paper/65">{cta.body}</p>
-          <div className="mt-10 flex flex-wrap gap-3">
-            <Button variant="glow">{cta.primary}</Button>
-            <Button variant="ghost">{cta.secondary}</Button>
+    <section id="cta" className="py-24 md:py-32">
+      <div className="wrap">
+        <div className="grid items-center gap-10 rounded-[24px] bg-sand px-6 py-12 md:px-12 md:py-16 lg:grid-cols-[1fr_1.05fr] lg:pb-20 lg:gap-12">
+          <div>
+            <h2 className="h-section max-w-[13ch]">{title}</h2>
+            <p className="lead mt-5 max-w-[40ch]">{body}</p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Btn to={contactHref} size="lg">{cta.primary}</Btn>
+              <Btn to="/#platform" variant="line" size="lg" arrow={false}>{cta.secondary}</Btn>
+            </div>
           </div>
+          <HouseRules className="cta-stage" />
         </div>
-
-        <HouseRules className="cta-stage" />
       </div>
     </section>
   )
@@ -115,37 +114,49 @@ function SpeedLogo() {
           style={{ ...maskStyle, backgroundImage: 'linear-gradient(100deg, rgba(255,90,31,0.12) 0%, rgba(255,90,31,0.12) 40%, rgba(255,214,180,0.9) 50%, rgba(255,90,31,0.12) 60%, rgba(255,90,31,0.12) 100%)', backgroundSize: '300% 100%' }}
         />
       </div>
-      <div className="absolute inset-x-0 bottom-0 h-[18%] bg-gradient-to-t from-[#070404] to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-[18%] bg-gradient-to-t from-night to-transparent" />
       <style>{`@keyframes logoSweep{from{background-position:120% 0}to{background-position:-120% 0}}`}</style>
     </div>
   )
 }
 
+const FOOT: Record<string, { t: string; to: string }[]> = {
+  Products: products.map((p) => ({ t: p.name, to: `/products/${p.slug}` })),
+  Platform: [
+    { t: 'How it works', to: '/#platform' },
+    { t: 'Infrastructure', to: '/#infrastructure' },
+    { t: 'Turbo MCP', to: '/mcp' },
+    { t: 'FAQ', to: '/#faq' },
+  ],
+  Company: [
+    { t: 'Book a call', to: '/#cta' },
+    { t: 'Responsible gaming', to: '/#faq' },
+  ],
+}
+
 export function Footer() {
   return (
-    <footer className="relative overflow-hidden border-t border-white/[0.06] bg-void/70 pt-16 backdrop-blur-xl md:pt-20">
-      <div className="mx-auto max-w-[1300px] px-5 md:px-8">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-[1.4fr_repeat(5,1fr)] lg:gap-10">
-          <div className="col-span-2 flex flex-wrap items-center justify-between gap-4 sm:col-span-3 lg:col-span-1 lg:block">
-            <Logo className="h-12" />
-            <a href="#top" className="mt-6 inline-flex items-center gap-2 rounded-full border border-white/10 px-3 py-1.5 text-[12px] text-paper/70">
-              <span className="live-dot" /> {footer.status}
-            </a>
+    <footer className="relative overflow-hidden bg-night pt-16 text-bone md:pt-20">
+      <div className="wrap">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-[1.6fr_1fr_1fr_1fr] lg:gap-12">
+          <div className="col-span-2 md:col-span-1">
+            <Logo dark={false} className="h-11" />
+            <p className="mt-5 max-w-[30ch] text-[16px] leading-relaxed text-bone/70">The real-money platform behind your brand: products, payments, compliance and operations in one place.</p>
           </div>
-          {Object.entries(footer.cols).map(([h, items]) => (
+          {Object.entries(FOOT).map(([h, items]) => (
             <div key={h}>
-              <p className="eyebrow mb-4">{h}</p>
-              <ul className="space-y-2.5">
+              <p className="mb-4 text-[14px] font-medium text-bone/55">{h}</p>
+              <ul className="space-y-3">
                 {items.map((i) => (
-                  <li key={i}><a href="#top" className="text-[13.5px] text-paper/65 transition hover:text-paper">{i}{i === 'Pack ripping' && <span className="ml-1.5 rounded bg-turbo/20 px-1.5 py-0.5 text-[9px] text-turbo">NEW</span>}</a></li>
+                  <li key={i.t}><Link to={i.to} className="text-[15.5px] text-bone/85 transition-colors hover:text-white">{i.t}</Link></li>
                 ))}
               </ul>
             </div>
           ))}
         </div>
-        <div className="mt-12 flex flex-col justify-between gap-4 border-t md:mt-16 md:flex-row md:items-center border-white/[0.06] py-6 text-[12.5px] text-paper/50 md:flex-row">
-          <span>{footer.copy} · Play responsibly. 18+ / 21+ where applicable.</span>
-          <div className="flex gap-5">{footer.socials.map((s) => <a key={s} href="#top" className="hover:text-paper">{s}</a>)}</div>
+        <div className="mt-14 flex flex-col justify-between gap-3 border-t border-white/10 py-6 text-[14px] text-bone/60 md:flex-row md:items-center">
+          <span>{footer.copy}. Play responsibly. 18+ / 21+ where applicable.</span>
+          <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-[#5fd394]" /> {footer.status}</span>
         </div>
       </div>
       {/* the light rises behind the wordmark: the letters cut shafts out of it and catch its rim */}

@@ -114,7 +114,7 @@ export default function Preloader({ onDone }: { onDone: () => void }) {
           window.dispatchEvent(new CustomEvent('turbo:ready'))
         })
         .to(S, { collapse: 1, duration: 0.34, ease: 'power3.inOut' }, '-=0.18')
-        .to(el, { backgroundColor: 'rgba(7,4,4,0)', duration: 0.5, ease: 'power2.inOut' }, '<0.04')
+        .to(el, { backgroundColor: 'rgba(246,240,235,0)', duration: 0.5, ease: 'power2.inOut' }, '<0.04')
         .to(el, { opacity: 0, duration: 0.32, ease: 'power1.in' }, '>-0.12')
     }
 
@@ -275,11 +275,11 @@ export default function Preloader({ onDone }: { onDone: () => void }) {
       ref={root}
       role="progressbar"
       aria-label="Loading Turbo White Label"
-      className="fixed inset-0 z-[100] overflow-hidden bg-[#070404] text-paper"
+      className="fixed inset-0 z-[100] overflow-hidden bg-bone text-coal"
       style={{ clipPath: 'circle(150% at 50% 50%)' }}
     >
       {/* dithered dot field + warm floor glow */}
-      <div aria-hidden="true" className="absolute inset-0 opacity-50 [background-image:radial-gradient(rgba(255,120,60,0.22)_1px,transparent_1.4px)] [background-size:6px_6px] [mask-image:radial-gradient(80%_60%_at_45%_65%,#000,transparent)]" />
+      <div aria-hidden="true" className="absolute inset-0 opacity-50 [background-image:radial-gradient(rgba(240,112,4,0.28)_1px,transparent_1.4px)] [background-size:6px_6px] [mask-image:radial-gradient(80%_60%_at_45%_65%,#000,transparent)]" />
       <div aria-hidden="true" className="absolute inset-x-0 top-[64%] h-[40%] bg-[radial-gradient(60%_50%_at_40%_0%,rgba(255,90,31,0.16),transparent_70%)] max-md:top-[60%]" />
 
       <canvas ref={cvs} className="pointer-events-none absolute inset-0" />
@@ -292,24 +292,24 @@ export default function Preloader({ onDone }: { onDone: () => void }) {
               <span className="h-[62%] w-[62%] rounded-full" />
             </span>
           ))}
-          <span className="pl-go pointer-events-none absolute -bottom-10 left-1/2 -translate-x-1/2 whitespace-nowrap text-[15px] font-semibold tracking-[-0.02em] text-[#7dffa8] opacity-0 [text-shadow:0_0_20px_rgba(95,211,148,0.8)]">Lights out</span>
+          <span className="pl-go pointer-events-none absolute -bottom-10 left-1/2 -translate-x-1/2 whitespace-nowrap text-[15px] font-semibold tracking-[-0.02em] text-[#1d7a45] opacity-0">Lights out</span>
         </div>
       </div>
 
       {/* track: tarmac line with rumble-strip kerbs, start line and a chequered finish */}
       <div className="pl-ui absolute left-[6%] right-[6%] top-[64%] max-md:top-[60%] md:left-[8%] md:right-[8%]">
-        <div className="absolute inset-x-0 -top-px h-[2px] bg-white/[0.08]" />
+        <div className="absolute inset-x-0 -top-px h-[2px] bg-coal/10" />
         <div className="absolute inset-x-0 top-[6px] h-[7px] rounded-[2px] opacity-70 [background:repeating-linear-gradient(90deg,#c42a12_0_22px,#efe6dc_22px_44px)] [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]" />
-        <span className="absolute -top-[16px] left-0 h-[30px] w-[3px] rounded-full bg-paper/70" />
+        <span className="absolute -top-[16px] left-0 h-[30px] w-[3px] rounded-full bg-coal/70" />
         <div className="pl-flag absolute -top-[86px] left-[60%] origin-bottom-left md:left-[68%]">
-          <span className="absolute left-0 top-0 h-[90px] w-[3px] rounded-full bg-paper/80" />
+          <span className="absolute left-0 top-0 h-[90px] w-[3px] rounded-full bg-coal/80" />
           <span className="absolute left-[3px] top-0 block h-[34px] w-[52px] rounded-r-[3px] [background:conic-gradient(#f5efe6_25%,#140b0a_0_50%,#f5efe6_0_75%,#140b0a_0)_0_0/13px_13px] shadow-[0_8px_20px_rgba(0,0,0,0.5)] [animation:pl-wave_1.4s_ease-in-out_infinite]" />
         </div>
       </div>
 
       {/* the snail */}
       <div ref={snail} className="pl-snail absolute z-10 w-[clamp(132px,22vw,300px)]" style={{ left: '8%', top: '64%' }}>
-        <div className="pl-shadow absolute -bottom-[6%] left-[8%] h-[14%] w-[84%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(0,0,0,0.75),transparent)]" />
+        <div className="pl-shadow absolute -bottom-[6%] left-[8%] h-[14%] w-[84%] rounded-[50%] bg-[radial-gradient(closest-side,rgba(22,16,14,0.35),transparent)]" />
         <button type="button" onClick={hop} aria-label="Make the snail hop" className="pl-body relative block w-full origin-bottom cursor-pointer select-none outline-none">
           <span className="pl-rev block"><img src="/graphics/snail-3d-sm.webp" alt="" draggable={false} className="w-full drop-shadow-[0_18px_40px_rgba(255,90,31,0.35)]" /></span>
         </button>
@@ -321,30 +321,30 @@ export default function Preloader({ onDone }: { onDone: () => void }) {
 
       {/* type */}
       <div className="pl-ui absolute left-5 top-5 flex items-center gap-2.5 md:left-10 md:top-8">
-        <img src="/turbo-logo-light.png" alt="Turbo White Label" className="h-8 w-auto md:h-9" />
-        <span className="ml-1 border-l border-white/10 pl-3 text-[15px] font-medium tracking-[-0.02em] text-paper/60">Grand Prix</span>
+        <img src="/turbo-logo-dark.png" alt="Turbo White Label" className="h-8 w-auto md:h-9" />
+        <span className="ml-1 border-l border-coal/15 pl-3 text-[15px] font-medium tracking-[-0.02em] text-coal/60">Grand Prix</span>
       </div>
-      <p className="pl-ui absolute right-5 top-5 hidden text-right text-[13px] leading-snug text-paper/45 md:right-10 md:top-8 md:block">
+      <p className="pl-ui absolute right-5 top-5 hidden text-right text-[13px] leading-snug text-coal/65 md:right-10 md:top-8 md:block">
         Car 01 · The fastest snail on the internet<br />is driving your platform in.
       </p>
 
       <div className="absolute bottom-6 left-5 right-5 flex items-end justify-between gap-6 md:bottom-10 md:left-10 md:right-10">
         <div className="pl-ui min-w-0">
-          <p className="flex items-center gap-3 text-[15px] font-medium tracking-[-0.02em] text-paper/80"><span>{line}</span><span className="pl-clock tabular-nums text-[#ffb488]">00:00.00</span></p>
-          <div className="mt-3 h-[3px] w-[min(320px,46vw)] overflow-hidden rounded-full bg-white/10">
+          <p className="flex items-center gap-3 text-[15px] font-medium tracking-[-0.02em] text-coal/80"><span>{line}</span><span className="pl-clock tabular-nums text-brand-deep">00:00.00</span></p>
+          <div className="mt-3 h-[3px] w-[min(320px,46vw)] overflow-hidden rounded-full bg-coal/10">
             <div className="pl-fill h-full origin-left scale-x-0 rounded-full bg-[linear-gradient(90deg,#7d140d,#ff5a1f,#ffd2b0)]" />
           </div>
         </div>
         <div className="pl-ui text-right">
           <p className="pl-num text-[clamp(72px,17vw,220px)] font-medium leading-[0.78] tracking-[-0.06em] tabular-nums">000</p>
-          <p className="mt-2 text-[14px] text-paper/55">% of lap one</p>
+          <p className="mt-2 text-[14px] text-coal/65">% of lap one</p>
         </div>
       </div>
 
       <button
         type="button"
         onClick={() => (root.current as unknown as { __skip?: () => void })?.__skip?.()}
-        className="pl-ui absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full border border-white/10 px-3 py-1.5 text-[12px] text-paper/50 transition hover:text-paper max-md:hidden md:bottom-10"
+        className="pl-ui absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full border border-coal/15 px-3 py-1.5 text-[12px] text-coal/50 transition hover:text-paper max-md:hidden md:bottom-10"
       >
         Skip intro
       </button>
