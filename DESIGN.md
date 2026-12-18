@@ -43,7 +43,7 @@ Supersedes anything above that disagrees.
 - **Phones are real models.** `Device` + `phone3d.ts`: one shared three.js renderer draws the iPhone 17 Pro (`public/models`, CC BY 4.0, keep the Credits link in the footer) and the live app shows through its glass, so it stays clickable. The phone itself is always graphite: white label applies to the app, never the hardware. On touch screens it is drawn once, rises in and holds still; no spinning. Wide cards hold the phone beside the words, narrow ones stand it under them, always facing its title and never cut at the side.
 - **Platform parts** (`Layers.tsx`): six attached bands in the shell ramp, icons half solid, half dots.
 - **`Join`** replaces plus signs: Turbo's solid half and the operator's dotted half of one plus.
-- **`Preloader`**: the shell winds up in dots with real loading, then opens from the middle. First visit of a session only.
+- **`Preloader`**: the shell winds up in dots with real loading, then opens from the middle. Plays on every load and reload, not between pages.
 - **Product cards** wear the shell: `public/bento/{slug}-w|-n.webp` (wide, narrow), 84 to 96px glyphs, pointer spotlight.
 - **`DotField`** is the quiet dither for plain panels (name field, chosen agent, demo form). **`Sketch`** is the line icon for jobs; always square.
 - **One open product page.** `OPEN` in `src/products.ts` lists the pages that exist for visitors. The others stay in the code; their cards do not link and their addresses go to `/#products`.

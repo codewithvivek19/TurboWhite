@@ -4,14 +4,9 @@ const root = document.documentElement
 /** Runs `f` once the preloader has let go of the page (straight away when there is none). */
 export const ready = (f: () => void) => { if (root.classList.contains('loading')) window.addEventListener('turbo:ready', f, { once: true }); else f() }
 
-/* decided once, as the page opens */
-const PLAY = (() => {
-  let seen = false
-  try { seen = !!sessionStorage.getItem('turbo-in'); sessionStorage.setItem('turbo-in', '1') } catch { /* private mode: just play it */ }
-  const go = !seen && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (go) root.classList.add('loading')
-  return go
-})()
+/* every load and reload plays it; moving between pages does not. Decided once, as the page opens */
+const PLAY = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+if (PLAY) root.classList.add('loading')
 
 const B8 = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21].map((v) => (v + 0.5) / 64)
 const RAMP = ['#4a0d1c', '#8f1420', '#cf2413', '#ee4a12', '#f5700a', '#ff9a30', '#ffc069']
@@ -19,7 +14,7 @@ const MIN = 1300, MAX = 6000
 
 /**
  * The shell winds itself up out of dots as the fonts and the phone really load, then opens from the
- * middle onto the page. First visit of a session only; never with reduced motion.
+ * middle onto the page. Plays on every load; never with reduced motion.
  */
 export default function Preloader() {
   const [on, setOn] = useState(PLAY)
