@@ -12,6 +12,10 @@ export type Product = {
   short: string
   /** the page's promise, under the name */
   headline: string
+  /** one sentence for someone new to the category */
+  plain: string
+  /** fact strip: label, value */
+  facts: Item[]
   intro: string
   poster: string
   highlights: Item[]
@@ -28,6 +32,13 @@ export const products: Product[] = [
     name: 'Prediction markets',
     short: 'Questions in, markets out. You set the rules.',
     headline: 'Markets on anything, run under your rules.',
+    plain: 'Players trade yes or no on real events. The price shows what the crowd expects.',
+    facts: [
+      { t: 'What players do', d: 'Buy and sell yes or no on an outcome' },
+      { t: 'How you earn', d: 'A fee on each trade' },
+      { t: 'What you control', d: 'Questions, sources, fees and limits' },
+      { t: 'A good fit for', d: 'Brands with an informed, opinionated audience' },
+    ],
     intro:
       'Launch yes/no and multi-outcome markets on your own brand. You write the question, name the resolution source and set the close. Turbo runs the order book, the price chart, settlement and payouts.',
     poster: P('products-markets'),
@@ -73,6 +84,13 @@ export const products: Product[] = [
     name: 'Online casino',
     short: 'A whole casino, with your name on the door.',
     headline: 'A whole casino, not just a lobby.',
+    plain: 'Slots, live dealers and table games, in a lobby you arrange.',
+    facts: [
+      { t: 'What players do', d: 'Play slots, tables and live dealer games' },
+      { t: 'How you earn', d: 'The house edge, less bonuses and costs' },
+      { t: 'What you control', d: 'Games, lobby, bonuses and limits' },
+      { t: 'A good fit for', d: 'Operators who want the broadest catalogue' },
+    ],
     intro:
       'Slots, live dealer and table games from leading studios, a lobby you design, the cashier, bonuses and campaigns. All of it runs on one wallet and one back office.',
     poster: P('products-casino'),
@@ -118,6 +136,13 @@ export const products: Product[] = [
     name: 'Sportsbook',
     short: 'Every line, live and yours.',
     headline: 'Pre-match and in-play, under your brand.',
+    plain: 'Betting before and during the match, with prices that move as it does.',
+    facts: [
+      { t: 'What players do', d: 'Bet on matches, before and during play' },
+      { t: 'How you earn', d: 'The margin built into the odds' },
+      { t: 'What you control', d: 'Sports, margins, limits and boosts' },
+      { t: 'A good fit for', d: 'Brands with a sports audience' },
+    ],
     intro:
       'Odds, bet slips and live in-play markets across major leagues and events. You control margins, limits and which sports to feature. Turbo handles the feeds, settlement and the player wallet.',
     poster: P('products-sportsbook'),
@@ -163,6 +188,13 @@ export const products: Product[] = [
     name: 'Lottery',
     short: 'Branded draws with a clean resolution layer.',
     headline: 'Run your own draws, with clear results.',
+    plain: 'Draws with prizes, prices and schedules you design.',
+    facts: [
+      { t: 'What players do', d: 'Buy tickets and check results' },
+      { t: 'How you earn', d: 'Ticket sales, less prizes and costs' },
+      { t: 'What you control', d: 'Ticket price, prizes and draw times' },
+      { t: 'A good fit for', d: 'Brands that want a simple, regular event' },
+    ],
     intro:
       'Branded draws and courier-model lottery products with transparent resolution and payouts. You set prices, prize tiers and schedules; Turbo records every draw and pays every winner.',
     poster: P('products-lottery'),
@@ -208,6 +240,13 @@ export const products: Product[] = [
     name: 'Poker',
     short: 'Tables, tournaments, one player identity.',
     headline: 'Tables and tournaments in a lobby you own.',
+    plain: 'Cash tables and tournaments where players compete with each other.',
+    facts: [
+      { t: 'What players do', d: 'Join cash tables and tournaments' },
+      { t: 'How you earn', d: 'A small share of each pot, or an entry fee' },
+      { t: 'What you control', d: 'Stakes, rake, schedule and seating' },
+      { t: 'A good fit for', d: 'Communities with regular players' },
+    ],
     intro:
       'Cash games and tournaments with rake configuration, seating rules and a lobby themed to your brand. Players bring the same wallet and identity they use everywhere else on your platform.',
     poster: P('products-poker'),
@@ -253,6 +292,13 @@ export const products: Product[] = [
     name: 'Pack ripping',
     short: 'Open, prove, vault, fulfil.',
     headline: 'Live pack openings, provably fair.',
+    plain: 'Sealed packs of real collectibles, opened live on screen.',
+    facts: [
+      { t: 'What players do', d: 'Open packs, then keep, ship or sell back' },
+      { t: 'How you earn', d: 'Pack sales, less stock and buy-backs' },
+      { t: 'What you control', d: 'Stock, odds, price and buy-back rate' },
+      { t: 'A good fit for', d: 'Card shops, collectors and creators' },
+    ],
     intro:
       'Sell digital packs backed by real inventory. Every reveal is provably fair, every pull can be vaulted, shipped or sold back, and every step is tracked from stock to doorstep.',
     poster: P('products-packs'),
@@ -333,3 +379,7 @@ export const operations: Item[] = [
 ]
 
 export const productBySlug = (s?: string) => products.find((p) => p.slug === s)
+
+/** Only these products have an open page. The others keep their content here but send visitors to the product grid. */
+const OPEN = ['prediction-markets']
+export const hasPage = (slug?: string) => !!slug && OPEN.includes(slug)

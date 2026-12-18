@@ -66,7 +66,7 @@ void main(){
   float dx = (frag.x - S.x) / uRes.y;
   float power = 0.35 + 0.65 * uRise;
 
-  vec3 hot = vec3(1.0, 0.86, 0.70), amber = vec3(1.0, 0.45, 0.16), ember = vec3(0.55, 0.11, 0.04);
+  vec3 hot = vec3(1.0, 0.72, 0.38), amber = vec3(1.0, 0.30, 0.035), ember = vec3(0.62, 0.065, 0.02);
 
   // ── light behind the wordmark ──
   float lateral = 1.0 / (1.0 + dx * dx * 7.0);
@@ -81,7 +81,7 @@ void main(){
   float above = step(0.0, dy);
   back += mix(ember, amber, lateral) * exp(-dy * 2.4) * (0.22 + 0.7 * lateral) * above * 0.42;
   // a broad, soft sky glow behind the whole wordmark so its silhouette reads top to bottom
-  back += ember * exp(-dy * 1.3) * (0.25 + 0.5 * lateral) * above * 0.5;
+  back += ember * exp(-dy * 2.6) * (0.16 + 0.9 * lateral * lateral) * above * 0.75;
   float c = caustic(vec2(frag.x / uRes.y * 1.6, dy * 3.0), t * 0.6);
   back += mix(amber, hot, 0.4) * c * exp(-dy * 10.0) * lateral * lateral * 0.14 * above;
   float below = 1.0 - above;
@@ -110,16 +110,18 @@ void main(){
   acc /= 36.0;
   // shafts only read where the letters are near: weight by how much wordmark lies between
   float near = smoothstep(uLogo.y + boxH * 0.9, uBoxB, frag.y);
-  col += mix(amber, hot, 0.35) * acc * 2.2 * power * above * (0.35 + 0.65 * near) * (1.0 - L);
+  col += mix(amber, hot, 0.2) * acc * 2.6 * power * above * (0.12 + 0.88 * near) * (1.0 - L);
 
   // ── rim light: letter edges that face the source catch it ──
   vec2 dirS = normalize(toS + 1e-4);
-  float rim = clamp(L - logo(frag + dirS * 3.0), 0.0, 1.0);
+  float pw = uLogo.z / 1207.0 * 1.6 + 1.0;
+  float rim = clamp(L - (logo(frag + dirS * pw) + logo(frag + dirS * pw * 2.0) + logo(frag + dirS * pw * 3.0)) / 3.0, 0.0, 1.0);
+  rim = smoothstep(0.08, 0.95, rim);
   float rim2 = clamp(L - logo(frag + dirS * 7.0), 0.0, 1.0);
   float fall = 1.0 / (1.0 + dot(toS / uRes.y, toS / uRes.y) * 5.0);
-  col += hot * rim * fall * 1.6 * power + amber * rim2 * fall * 0.45 * power;
+  col += hot * rim * fall * 2.6 * power + amber * rim2 * fall * 0.9 * power;
   // faces: dark, with a little warm bounce from the floor so they read as material
-  col += ember * L * 0.06 * (0.5 + 0.5 * lateral) * power;
+  col += ember * L * 0.007 * (0.5 + 0.5 * lateral) * power;
 
   // dust in the shafts
   vec2 mp = frag / uRes.y * vec2(26.0, 18.0) + vec2(t * 0.15, t * 0.32);

@@ -13,7 +13,11 @@ export const prefersReducedMotion = () =>
 let lenis: Lenis | null = null
 export const getLenis = () => lenis
 /** clearance for the fixed nav (and the in-page index on product pages) */
-export const anchorOffset = () => (document.querySelector('[data-subnav]') ? -124 : -68)
+/** Sections with their own head room meet the top of the window; the rest stop just under the bar. */
+export const anchorOffset = (el: Element) => {
+  const bar = window.innerWidth >= 1100 ? 98 : 78
+  return parseFloat(getComputedStyle(el).paddingTop) >= bar ? 0 : -bar
+}
 
 export function initSmoothScroll() {
   lenis = new Lenis({
@@ -48,7 +52,7 @@ export function initSmoothScroll() {
     const el = document.querySelector(id)
     if (!el) return
     e.preventDefault()
-    lenis?.scrollTo(el as HTMLElement, { offset: anchorOffset() })
+    lenis?.scrollTo(el as HTMLElement, { offset: anchorOffset(el) })
   }
   document.addEventListener('click', onClick)
 

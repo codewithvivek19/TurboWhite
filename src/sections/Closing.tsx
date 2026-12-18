@@ -1,40 +1,39 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import gsap from 'gsap'
-import { contactHref, cta, faq, footer } from '../content'
-import RefractionWave from '../components/webgl/RefractionWave'
-import Btn from '../components/ui/Btn'
 import { Link } from 'react-router-dom'
-import { products } from '../products'
+import { contactHref, faq, footer } from '../content'
+import { hasPage, products } from '../products'
+import Btn from '../components/ui/Btn'
+import ShellCanvas from '../components/brand/ShellCanvas'
+import Glyph from '../components/brand/Glyph'
+import { BrandMark } from '../components/demo/kit'
+import { readable, setBrand, useBrand } from '../lib/brand'
 import { Logo } from './Nav'
+import Wordmark from './Wordmark'
 
-import HouseRules from '../components/ui/HouseRules'
-
-export function Faq({ items = faq, title = 'Questions operators ask' }: { items?: { q: string; a: string }[]; title?: string }) {
+export function Faq({ items = faq, title = 'Good questions, straight answers.' }: { items?: { q: string; a: string }[]; title?: string }) {
   const [open, setOpen] = useState<number | null>(0)
   return (
-    <section id="faq" className="py-24 md:py-32">
-      <div className="wrap grid grid-cols-1 gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-        <div>
-          <h2 className="h-section max-w-[12ch]">{title}</h2>
-          <p className="body-copy mt-5 max-w-[34ch]">Still have a question? The team behind the platform answers within one working day.</p>
-        </div>
-        <div className="border-t border-line">
+    <section id="faq" className="sec scroll-mt-16">
+      <div className="wrap grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-20">
+        <h2 className="t-section max-w-[11ch]">{title}</h2>
+        <div className="border-t border-[#cdbcae]">
           {items.map((f, i) => {
-            const isOpen = open === i
+            const on = open === i
             return (
-              <div key={f.q} className="border-b border-line">
-                <button onClick={() => setOpen(isOpen ? null : i)} aria-expanded={isOpen} className="flex w-full items-center justify-between gap-6 py-6 text-left text-[clamp(1.1rem,1.5vw,1.3rem)] font-medium tracking-[-0.02em] text-coal">
-                  {f.q}
-                  <span aria-hidden="true" className={`relative grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors duration-300 ${isOpen ? 'bg-brand' : 'bg-sand'}`}>
-                    <span className="absolute h-[1.5px] w-3.5 bg-coal" />
-                    <span className={`absolute h-3.5 w-[1.5px] bg-coal transition-transform duration-300 ${isOpen ? 'scale-y-0' : ''}`} />
-                  </span>
-                </button>
+              <div key={f.q} className="border-b border-[#cdbcae]">
+                <h3>
+                  <button type="button" onClick={() => setOpen(on ? null : i)} aria-expanded={on} className="flex w-full items-center justify-between gap-6 py-6 text-left text-[clamp(1.2rem,1.600vw,1.450rem)] font-semibold leading-[1.25] tracking-[-0.025em]">
+                    {f.q}
+                    <span aria-hidden="true" className={`relative grid h-10 w-10 shrink-0 place-items-center ${on ? 'text-[#c4420a]' : 'text-coal'}`}>
+                      <span className="absolute h-[2.500px] w-6 bg-current" /><span className={`absolute h-6 w-[2.500px] bg-current transition-transform duration-300 ${on ? 'scale-y-0' : ''}`} />
+                    </span>
+                  </button>
+                </h3>
                 <AnimatePresence initial={false}>
-                  {isOpen && (
+                  {on && (
                     <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
-                      <p className="body-copy max-w-[62ch] pb-7">{f.a}</p>
+                      <p className="copy max-w-[60ch] pb-7">{f.a}</p>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -47,123 +46,59 @@ export function Faq({ items = faq, title = 'Questions operators ask' }: { items?
   )
 }
 
-export function Cta({ title = cta.title, body = cta.body }: { title?: string; body?: string }) {
+const PLATFORM = [
+  { t: 'What’s included', to: '/#included' }, { t: 'How it’s built', to: '/#platform' },
+  { t: 'Back office', to: '/#back-office' }, { t: 'How launch works', to: '/#launch' }, { t: 'Turbo MCP', to: '/mcp' },
+]
+
+/** The call to action and the footer share one night scene, with the shell rising between them. */
+export function Cta({ title, body = 'Tell us what you want to run and where. We’ll show you the platform and what launch would take.' }: { title?: string; body?: string }) {
+  const brand = useBrand()
   return (
-    <section id="cta" className="py-24 md:py-32">
-      <div className="wrap">
-        <div className="grid items-center gap-10 rounded-[24px] bg-sand px-6 py-12 md:px-12 md:py-16 lg:grid-cols-[1fr_1.05fr] lg:pb-20 lg:gap-12">
-          <div>
-            <h2 className="h-section max-w-[13ch]">{title}</h2>
-            <p className="lead mt-5 max-w-[40ch]">{body}</p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Btn to={contactHref} size="lg">{cta.primary}</Btn>
-              <Btn to="/#platform" variant="line" size="lg" arrow={false}>{cta.secondary}</Btn>
-            </div>
+    <section id="cta" className="relative overflow-hidden bg-night text-bone">
+      <ShellCanvas className="absolute inset-0 h-full w-full" wide={{ center: [0.5, -0.12], scale: 0.84, dark: 1, fade: [0, -1, 0.6], light: [0, 0.9], ground: 1 }} narrow={{ center: [0.5, -0.02], scale: 1, dark: 1, fade: [0, -1, 0.62], light: [0, 0.9], ground: 1 }} />
+      <div className="wrap relative flex flex-col items-center pb-[400px] pt-28 text-center lg:pb-[560px] lg:pt-36">
+        <h2 className="font-brand max-w-[14ch] text-balance text-[clamp(2.700rem,7.600vw,7.500rem)] leading-[0.92]">{title ?? (brand.name ? <>Put <span className="transition-colors duration-500" style={{ color: readable(brand.acc, true) }}>{brand.name}</span> on it.</> : 'Put your name on it.')}</h2>
+        <p className="copy-lg mt-6 max-w-[34rem] !text-bone/85">{body}</p>
+        {title ? <Btn to={contactHref} size="lg" className="mt-9">Book a demo</Btn> : (
+          <div className="mt-9 cutbox flex w-full max-w-[600px] flex-col gap-2.5 bg-bone p-2.5 pl-5 text-coal shadow-[0_40px_70px_-30px_rgba(0,0,0,.9)] sm:flex-row sm:items-center">
+            <label className="flex min-w-0 flex-1 items-center gap-3 px-1"><BrandMark brand={{ ...brand, name: brand.name || 'Y' }} ink={readable(brand.acc, false)} className="h-9 w-9" /><span className="sr-only">Your brand name</span>
+              <input value={brand.name} maxLength={18} onChange={(e) => setBrand({ name: e.target.value })} placeholder="Type your brand name" autoComplete="off" spellCheck={false} className="h-[52px] w-full min-w-0 bg-transparent text-[20px] font-bold tracking-[-0.03em] !outline-none placeholder:font-semibold placeholder:text-[#6f6259]" /></label>
+            <Btn to={contactHref} size="lg">Book a demo</Btn>
           </div>
-          <HouseRules className="cta-stage" />
-        </div>
+        )}
       </div>
     </section>
   )
 }
 
-/** The wordmark at turbo speed: it rockets in, smears, brakes, and dashes again now and then. */
-function SpeedLogo() {
-  const root = useRef<HTMLDivElement>(null)
-  const dash = useRef<() => void>(() => {})
-  useLayoutEffect(() => {
-    const ctx = gsap.context(() => {
-      const trails = gsap.utils.toArray<HTMLElement>('.sl-trail')
-      const lines = gsap.utils.toArray<HTMLElement>('.sl-line')
-      gsap.set('.sl-main', { x: '-120vw', skewX: -30, scaleX: 1.5 })
-      gsap.set(trails, { opacity: 0 })
-      const streak = () => gsap.fromTo(lines, { xPercent: 120, opacity: 0 }, { xPercent: -160, opacity: (i: number) => 0.35 + (i % 3) * 0.2, duration: 0.7, stagger: 0.03, ease: 'power2.in', onComplete: () => { gsap.set(lines, { opacity: 0 }) } })
-      const enter = gsap.timeline({ paused: true })
-        .add(streak(), 0)
-        .to('.sl-main', { x: 0, skewX: 0, scaleX: 1, duration: 1.05, ease: 'expo.out' }, 0.05)
-        .fromTo(trails, { x: (i: number) => `${-18 - i * 14}vw`, opacity: (i: number) => 0.5 - i * 0.1 }, { x: 0, opacity: 0, duration: 1.2, stagger: 0.05, ease: 'expo.out' }, 0.05)
-        .fromTo('.sl-main', { skewX: 0 }, { skewX: 6, duration: 0.12, yoyo: true, repeat: 1, ease: 'power2.out' }, 0.75) // brake wobble
-      dash.current = () => {
-        gsap.timeline()
-          .add(streak(), 0)
-          .to('.sl-main', { x: 26, skewX: -14, duration: 0.16, ease: 'power3.in' }, 0)
-          .to('.sl-main', { x: 0, skewX: 0, duration: 0.7, ease: 'elastic.out(1, 0.45)' }, 0.16)
-          .fromTo(trails, { x: (i: number) => `${-3 - i * 3}vw`, opacity: (i: number) => 0.4 - i * 0.08 }, { x: 0, opacity: 0, duration: 0.6, stagger: 0.03, ease: 'expo.out' }, 0.02)
-      }
-      let id: ReturnType<typeof setInterval> | undefined
-      gsap.timeline({ scrollTrigger: { trigger: root.current, start: 'top 95%', once: true, onEnter: () => { enter.play(); id = setInterval(() => dash.current(), 6500) } } })
-      return () => id && clearInterval(id)
-    }, root)
-    return () => ctx.revert()
-  }, [])
-  const maskStyle = { WebkitMaskImage: 'url(/turbo-logo-light.png)', maskImage: 'url(/turbo-logo-light.png)', WebkitMaskSize: '100% auto', maskSize: '100% auto', WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat', WebkitMaskPosition: 'top', maskPosition: 'top' } as React.CSSProperties
-  return (
-    <div ref={root} aria-hidden="true" onMouseEnter={() => dash.current()} className="relative mx-auto mt-6 w-[min(1300px,94vw)] overflow-hidden" style={{ aspectRatio: '1207 / 300' }}>
-      {/* speed lines */}
-      {Array.from({ length: 9 }).map((_, i) => (
-        <span key={i} className="sl-line pointer-events-none absolute left-0 h-[2px] w-[60%] rounded-full bg-[linear-gradient(90deg,transparent,rgba(255,170,110,0.9),transparent)] opacity-0" style={{ top: `${12 + i * 9}%` }} />
-      ))}
-      {/* ghost trails */}
-      {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="sl-trail absolute inset-0 bg-turbo" style={{ ...maskStyle, filter: `blur(${2 + i * 2}px)` }} />
-      ))}
-      {/* the wordmark, lit by a sweeping light */}
-      <div className="sl-main absolute inset-0 origin-left">
-        <div
-          className="absolute inset-0 opacity-0"
-          style={{ ...maskStyle, backgroundImage: 'linear-gradient(100deg, rgba(255,90,31,0.12) 0%, rgba(255,90,31,0.12) 40%, rgba(255,214,180,0.9) 50%, rgba(255,90,31,0.12) 60%, rgba(255,90,31,0.12) 100%)', backgroundSize: '300% 100%' }}
-        />
-      </div>
-      <div className="absolute inset-x-0 bottom-0 h-[18%] bg-gradient-to-t from-night to-transparent" />
-      <style>{`@keyframes logoSweep{from{background-position:120% 0}to{background-position:-120% 0}}`}</style>
-    </div>
-  )
-}
-
-const FOOT: Record<string, { t: string; to: string }[]> = {
-  Products: products.map((p) => ({ t: p.name, to: `/products/${p.slug}` })),
-  Platform: [
-    { t: 'How it works', to: '/#platform' },
-    { t: 'Infrastructure', to: '/#infrastructure' },
-    { t: 'Turbo MCP', to: '/mcp' },
-    { t: 'FAQ', to: '/#faq' },
-  ],
-  Company: [
-    { t: 'Book a call', to: '/#cta' },
-    { t: 'Responsible gaming', to: '/#faq' },
-  ],
+function ProductName({ slug, name }: { slug: string; name: string }) {
+  const cls = 'group flex min-h-[62px] items-center gap-4 text-[18px] font-semibold tracking-[-0.02em]', inner = <><Glyph small slug={slug} tone="#ff8a2b" className="h-11 w-11 shrink-0" />{name}</>
+  return hasPage(slug) ? <Link to={`/products/${slug}`} className={`${cls} transition-colors hover:text-[#ffb066]`}>{inner}</Link> : <span className={cls}>{inner}</span>
 }
 
 export function Footer() {
   return (
-    <footer className="relative overflow-hidden bg-night pt-16 text-bone md:pt-20">
+    <footer className="overflow-hidden bg-night pt-16 text-bone lg:pt-24">
       <div className="wrap">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-[1.6fr_1fr_1fr_1fr] lg:gap-12">
-          <div className="col-span-2 md:col-span-1">
-            <Logo dark={false} className="h-11" />
-            <p className="mt-5 max-w-[30ch] text-[16px] leading-relaxed text-bone/70">The real-money platform behind your brand: products, payments, compliance and operations in one place.</p>
+        <div className="grid gap-12 lg:grid-cols-[1.15fr_1.35fr_.75fr] lg:gap-14">
+          <div>
+            <Logo dark={false} className="h-12" />
+            <p className="mt-7 max-w-[22ch] text-[clamp(1.500rem,2.200vw,1.950rem)] font-bold leading-[1.18] tracking-[-0.035em]">Your casino, sportsbook or market. Our software.</p>
+            <Btn to={contactHref} size="lg" className="mt-7">Book a demo</Btn>
           </div>
-          {Object.entries(FOOT).map(([h, items]) => (
-            <div key={h}>
-              <p className="mb-4 text-[14px] font-medium text-bone/55">{h}</p>
-              <ul className="space-y-3">
-                {items.map((i) => (
-                  <li key={i.t}><Link to={i.to} className="text-[15.5px] text-bone/85 transition-colors hover:text-white">{i.t}</Link></li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          <nav aria-label="Products">
+            <p className="text-[16px] font-semibold text-bone/65">Products</p>
+            <ul className="mt-4 grid gap-x-6 gap-y-1 sm:grid-cols-2">{products.map((p) => <li key={p.slug}><ProductName slug={p.slug} name={p.name} /></li>)}</ul>
+          </nav>
+          <nav aria-label="Platform">
+            <p className="text-[16px] font-semibold text-bone/65">Platform</p>
+            <ul className="mt-3">{PLATFORM.map((i) => <li key={i.t}><Link to={i.to} className="inline-flex min-h-[44px] items-center text-[18px] font-medium tracking-[-0.015em] transition-colors hover:text-[#ffb066]">{i.t}</Link></li>)}</ul>
+          </nav>
         </div>
-        <div className="mt-14 flex flex-col justify-between gap-3 border-t border-white/10 py-6 text-[14px] text-bone/60 md:flex-row md:items-center">
-          <span>{footer.copy}. Play responsibly. 18+ / 21+ where applicable.</span>
-          <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-[#5fd394]" /> {footer.status}</span>
-        </div>
+        <div className="mt-14 flex flex-col justify-between gap-2 border-t border-white/15 py-6 text-[15.500px] text-bone/70 md:flex-row"><p>{footer.copy} <span className="mx-1.5">·</span> <a href="/models/CREDITS.txt" className="underline decoration-white/30 underline-offset-4 hover:text-bone">Credits</a></p><p>Play responsibly. 18+ or 21+ where applicable.</p></div>
       </div>
-      {/* the light rises behind the wordmark: the letters cut shafts out of it and catch its rim */}
-      <div className="relative">
-        <RefractionWave className="absolute inset-x-0 bottom-0 top-[-70%] mix-blend-screen" />
-        <SpeedLogo />
-      </div>
+      <Wordmark />
     </footer>
   )
 }

@@ -1,0 +1,6 @@
+iphone-17-pro.glb
+"iPhone 17 Pro" by Ranguel (https://sketchfab.com/Ranguel)
+Source: https://sketchfab.com/3d-models/iphone-17-pro-4541aa8a28324b33a2baaf81d263aaec
+Licence: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+Changes: textures removed, mesh simplified and compressed, materials recoloured in code, display and back replaced.
+Fan-made model, not an Apple asset. iPhone is a trademark of Apple Inc.

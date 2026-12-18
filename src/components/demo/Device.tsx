@@ -1,0 +1,116 @@
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useReducedMotion, useScroll, useSpring } from 'motion/react'
+import clsx from 'clsx'
+import { inkOn, readable, type Brand } from '../../lib/brand'
+import { BRANDS, BrandMark, BrandScope, themeVars, Wordmark } from './kit'
+import { STILL, useMedia } from '../../lib/media'
+import { ready } from '../Preloader'
+import type { Layers } from './phone3d'
+
+export type Pose = { x: number; y: number; z: number }
+const soft = { stiffness: 55, damping: 15, mass: 0.9 }
+
+/**
+ * A graphite iPhone holding a live app. Only the app wears the operator's brand. It swings in when first
+ * seen and leans toward the pointer; with `turn` it can be dragged round to the operator's logo.
+ * On touch screens it is drawn once, rises into place and holds still. `splash` opens the next app.
+ * Without WebGL it falls back to a plain framed screen, so the app is never lost.
+ */
+export default function Device({ pose, brand = BRANDS[0], children, nav, className, size = 648, lean = 8, sway = 10, turn: turns, splash, from = 70 }: {
+  pose: Pose; brand?: Brand; children: ReactNode; nav?: ReactNode; className?: string; size?: number; lean?: number; sway?: number; turn?: boolean; splash?: { n: number; brand: Brand }; from?: number
+}) {
+  const ref = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), screen = useRef<HTMLDivElement>(null), back = useRef<HTMLDivElement>(null), shadow = useRef<HTMLDivElement>(null)
+  const still = useMedia(STILL), calm = useReducedMotion() || still, turn = turns && !still
+  const rx = useSpring(calm ? pose.x : pose.x + 16, soft), ry = useSpring(calm ? pose.y : pose.y - from, soft)
+  const rest = useRef(pose.y), ptr = useRef({ x: 0, y: 0 }), drag = useRef<{ x: number; at: number; on: boolean } | null>(null), seen = useRef(false)
+  const [state, setState] = useState<'wait' | 'solid' | 'flat'>('wait')
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
+    const aim = useRef(() => {})
+  aim.current = () => {
+    if (!seen.current || drag.current?.on) return
+    const s = calm ? 0 : (scrollYProgress.get() - 0.5) * sway
+    ry.set(rest.current + ptr.current.x * lean + s); rx.set(pose.x - ptr.current.y * lean * 0.7)
+  }
+
+  useEffect(() => { rest.current = pose.y; if (calm) { rx.jump(pose.x); ry.jump(pose.y) } else aim.current() }, [pose.x, pose.y, calm, rx, ry])
+  useEffect(() => scrollYProgress.on('change', () => aim.current()), [scrollYProgress])
+
+  useEffect(() => {
+    const el = ref.current!
+    let dead = false, raf = 0, shown = false, dirty = true, near: IntersectionObserver | null = null
+    let draw: (() => void) | null = null
+    const frame = () => { raf = 0; if (!dirty || !shown || !draw) return; dirty = false; draw() }
+    const ask = () => { dirty = true; if (!raf && shown && draw) raf = requestAnimationFrame(frame) }
+    const off = [rx.on('change', ask), ry.on('change', ask)]
+    const io = new IntersectionObserver(([e]) => { shown = e.isIntersecting; if (shown) ask() }, { rootMargin: '80px' })
+    io.observe(el)
+    const enter = new IntersectionObserver(([e]) => { if (e.isIntersecting && draw && !seen.current) ready(() => { if (dead) return; seen.current = true; el.dataset.in = ''; aim.current() }) }, { threshold: 0.15 })
+    /* the model is fetched a screen ahead of where it is needed */
+    near = new IntersectionObserver(async ([e]) => {
+      if (!e.isIntersecting) return
+      near?.disconnect()
+      try {
+        const m = await import('./phone3d'), kit = await m.loadPhone()
+        if (dead) return
+        const layers: Layers = { canvas: canvas.current!, screen: screen.current!, back: back.current!, shadow: shadow.current! }
+        draw = () => m.drawPhone(kit, layers, { w: canvas.current!.clientWidth, h: canvas.current!.clientHeight, size, rx: rx.get(), ry: ry.get(), rz: pose.z, dpr: Math.min(devicePixelRatio || 1, innerWidth < 768 ? 2 : 1.75) })
+        draw(); setState('solid'); enter.observe(el)
+      } catch { if (!dead) setState('flat') }
+    }, { rootMargin: '900px' })
+    near.observe(el)
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || !shown) return
+      const r = el.getBoundingClientRect(), k = (v: number) => Math.max(-1, Math.min(1, v))
+      ptr.current = { x: k((e.clientX - r.left - r.width / 2) / (innerWidth / 2)), y: k((e.clientY - r.top - r.height / 2) / (innerHeight / 2)) }
+      aim.current()
+    }
+    if (!calm) window.addEventListener('pointermove', move, { passive: true })
+    window.addEventListener('resize', ask)
+    return () => { dead = true; cancelAnimationFrame(raf); off.forEach((f) => f()); io.disconnect(); enter.disconnect(); near?.disconnect(); window.removeEventListener('pointermove', move); window.removeEventListener('resize', ask) }
+  }, [calm, pose.x, pose.z, size, rx, ry])
+
+  const hand = turn ? {
+    onPointerDown: (e: React.PointerEvent) => { if (!(e.target as HTMLElement).closest('input')) drag.current = { x: e.clientX, at: ry.get(), on: false } },
+    onPointerMove: (e: React.PointerEvent) => {
+      const d = drag.current
+      if (!d) return
+      const dx = e.clientX - d.x
+      if (!d.on && Math.abs(dx) > 8) { d.on = true; e.currentTarget.setPointerCapture(e.pointerId) }
+      if (d.on) ry.set(d.at + dx * 0.6)
+    },
+    onPointerUp: () => {
+      const d = drag.current; drag.current = null
+      if (!d?.on) return
+      /* settle on whichever side is facing you */
+      rest.current = pose.y + Math.round((ry.get() - pose.y) / 180) * 180; aim.current()
+    },
+    onPointerCancel: () => { drag.current = null; aim.current() },
+    onDragStart: (e: React.DragEvent) => e.preventDefault(),
+  } : {}
+
+  const vars = { '--acc': brand.acc, '--on': inkOn(brand.acc), '--at': readable(brand.acc, !!brand.dark), ...themeVars(brand) } as CSSProperties
+  return (
+    <BrandScope.Provider value={brand}>
+      <div ref={ref} className={clsx('device', still && 'device-still', turn && 'cursor-grab touch-pan-y select-none active:cursor-grabbing', className)} data-state={state} style={{ ...vars, width: size * 0.49, height: size }} {...hand}>
+        <div className="device-stage" style={{ width: size * 1.14, height: size * 1.26 }}>
+          <div ref={shadow} className="device-shadow" aria-hidden="true" />
+          <div ref={screen} className="device-screen">
+            <div className="absolute inset-x-0 top-0 z-30 flex h-[50px] items-center justify-between px-[30px] pt-1.5 text-[14.500px] font-semibold text-white mix-blend-difference" aria-hidden="true">
+              <span>9:41</span>
+              <span className="flex items-center gap-[5px]">
+                <svg viewBox="0 0 18 12" className="h-[10px]" fill="currentColor"><rect y="8" width="3" height="4" rx=".8" /><rect x="5" y="5.500" width="3" height="6.500" rx=".8" /><rect x="10" y="3" width="3" height="9" rx=".8" /><rect x="15" width="3" height="12" rx=".8" /></svg>
+                <svg viewBox="0 0 27 12" className="h-[11px]"><rect x=".5" y=".5" width="22" height="11" rx="3.500" fill="none" stroke="currentColor" opacity=".45" /><rect x="2" y="2" width="17" height="8" rx="2.200" fill="currentColor" /><path d="M24 4v4c.9-.3 1.500-1.100 1.500-2S24.900 4.300 24 4Z" fill="currentColor" opacity=".5" /></svg>
+              </span>
+            </div>
+            <div className="relative min-h-0 flex-1 overflow-hidden pt-[50px]">{children}</div>
+            {nav}
+            {!!splash?.n && <span key={splash.n} className="device-splash" style={{ background: splash.brand.acc, color: inkOn(splash.brand.acc) }} aria-hidden="true"><BrandMark brand={splash.brand} ink={inkOn(splash.brand.acc)} className="h-[84px] w-[84px]" /></span>}
+            <span className="pointer-events-none absolute bottom-[7px] left-1/2 z-30 h-[4.500px] w-[112px] -translate-x-1/2 rounded-full bg-[var(--tx)] opacity-80" />
+          </div>
+          <canvas ref={canvas} className="device-canvas" aria-hidden="true" />
+          <div ref={back} className="device-back" aria-hidden="true"><BrandMark brand={brand} ink="#d9d6d2" className="h-[92px] w-[92px]" /><Wordmark brand={brand} px={26} className="mt-5 max-w-[240px]" /></div>
+        </div>
+      </div>
+    </BrandScope.Provider>
+  )
+}

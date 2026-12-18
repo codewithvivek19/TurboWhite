@@ -140,8 +140,8 @@ export const solutions = {
   ],
 }
 
-// ⚠️ placeholder: replace with Turbo's real booking link or sales inbox
-export const contactHref = 'mailto:hello@turbowhitelabel.com'
+/** Every "Book a demo" opens the request form. */
+export const contactHref = '/demo'
 
 export const cta = {
   title: 'Make your own house rules.',
@@ -151,8 +151,8 @@ export const cta = {
 }
 
 export const faq = [
-  { q: 'What does “white label” mean at Turbo?', a: 'Every surface — lobby, cashier, emails, receipts, domain — carries your brand. Turbo stays invisible to your players.' },
-  { q: 'How fast can we go live?', a: 'A sandbox is ready the moment you sign up. Production timing depends on licensing in your target markets; the platform itself deploys in minutes.' },
+  { q: 'What does “white label” mean at Turbo?', a: 'Your site, cashier, emails, receipts and domain all carry your brand. Players never see Turbo.' },
+  { q: 'How fast can we go live?', a: 'It depends mostly on licensing and payments in your markets. After the first call we agree a launch plan with dates for your setup.' },
   { q: 'Do we need our own licence?', a: 'It depends on vertical and jurisdiction. Our compliance team maps the requirements with you and plugs into your licence or a partner licence where available.' },
   { q: 'Which payment rails are supported?', a: 'Cards, ACH, open banking and stablecoin rails, all reconciled into a double-entry ledger per player and currency.' },
   { q: 'Can AI agents really operate the platform?', a: 'Turbo MCP lets any MCP-compatible agent draft campaigns, tune bonuses and triage fraud. Sensitive actions always wait for human approval.' },

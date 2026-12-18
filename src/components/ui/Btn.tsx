@@ -1,42 +1,31 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import clsx from 'clsx'
 
 export function Arrow({ className = 'h-4 w-4' }: { className?: string }) {
   return (
     <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
-      <path d="M3 8h9.5M8.5 3.5 13 8l-4.5 4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M2 8h11M8.500 3 13.500 8l-5 5" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="miter" />
     </svg>
   )
 }
 
-/**
- * Light-system button.
- *  primary  orange fill, ink label (white on this orange fails contrast)
- *  ink      solid ink, bone label
- *  line     ink outline
- *  light    bone fill, for dark bands
- */
-export default function Btn({
-  to, children, variant = 'primary', size = 'md', className, arrow = true,
-}: {
-  to: string; children: ReactNode; variant?: 'primary' | 'ink' | 'line' | 'light'; size?: 'md' | 'lg'; className?: string; arrow?: boolean
+/** Turbo button: the 45° shoulder of the U. Amber takes ink text, never white. */
+const TONE = {
+  primary: { bg: '#f07004', h: '#ff8420', cls: 'text-coal' },
+  ink: { bg: '#16100e', h: '#33251f', cls: 'text-bone' },
+  line: { bg: '#e6dacf', h: '#dccdbf', cls: 'text-coal' },
+  light: { bg: '#f6f0eb', h: '#ffffff', cls: 'text-coal' },
+  ghost: { bg: 'rgba(246,240,235,.14)', h: 'rgba(246,240,235,.24)', cls: 'text-bone' },
+} as const
+
+export default function Btn({ to, children, variant = 'primary', size = 'md', className, arrow = true }: {
+  to: string; children: ReactNode; variant?: keyof typeof TONE; size?: 'md' | 'lg'; className?: string; arrow?: boolean
 }) {
-  const cls = clsx(
-    'group inline-flex items-center justify-center gap-2 rounded-full font-medium tracking-[-0.01em] transition-[background-color,color,box-shadow,transform] duration-300 ease-out active:translate-y-px',
-    size === 'md' ? 'h-11 px-5 text-[15px]' : 'h-[52px] px-6 text-[16px]',
-    variant === 'primary' && 'bg-brand text-coal shadow-[0_1px_0_rgba(255,255,255,0.35)_inset,0_8px_20px_-10px_rgba(168,67,6,0.55)] hover:bg-brand-hover',
-    variant === 'ink' && 'bg-coal text-bone hover:bg-[#2a201c]',
-    variant === 'line' && 'text-coal shadow-[inset_0_0_0_1.5px_#16100e] hover:bg-coal hover:text-bone',
-    variant === 'light' && 'bg-bone text-coal hover:bg-white',
-    className,
-  )
-  const inner = (
-    <>
-      <span>{children}</span>
-      {arrow && <Arrow className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />}
-    </>
-  )
-  if (/^(https?:|mailto:)/.test(to)) return <a href={to} className={cls}>{inner}</a>
-  return <Link to={to} className={cls}>{inner}</Link>
+  const t = TONE[variant]
+  const cls = clsx('cutbtn', size === 'md' && 'sm', t.cls, className)
+  const style = { '--bg': t.bg, '--bg-h': t.h } as CSSProperties
+  const inner = <><span>{children}</span>{arrow && <Arrow />}</>
+  if (/^(https?:|mailto:|#)/.test(to)) return <a href={to} className={cls} style={style}>{inner}</a>
+  return <Link to={to} className={cls} style={style}>{inner}</Link>
 }
