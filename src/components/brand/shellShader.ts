@@ -11,6 +11,9 @@ precision highp float;
 uniform vec2 uRes; uniform float uTime; uniform vec2 uCenter; uniform float uScale;
 uniform vec2 uLight; uniform float uDark; uniform float uHue; uniform vec3 uFade; uniform float uGrow;
 uniform vec3 uMouse; uniform vec3 uRip; uniform float uSpin; uniform float uGround; uniform vec3 uBase[4]; uniform float uFill; uniform vec2 uLean; uniform vec3 uTone[7]; uniform vec3 uNext[7]; uniform float uSwap; uniform vec2 uDisc;
+#ifdef OPENING
+uniform vec3 uCoat[21]; uniform vec2 uPeel;
+#endif
 const float TAU = 6.2831853;
 ${BAYER}
 vec3 rung(float i,float nx){
@@ -43,6 +46,10 @@ void main(){
   float r=length(q)+1e-4, ang=atan(q.y,q.x), g=log(uGrow);
   float a=log(r)/g-ang/TAU-uSpin, f=fract(a), band=floor(a);
   float s=band+ang/TAU+uSpin, sc=band+ang/TAU, n=f*2.-1.;
+#ifdef OPENING
+  /* the ribbon comes off from its outer end, running inward along its own groove */
+  cover*=clamp((uPeel.x-s)/.9,0.,1.)*uPeel.y;
+#endif
   float hgt=sqrt(max(0.,1.-n*n*.92));
   vec2 rd=q/r, td=vec2(-rd.y,rd.x);
   float silk=fbm(vec2(sc*2.2-uTime*.06+n*.55,f*5.));
@@ -62,6 +69,11 @@ void main(){
   float t=clamp(tone,0.,.999)*6.;
   float nx=step(tb+.001,(uSwap*3.6-r*.8)*step(.001,uSwap));
   vec3 col=rung(floor(t)+step(th,fract(t)),nx);
+#ifdef OPENING
+  /* past the first whorls the same ribbon wears other brands */
+  float coat=min(3.,floor(max(0.,(s-.1)/.8)+(tb-.5)*.4));
+  if(coat>0.){ float want=(coat-1.)*7.+floor(t)+step(th,fract(t)); for(int i=0;i<21;i++) if(abs(float(i)-want)<.5) col=uCoat[i]; }
+#endif
   float al=step(tb,cover);
   /* the ground: the same coil pressed into paper, or into the card's own run of colour */
   float slope=n*abs(n)*dot(rd,normalize(uLight+vec2(.001)))*smoothstep(0.,.08,f)*smoothstep(1.,.92,f);
@@ -98,6 +110,8 @@ export type ShellParams = {
   disc: [number, number]
   /** seconds a change of tones takes */
   turn: number
+  /** opening only: how far along the ribbon it still lies on the page, and how solid the rest is */
+  peel: [number, number]
   /** four tones the card itself runs through, dark end first; without them the page shows through */
   base?: string[]
   /** seven tones, dark to light; Turbo's own unless a visitor's brand is being worn */
@@ -105,7 +119,7 @@ export type ShellParams = {
   /** the way the card's colour runs */
   lean: [number, number]
 }
-export const SHELL: ShellParams = { center: [0.5, 0.5], scale: 0.6, light: [-0.45, 0.75], dark: 0, hue: 0, fade: [0, 0, 0.1], grow: 1.9, mouse: [0, 0, 0], rip: [0, 0, 99], spin: 0.06, ground: 0, disc: [-1, 1], turn: 1.1, lean: [-0.8, 0.6] }
+export const SHELL: ShellParams = { center: [0.5, 0.5], scale: 0.6, light: [-0.45, 0.75], dark: 0, hue: 0, fade: [0, 0, 0.1], grow: 1.9, mouse: [0, 0, 0], rip: [0, 0, 99], spin: 0.06, ground: 0, disc: [-1, 1], turn: 1.1, peel: [99, 1], lean: [-0.8, 0.6] }
 
 const TURBO = ['#e72e0f', '#f56b0f', '#ffa845', '#ffe6ba']
 export const turboTones = (dark: number) => [...(dark > 0.5 ? ['#16100e', '#3d080d'] : ['#2b0512', '#6b081c']), '#b51217', ...TURBO]
@@ -123,13 +137,15 @@ export function program(gl: WebGLRenderingContext, frag: string) {
   return pr
 }
 
-export function createShell(canvas: HTMLCanvasElement, init: Partial<ShellParams>) {
+/** `coats` are three more ladders for the opening's outer whorls; without them that code is left out. */
+export function createShell(canvas: HTMLCanvasElement, init: Partial<ShellParams>, coats?: string[][]) {
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: false })
   if (!gl) return null
-  const pr = program(gl, FRAG)
+  const pr = program(gl, coats ? `#define OPENING\n${FRAG}` : FRAG)
   if (!pr) return null
   const u = (n: string) => gl.getUniformLocation(pr, n)
-  const U = { res: u('uRes'), time: u('uTime'), center: u('uCenter'), scale: u('uScale'), light: u('uLight'), dark: u('uDark'), hue: u('uHue'), fade: u('uFade'), grow: u('uGrow'), mouse: u('uMouse'), rip: u('uRip'), spin: u('uSpin'), ground: u('uGround'), base: u('uBase'), fill: u('uFill'), lean: u('uLean'), tone: u('uTone'), next: u('uNext'), swap: u('uSwap'), disc: u('uDisc') }
+  const U = { res: u('uRes'), time: u('uTime'), center: u('uCenter'), scale: u('uScale'), light: u('uLight'), dark: u('uDark'), hue: u('uHue'), fade: u('uFade'), grow: u('uGrow'), mouse: u('uMouse'), rip: u('uRip'), spin: u('uSpin'), ground: u('uGround'), base: u('uBase'), fill: u('uFill'), lean: u('uLean'), tone: u('uTone'), next: u('uNext'), swap: u('uSwap'), disc: u('uDisc'), peel: u('uPeel') }
+  if (coats) gl.uniform3fv(u('uCoat'), coats.flat().flatMap(rgb))
   const p: ShellParams = { ...SHELL, ...init }
   const flat = (t?: string[]) => (t ?? turboTones(p.dark)).flatMap(rgb)
   let from = p.tones, to = p.tones, t0 = 0
@@ -141,7 +157,7 @@ export function createShell(canvas: HTMLCanvasElement, init: Partial<ShellParams
       gl.uniform2f(U.res, canvas.width, canvas.height); gl.uniform1f(U.time, time)
       gl.uniform2f(U.center, ...p.center); gl.uniform1f(U.scale, p.scale); gl.uniform2f(U.light, ...p.light)
       gl.uniform1f(U.dark, p.dark); gl.uniform1f(U.hue, p.hue); gl.uniform3f(U.fade, ...p.fade); gl.uniform1f(U.grow, p.grow)
-      gl.uniform3f(U.mouse, ...p.mouse); gl.uniform3f(U.rip, ...p.rip); gl.uniform1f(U.spin, p.spin); gl.uniform1f(U.ground, p.ground); gl.uniform2f(U.disc, ...p.disc); gl.uniform2f(U.lean, ...p.lean); gl.uniform1f(U.fill, p.base ? 1 : 0)
+      gl.uniform3f(U.mouse, ...p.mouse); gl.uniform3f(U.rip, ...p.rip); gl.uniform1f(U.spin, p.spin); gl.uniform1f(U.ground, p.ground); gl.uniform2f(U.disc, ...p.disc); if (coats) gl.uniform2f(U.peel, ...p.peel); gl.uniform2f(U.lean, ...p.lean); gl.uniform1f(U.fill, p.base ? 1 : 0)
       if (p.tones !== to) { from = to; to = p.tones; t0 = time }
       const swap = Math.min(1, (time - t0) / p.turn)
       if (swap >= 1) from = to

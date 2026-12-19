@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { fitCells } from './brand/dither'
 import { createRacer, type Racer } from './brand/racer'
 import { shells } from './brand/ShellCanvas'
-import { createShell, SHELL } from './brand/shellShader'
+import { createShell, SHELL, type ShellParams } from './brand/shellShader'
 import { ladder } from '../lib/brand'
 
 const root = document.documentElement
@@ -15,7 +15,7 @@ if (PLAY) root.classList.add('loading')
 
 const WIND = 0.85, MAX = 6
 /* the moments after the shell is wound, in seconds */
-const AT = { out: 0, crouch: 0.4, dash: 0.68, lap: 0.98, stop: 1.62, dive: 2.2, drain: 2.82, end: 3.55 }
+const AT = { out: 0, crouch: 0.4, dash: 0.68, lap: 0.98, stop: 1.62, dive: 2.15, fall: 1.85, peel: 1.1 }
 /* one shell, anyone's colours: the looks it tries on while it winds, before it comes home to Turbo */
 const WORN = ['#4340ee', '#0f9a62', '#d92672'].map(ladder), TURBO = SHELL.tones
 
@@ -40,7 +40,7 @@ export default function Preloader() {
     const el = box.current!, c = coil.current!, l = logo.current!
     let raf = 0, freed = false, loaded = 0, hurry = false
     const free = () => { if (freed) return; freed = true; root.classList.remove('loading'); window.dispatchEvent(new Event('turbo:ready')) }
-    const shell = createShell(c, { fade: [0, 0, -1], light: [-0.45, 0.75], disc: [0, 8], turn: 0.4, tones: WORN[0] })
+    const shell = createShell(c, { fade: [0, 0, -1], light: [-0.45, 0.75], disc: [0, 8], turn: 0.4, tones: WORN[0] }, [WORN[2], WORN[1], WORN[0]])
     let racer: Awaited<ReturnType<typeof createRacer>> = null, broken = !shell
     const part = (n: number) => () => { loaded += n }
     document.fonts.ready.then(part(0.25))
@@ -48,6 +48,24 @@ export default function Preloader() {
     createRacer(l).then((r) => { racer = r; if (!r) broken = true }, () => { broken = true }).then(part(0.3))
 
     let last = performance.now(), age = 0, wound = 0, t = -1, spin = 0.3
+    /* the page's own shell and what stands on it, both flown in by the same camera and then left exactly as found */
+    let land: { q: ShellParams; cv: HTMLCanvasElement; center: [number, number]; scale: number; kin: HTMLElement[] } | null = null, off = 0, far = 0
+    const find = (W: number, H: number) => {
+      for (const [cv, q] of shells) {
+        const b = cv.getBoundingClientRect()
+        if (b.top > H * 0.4 || b.bottom < H * 0.3 || b.width < W * 0.6) continue
+        const kin = [...(cv.parentElement!.parentElement?.children ?? [])].filter((n): n is HTMLElement => n instanceof HTMLElement && !n.contains(cv))
+        land = { q, cv, center: [...q.center], scale: q.scale, kin }
+        const x = b.left + q.center[0] * b.width, y = b.top + (1 - q.center[1]) * b.height
+        kin.forEach((n) => { const a = n.getBoundingClientRect(); n.style.transformOrigin = `${x - a.left}px ${y - a.top}px`; n.style.willChange = 'transform' })
+        return
+      }
+    }
+    const settle = () => {
+      if (!land) return
+      land.q.center = land.center; land.q.scale = land.scale
+      land.kin.forEach((n) => { n.style.transform = n.style.transformOrigin = n.style.willChange = '' }); land = null
+    }
     const skip = () => { hurry = true }
     const frame = (now: number) => {
       /* a slow frame stretches the film rather than cutting it */
@@ -67,7 +85,7 @@ export default function Preloader() {
       const big = Math.min(W * 0.66, H * 0.6, 460), home = { x: lx + lw * (968 + 119.5) / 1207, y: ly + lw * (104 + 98.5) / 1207, w: lw * 239 / 1207 }
       const r: Racer = { x: W / 2, y: H / 2, w: big, lean: 0, tall: 1, long: 1, out: 0, solid: 0, sharp: 0, wind: 0, blink: 0, logo: [lx, ly, lw], front: -1e4, wake: lw * 0.5, pull: 0, sub: 0, from: [0, 0], to: [0, 0], big: 1, fade: 0 }
       const sh = 0.3 * big /* the shell's own radius on the big snail */
-      let cx = W / 2, cy = H / 2, k = sh * 1.15, disc = sh * 1.12 * mix(0.3, 1, wound), soft = sh * mix(0.5, 0.14, wound), thr = -1
+      let cx = W / 2, cy = H / 2, k = sh * 1.15, disc = sh * 1.12 * mix(0.3, 1, wound), soft = sh * mix(0.5, 0.14, wound)
       spin += dt * (t < 0 ? 0.5 + wound * 1.1 : 0.032)
 
       if (t >= 0) {
@@ -94,29 +112,37 @@ export default function Preloader() {
         r.sharp = 1; r.sub = span(t, AT.stop + 0.02, AT.stop + 0.42); disc = 0
       }
       if (t >= AT.dive) {
-        /* the dive: into the snail's shell, out onto the shell already turning behind the page */
-        const u = span(t, AT.dive, AT.drain + 0.12), e = u * u * (3 - 2 * u) * 0.55 + u ** 3 * 0.45
+        /* the dive: one unbroken fall into the snail's shell that slows as it arrives on the shell behind the page */
+        const u = span(t, AT.dive, AT.dive + AT.fall), g = u ** 1.65
+        const e = 1 - (1 - g) ** 3.1 - 0.03 * Math.sin(Math.PI * span(u, 0, 0.2)) * (1 - span(u, 0, 0.2))
         const sx = home.x - home.w * 0.165, sy = home.y, r0 = home.w * 0.3
-        let tx = W * 0.5, ty = H * 0.5, tk = Math.min(W, H) * 0.8, dir: [number, number] = [1, 0.06]
-        for (const [cv, q] of shells) {
-          const b = cv.getBoundingClientRect()
-          if (b.top > H * 0.4 || b.bottom < H * 0.3 || b.width < W * 0.6) continue
-          tx = b.left + q.center[0] * b.width; ty = b.top + (1 - q.center[1]) * b.height; tk = Math.min(b.width, b.height) * q.scale; dir = [q.fade[0], q.fade[1]]
-          P.light = q.light; P.hue = q.hue; P.dark = q.dark; P.tones = q.tones; spin += (q.spin - spin) * (u > 0.35 ? 1 : 0)
-          break
-        }
-        const zoom = (tk / r0) ** e
-        /* it only drifts to its place once it fills the view */
-        const slide = u ** 4
-        cx = mix(mix(sx, W / 2, smooth(span(u, 0, 0.7))), tx, slide); cy = mix(sy, ty, slide); k = r0 * zoom; disc = r0 * 1.02 * zoom ** 1.5 * smooth(span(u, 0, 0.2)); soft = r0 * 0.2 * zoom ** 1.35
+        if (!land && !off) find(W, H)
+        let tx = W * 0.5, ty = H * 0.5, tk = Math.min(W, H) * 0.8, b: DOMRect | null = null
+        if (land) { b = land.cv.getBoundingClientRect(); tx = b.left + land.center[0] * b.width; ty = b.top + (1 - land.center[1]) * b.height; tk = Math.min(b.width, b.height) * land.scale }
+        const zoom = (tk / r0) ** e, slide = Math.max(0, e) ** 2.4
+        cx = mix(sx, tx, slide); cy = mix(sy, ty, slide); k = r0 * zoom
+        spin += dt * 0.5 * Math.sin(Math.PI * u)
+        disc = r0 * 1.02 * Math.max(1, zoom) ** 1.95 * smooth(span(u, 0, 0.24)); soft = r0 * 0.2 * Math.max(1, zoom) ** 1.6
         r.from = [sx, sy]; r.to = [cx, cy]; r.big = zoom; r.sharp = 1
+        if (land && b) {
+          const { q, kin } = land, near = (k / tk) ** 0.3
+          q.center = [(cx - b.left) / b.width, 1 - (cy - b.top) / b.height]; q.scale = k / Math.min(b.width, b.height); q.spin = spin
+          P.light = [mix(-0.45, q.light[0], slide), mix(0.75, q.light[1], slide)]; P.hue = q.hue * slide; P.dark = q.dark; P.tones = q.tones
+          kin.forEach((n) => { n.style.transform = `scale(${near})` })
+        }
         const clear = disc - soft > Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy))
-        if (clear || t >= AT.drain + 0.12) { r.fade = 2; disc = -1; el.style.background = 'transparent'; el.style.pointerEvents = 'none'; free() }
-        const w = span(t, AT.drain, AT.end); thr = disc < 0 ? mix(-0.45, 1.5, w * w * 0.35 + w * 0.65) : -1
-        P.fade = [dir[0], dir[1], thr]
+        if (!off && (clear || u >= 1)) {
+          /* the outermost stretch of ribbon in view, which is where it starts to lift */
+          off = t; far = Math.log(Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) / k) / Math.log(P.grow)
+          el.style.background = 'transparent'; el.style.pointerEvents = 'none'; free()
+        }
+        if (off) {
+          /* the ribbon lifts off the page from the outside in; what is left at the heart matches the page and thins away */
+          const w = span(t, off, off + AT.peel)
+          r.fade = 2; disc = -1; P.peel = [mix(far + 0.92, -1.4, w * (0.75 + 0.25 * w)), 1 - smooth(span(w, 0.7, 1))]
+        }
       }
       if (t < AT.dive) {
-        P.fade = [0, 0, -1]
         P.tones = age > WIND * 0.62 && loaded >= 0.99 ? TURBO : WORN[Math.floor(age / 0.28) % WORN.length]
       }
       P.center = [cx / cell / CW, 1 - cy / cell / CH]; P.scale = k / cell / Math.min(CW, CH); P.spin = spin
@@ -125,14 +151,14 @@ export default function Preloader() {
       if (racer && r.fade < 1) racer.draw(r, d, cell)
       c.style.visibility = disc === 0 ? 'hidden' : 'visible'; c.style.zIndex = t >= AT.dive ? '1' : '0'
       l.style.visibility = r.fade < 1 && t >= 0 ? 'visible' : 'hidden'
-      if (t >= AT.end) { setOn(false); return }
+      if (off && t >= off + AT.peel && t >= AT.dive + AT.fall) { settle(); setOn(false); return }
       raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
     const ev = ['pointerdown', 'keydown', 'wheel'] as const
     ev.forEach((n) => window.addEventListener(n, skip, { passive: true }))
     return () => {
-      cancelAnimationFrame(raf); free()
+      cancelAnimationFrame(raf); settle(); free()
       ev.forEach((n) => window.removeEventListener(n, skip))
       /* hand the graphics memory back, unless this is only a development remount */
       setTimeout(() => { if (!c.isConnected) { shell?.destroy(); racer?.destroy() } }, 100)
