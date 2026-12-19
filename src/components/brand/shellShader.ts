@@ -10,7 +10,7 @@ export const FRAG = `
 precision highp float;
 uniform vec2 uRes; uniform float uTime; uniform vec2 uCenter; uniform float uScale;
 uniform vec2 uLight; uniform float uDark; uniform float uHue; uniform vec3 uFade; uniform float uGrow;
-uniform vec3 uMouse; uniform vec3 uRip; uniform float uSpin; uniform float uGround; uniform vec3 uBase[4]; uniform float uFill; uniform vec2 uLean; uniform vec3 uTone[7]; uniform vec3 uNext[7]; uniform float uSwap;
+uniform vec3 uMouse; uniform vec3 uRip; uniform float uSpin; uniform float uGround; uniform vec3 uBase[4]; uniform float uFill; uniform vec2 uLean; uniform vec3 uTone[7]; uniform vec3 uNext[7]; uniform float uSwap; uniform vec2 uDisc;
 const float TAU = 6.2831853;
 ${BAYER}
 vec3 rung(float i,float nx){
@@ -30,6 +30,8 @@ void main(){
   dir+=(fbm((cc-uCenter*uRes)/k*1.5+4.)-.47)*.2+uMouse.z*exp(-dot(mp,mp)*16.)*.1*smoothstep(uFade.z-.34,uFade.z,dir);
   float cover=smoothstep(0.,1.,clamp((dir-uFade.z+.19)/.38,0.,1.));
   vec2 q=(cc-uCenter*uRes)/k;
+  /* a coil of a given size, crumbling at its rim; off unless asked for */
+  if(uDisc.x>=0.) cover*=clamp((uDisc.x-length(q)*k)/uDisc.y+.5,0.,1.);
   /* the pointer presses a soft lens into the coil; a press sends a ring out */
   vec2 mq=(uMouse.xy-uCenter*uRes)/k, dm=q-mq; float md=length(dm)+1e-4;
   float lens=uMouse.z*exp(-md*md*7.);
@@ -92,6 +94,10 @@ export type ShellParams = {
   spin: number
   /** strength of the pressed relief in the card's own colour */
   ground: number
+  /** radius and softness of the coil in cells; below zero it has no edge */
+  disc: [number, number]
+  /** seconds a change of tones takes */
+  turn: number
   /** four tones the card itself runs through, dark end first; without them the page shows through */
   base?: string[]
   /** seven tones, dark to light; Turbo's own unless a visitor's brand is being worn */
@@ -99,7 +105,7 @@ export type ShellParams = {
   /** the way the card's colour runs */
   lean: [number, number]
 }
-export const SHELL: ShellParams = { center: [0.5, 0.5], scale: 0.6, light: [-0.45, 0.75], dark: 0, hue: 0, fade: [0, 0, 0.1], grow: 1.9, mouse: [0, 0, 0], rip: [0, 0, 99], spin: 0.06, ground: 0, lean: [-0.8, 0.6] }
+export const SHELL: ShellParams = { center: [0.5, 0.5], scale: 0.6, light: [-0.45, 0.75], dark: 0, hue: 0, fade: [0, 0, 0.1], grow: 1.9, mouse: [0, 0, 0], rip: [0, 0, 99], spin: 0.06, ground: 0, disc: [-1, 1], turn: 1.1, lean: [-0.8, 0.6] }
 
 const TURBO = ['#e72e0f', '#f56b0f', '#ffa845', '#ffe6ba']
 export const turboTones = (dark: number) => [...(dark > 0.5 ? ['#16100e', '#3d080d'] : ['#2b0512', '#6b081c']), '#b51217', ...TURBO]
@@ -123,7 +129,7 @@ export function createShell(canvas: HTMLCanvasElement, init: Partial<ShellParams
   const pr = program(gl, FRAG)
   if (!pr) return null
   const u = (n: string) => gl.getUniformLocation(pr, n)
-  const U = { res: u('uRes'), time: u('uTime'), center: u('uCenter'), scale: u('uScale'), light: u('uLight'), dark: u('uDark'), hue: u('uHue'), fade: u('uFade'), grow: u('uGrow'), mouse: u('uMouse'), rip: u('uRip'), spin: u('uSpin'), ground: u('uGround'), base: u('uBase'), fill: u('uFill'), lean: u('uLean'), tone: u('uTone'), next: u('uNext'), swap: u('uSwap') }
+  const U = { res: u('uRes'), time: u('uTime'), center: u('uCenter'), scale: u('uScale'), light: u('uLight'), dark: u('uDark'), hue: u('uHue'), fade: u('uFade'), grow: u('uGrow'), mouse: u('uMouse'), rip: u('uRip'), spin: u('uSpin'), ground: u('uGround'), base: u('uBase'), fill: u('uFill'), lean: u('uLean'), tone: u('uTone'), next: u('uNext'), swap: u('uSwap'), disc: u('uDisc') }
   const p: ShellParams = { ...SHELL, ...init }
   const flat = (t?: string[]) => (t ?? turboTones(p.dark)).flatMap(rgb)
   let from = p.tones, to = p.tones, t0 = 0
@@ -135,9 +141,9 @@ export function createShell(canvas: HTMLCanvasElement, init: Partial<ShellParams
       gl.uniform2f(U.res, canvas.width, canvas.height); gl.uniform1f(U.time, time)
       gl.uniform2f(U.center, ...p.center); gl.uniform1f(U.scale, p.scale); gl.uniform2f(U.light, ...p.light)
       gl.uniform1f(U.dark, p.dark); gl.uniform1f(U.hue, p.hue); gl.uniform3f(U.fade, ...p.fade); gl.uniform1f(U.grow, p.grow)
-      gl.uniform3f(U.mouse, ...p.mouse); gl.uniform3f(U.rip, ...p.rip); gl.uniform1f(U.spin, p.spin); gl.uniform1f(U.ground, p.ground); gl.uniform2f(U.lean, ...p.lean); gl.uniform1f(U.fill, p.base ? 1 : 0)
+      gl.uniform3f(U.mouse, ...p.mouse); gl.uniform3f(U.rip, ...p.rip); gl.uniform1f(U.spin, p.spin); gl.uniform1f(U.ground, p.ground); gl.uniform2f(U.disc, ...p.disc); gl.uniform2f(U.lean, ...p.lean); gl.uniform1f(U.fill, p.base ? 1 : 0)
       if (p.tones !== to) { from = to; to = p.tones; t0 = time }
-      const swap = Math.min(1, (time - t0) / 1.1)
+      const swap = Math.min(1, (time - t0) / p.turn)
       if (swap >= 1) from = to
       gl.uniform3fv(U.tone, flat(from)); gl.uniform3fv(U.next, flat(to)); gl.uniform1f(U.swap, from === to ? 0 : swap)
       if (p.base) gl.uniform3fv(U.base, p.base.flatMap(rgb))

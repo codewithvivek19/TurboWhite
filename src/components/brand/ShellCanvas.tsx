@@ -2,6 +2,9 @@ import { useEffect, useRef, type CSSProperties } from 'react'
 import { fitCells } from './dither'
 import { createShell, type ShellParams } from './shellShader'
 
+/** Every live shell on the page, so the opening can fly into the one on screen. */
+export const shells = new Map<HTMLCanvasElement, ShellParams>()
+
 /**
  * The live shell. Turns slowly, turns faster as the page scrolls, and answers the
  * pointer: light follows it, the coil bends under it, a press sends a ring out.
@@ -20,6 +23,7 @@ export default function ShellCanvas({ wide, narrow, tones, className, style }: {
     if (!shell) return
     const P = shell.params
     P.tones = worn.current
+    shells.set(c, P)
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const box = c.parentElement!
     let cell = 3
@@ -77,7 +81,7 @@ export default function ShellCanvas({ wide, narrow, tones, className, style }: {
       document.documentElement.addEventListener('pointerleave', out)
     }
     return () => {
-      cancelAnimationFrame(raf); io.disconnect(); ro.disconnect()
+      shells.delete(c); cancelAnimationFrame(raf); io.disconnect(); ro.disconnect()
       window.removeEventListener('pointermove', move); window.removeEventListener('pointerdown', down)
       document.documentElement.removeEventListener('pointerleave', out)
     }

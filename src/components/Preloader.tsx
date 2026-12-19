@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { fitCells } from './brand/dither'
+import { createRacer, type Racer } from './brand/racer'
+import { shells } from './brand/ShellCanvas'
+import { createShell, SHELL } from './brand/shellShader'
+import { ladder } from '../lib/brand'
 
 const root = document.documentElement
 /** Runs `f` once the preloader has let go of the page (straight away when there is none). */
@@ -8,65 +13,137 @@ export const ready = (f: () => void) => { if (root.classList.contains('loading')
 const PLAY = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 if (PLAY) root.classList.add('loading')
 
-const B8 = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21].map((v) => (v + 0.5) / 64)
-const RAMP = ['#4a0d1c', '#8f1420', '#cf2413', '#ee4a12', '#f5700a', '#ff9a30', '#ffc069']
-const MIN = 1300, MAX = 6000
+const WIND = 0.85, MAX = 6
+/* the moments after the shell is wound, in seconds */
+const AT = { out: 0, crouch: 0.4, dash: 0.68, lap: 0.98, stop: 1.62, dive: 2.2, drain: 2.82, end: 3.55 }
+/* one shell, anyone's colours: the looks it tries on while it winds, before it comes home to Turbo */
+const WORN = ['#4340ee', '#0f9a62', '#d92672'].map(ladder), TURBO = SHELL.tones
+
+const clamp = (v: number) => Math.min(1, Math.max(0, v))
+const span = (t: number, a: number, b: number) => clamp((t - a) / (b - a))
+const smooth = (t: number) => t * t * (3 - 2 * t)
+const back = (t: number) => 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2
+const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
 /**
- * The shell winds itself up out of dots as the fonts and the phone really load, then opens from the
- * middle onto the page. Plays on every load; never with reduced motion.
+ * The opening. The shell winds up as the page really loads, trying on other brands' colours; the Turbo snail comes out
+ * of it, races a lap of the screen and lays the wordmark in its slipstream; then we dive into its shell, which turns
+ * out to be the one behind the page. A tap, key or scroll goes straight to the dive.
  */
 export default function Preloader() {
   const [on, setOn] = useState(PLAY)
-  const canvas = useRef<HTMLCanvasElement>(null), num = useRef<HTMLSpanElement>(null)
+  const box = useRef<HTMLDivElement>(null), coil = useRef<HTMLCanvasElement>(null), logo = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
     if (!on) return
     root.classList.add('loading')
-    const c = canvas.current!, g = c.getContext('2d')!, t0 = performance.now()
-    let real = 0.25, p = 0, out = 0, last = t0, raf = 0, freed = false
-    const part = (n: number) => () => { real += n }
-    document.fonts.ready.then(part(0.25))
-    import('./demo/phone3d').then((m) => m.loadPhone()).then(part(0.5), part(0.5))
-    const d = Math.min(devicePixelRatio || 1, 2)
+    const el = box.current!, c = coil.current!, l = logo.current!
+    let raf = 0, freed = false, loaded = 0, hurry = false
     const free = () => { if (freed) return; freed = true; root.classList.remove('loading'); window.dispatchEvent(new Event('turbo:ready')) }
+    const shell = createShell(c, { fade: [0, 0, -1], light: [-0.45, 0.75], disc: [0, 8], turn: 0.4, tones: WORN[0] })
+    let racer: Awaited<ReturnType<typeof createRacer>> = null, broken = !shell
+    const part = (n: number) => () => { loaded += n }
+    document.fonts.ready.then(part(0.25))
+    import('./demo/phone3d').then((m) => m.loadPhone()).then(part(0.45), part(0.45))
+    createRacer(l).then((r) => { racer = r; if (!r) broken = true }, () => { broken = true }).then(part(0.3))
+
+    let last = performance.now(), age = 0, wound = 0, t = -1, spin = 0.3
+    const skip = () => { hurry = true }
     const frame = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000), W = innerWidth, H = innerHeight
-      last = now
-      if (c.width !== Math.round(W * d) || c.height !== Math.round(H * d)) { c.width = Math.round(W * d); c.height = Math.round(H * d) }
-      const age = now - t0, aim = age > MAX ? 1 : Math.min(real, age / MIN)
-      p = Math.min(aim, p + dt * 1.6, p + (aim - p) * 0.16 + 0.002)
-      if (p >= 0.999) out += dt / 1.05
-      if (num.current) { num.current.textContent = String(Math.round(p * 100)); num.current.parentElement!.style.opacity = String(Math.max(0, 1 - out * 5)) }
-      const cell = W < 768 ? 6 : 8, cx = W / 2, cy = H * 0.44, far = Math.hypot(W / 2, H * 0.56) + 60, rest = Math.min(W * 0.34, H * 0.25)
-      const e = out < 1 ? out * out * (3 - 2 * out) : 1
-      const R = rest * (0.06 + 0.94 * p) + (far * 1.25 - rest) * Math.min(1, e * 1.9), hole = out > 0.3 ? ((out - 0.3) / 0.7) ** 1.6 * far * 1.3 : 0
-      const soft = rest * 0.34 + R * 0.12, spin = p * 1.5 + e * 1.1 + age * 0.00012
-      g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = '#f6f0eb'; g.fillRect(0, 0, W, H)
-      const n0 = Math.floor((cx - R) / cell), n1 = Math.ceil((cx + R) / cell), m0 = Math.floor((cy - R) / cell), m1 = Math.ceil((cy + R) / cell)
-      for (let m = Math.max(0, m0); m <= Math.min(m1, H / cell); m++) for (let n = Math.max(0, n0); n <= Math.min(n1, W / cell); n++) {
-        const x = (n + 0.5) * cell - cx, y = (m + 0.5) * cell - cy, r = Math.hypot(x, y), b = B8[(m & 7) * 8 + (n & 7)]
-        if (hole && (hole - r) / (far * 0.22) > b) { g.clearRect(n * cell, m * cell, cell, cell); continue }
-        if ((R - r) / soft < b) continue
-        /* one log spiral; each turn runs plum to cream with a thin gap */
-        let f = Math.log(r / rest + 0.015) * 1.05 - Math.atan2(y, x) / 6.28318 - spin; f -= Math.floor(f)
-        if (f < 0.07) continue
-        const k = (f - 0.07) / 0.93 * RAMP.length - 0.5 + (b - 0.5)
-        g.fillStyle = RAMP[Math.max(0, Math.min(RAMP.length - 1, Math.round(k)))]; g.fillRect(n * cell, m * cell, cell, cell)
+      /* a slow frame stretches the film rather than cutting it */
+      const dt = Math.min(0.04, (now - last) / 1000); last = now; age += dt
+      if (broken) { free(); setOn(false); return }
+      const W = el.clientWidth, H = el.clientHeight, d = Math.min(devicePixelRatio || 1, 2), P = shell!.params
+      const cell = fitCells(c, W, H), CW = c.width, CH = c.height
+      if (l.width !== Math.round(W * d) || l.height !== Math.round(H * d)) { l.width = Math.round(W * d); l.height = Math.round(H * d) }
+      const goal = age > MAX ? 1 : Math.min(loaded, age / WIND)
+      wound += Math.max(0, Math.min((goal - wound) * 0.28 + 0.006, goal - wound))
+      if (t < 0 && wound > 0.995 && racer) t = 0
+      else if (t >= 0) t += dt
+      if (hurry && t >= 0 && t < AT.dive) t = t < AT.stop ? AT.stop + 0.3 : AT.dive
+
+      /* where things stand */
+      const lw = Math.min(W * 0.84, 720, H * 1.5), lh = lw * 0.3264, lx = (W - lw) / 2, ly = (H - lh) / 2
+      const big = Math.min(W * 0.66, H * 0.6, 460), home = { x: lx + lw * (968 + 119.5) / 1207, y: ly + lw * (104 + 98.5) / 1207, w: lw * 239 / 1207 }
+      const r: Racer = { x: W / 2, y: H / 2, w: big, lean: 0, tall: 1, long: 1, out: 0, solid: 0, sharp: 0, wind: 0, blink: 0, logo: [lx, ly, lw], front: -1e4, wake: lw * 0.5, pull: 0, sub: 0, from: [0, 0], to: [0, 0], big: 1, fade: 0 }
+      const sh = 0.3 * big /* the shell's own radius on the big snail */
+      let cx = W / 2, cy = H / 2, k = sh * 1.15, disc = sh * 1.12 * mix(0.3, 1, wound), soft = sh * mix(0.5, 0.14, wound), thr = -1
+      spin += dt * (t < 0 ? 0.5 + wound * 1.1 : 0.032)
+
+      if (t >= 0) {
+        const o = span(t, AT.out, AT.out + 0.42), shift = smooth(span(t, AT.out, AT.out + 0.34))
+        /* the shell slides over to make room for the body it grows */
+        r.x = W / 2 + big * 0.165 * (1 - shift); cx = r.x - big * 0.165
+        cy = r.y; r.out = 0.29 + 0.62 * Math.max(0, back(o)); r.solid = span(t, 0.02, 0.2); disc = sh * 1.12 * (1 - span(t, 0.12, 0.26)); soft = sh * 0.16
+        r.tall = 1 + 0.09 * Math.sin(o * Math.PI * 2) * (1 - o)
+        r.blink = t < AT.dash ? Math.sin(Math.PI * span(t, 0.36, 0.5)) : Math.sin(Math.PI * span(t, AT.stop + 0.34, AT.stop + 0.5))
+        /* gathers itself, then goes */
+        const g = smooth(span(t, AT.crouch, AT.dash)), go = span(t, AT.dash, AT.lap)
+        r.x -= big * 0.14 * g; r.tall -= 0.16 * g * (1 - go); r.long = 1 + 0.07 * g; r.lean = -0.16 * g + 0.5 * smooth(clamp(go * 2.5))
+        r.x += (W * 0.5 + big * 1.9) * go ** 2.2; r.wind = big * 1.8 * go
       }
-      if (out > 0.34) { free(); c.parentElement!.style.pointerEvents = 'none' }
-      if (out >= 1) { setOn(false); return }
+      if (t >= AT.lap) {
+        /* the lap: back in on the left, at the size it has in the logo, braking into the O */
+        const u = span(t, AT.lap, AT.stop), e = 1 - (1 - u) ** 2.1, s = t - AT.stop, x0 = -home.w * 1.5
+        r.w = home.w; r.x = mix(x0, home.x, e); r.y = home.y; r.out = 2; r.solid = 1
+        const v = (1 - u) ** 1.1
+        r.lean = s > 0 ? -0.3 * Math.exp(-s * 8) * Math.sin(s * 21) : 0.42 * v; r.tall = 1 - 0.08 * v; r.long = 1 + 0.2 * v
+        r.x += s > 0 ? home.w * 0.1 * Math.exp(-s * 8) * Math.sin(s * 21) : 0
+        r.wind = home.w * 4.2 * v
+        r.front = r.x - home.w * 0.1 + lw * 1.1 * smooth(span(t, AT.stop - 0.12, AT.stop + 0.42)); r.pull = lw * 0.34 * (1 - smooth(span(t, AT.stop - 0.2, AT.stop + 0.3)))
+        r.sharp = 1; r.sub = span(t, AT.stop + 0.02, AT.stop + 0.42); disc = 0
+      }
+      if (t >= AT.dive) {
+        /* the dive: into the snail's shell, out onto the shell already turning behind the page */
+        const u = span(t, AT.dive, AT.drain + 0.12), e = u * u * (3 - 2 * u) * 0.55 + u ** 3 * 0.45
+        const sx = home.x - home.w * 0.165, sy = home.y, r0 = home.w * 0.3
+        let tx = W * 0.5, ty = H * 0.5, tk = Math.min(W, H) * 0.8, dir: [number, number] = [1, 0.06]
+        for (const [cv, q] of shells) {
+          const b = cv.getBoundingClientRect()
+          if (b.top > H * 0.4 || b.bottom < H * 0.3 || b.width < W * 0.6) continue
+          tx = b.left + q.center[0] * b.width; ty = b.top + (1 - q.center[1]) * b.height; tk = Math.min(b.width, b.height) * q.scale; dir = [q.fade[0], q.fade[1]]
+          P.light = q.light; P.hue = q.hue; P.dark = q.dark; P.tones = q.tones; spin += (q.spin - spin) * (u > 0.35 ? 1 : 0)
+          break
+        }
+        const zoom = (tk / r0) ** e
+        /* it only drifts to its place once it fills the view */
+        const slide = u ** 4
+        cx = mix(mix(sx, W / 2, smooth(span(u, 0, 0.7))), tx, slide); cy = mix(sy, ty, slide); k = r0 * zoom; disc = r0 * 1.02 * zoom ** 1.5 * smooth(span(u, 0, 0.2)); soft = r0 * 0.2 * zoom ** 1.35
+        r.from = [sx, sy]; r.to = [cx, cy]; r.big = zoom; r.sharp = 1
+        const clear = disc - soft > Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy))
+        if (clear || t >= AT.drain + 0.12) { r.fade = 2; disc = -1; el.style.background = 'transparent'; el.style.pointerEvents = 'none'; free() }
+        const w = span(t, AT.drain, AT.end); thr = disc < 0 ? mix(-0.45, 1.5, w * w * 0.35 + w * 0.65) : -1
+        P.fade = [dir[0], dir[1], thr]
+      }
+      if (t < AT.dive) {
+        P.fade = [0, 0, -1]
+        P.tones = age > WIND * 0.62 && loaded >= 0.99 ? TURBO : WORN[Math.floor(age / 0.28) % WORN.length]
+      }
+      P.center = [cx / cell / CW, 1 - cy / cell / CH]; P.scale = k / cell / Math.min(CW, CH); P.spin = spin
+      P.disc = disc < 0 ? [-1, 1] : [disc / cell, Math.max(1, soft / cell)]
+      shell!.draw(now / 1000 + 3)
+      if (racer && r.fade < 1) racer.draw(r, d, cell)
+      c.style.visibility = disc === 0 ? 'hidden' : 'visible'; c.style.zIndex = t >= AT.dive ? '1' : '0'
+      l.style.visibility = r.fade < 1 && t >= 0 ? 'visible' : 'hidden'
+      if (t >= AT.end) { setOn(false); return }
       raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
-    return () => { cancelAnimationFrame(raf); free() }
+    const ev = ['pointerdown', 'keydown', 'wheel'] as const
+    ev.forEach((n) => window.addEventListener(n, skip, { passive: true }))
+    return () => {
+      cancelAnimationFrame(raf); free()
+      ev.forEach((n) => window.removeEventListener(n, skip))
+      /* hand the graphics memory back, unless this is only a development remount */
+      setTimeout(() => { if (!c.isConnected) { shell?.destroy(); racer?.destroy() } }, 100)
+    }
   }, [on])
 
   if (!on) return null
   return (
-    <div className="fixed inset-0 z-[300] touch-none" role="status" aria-label="Loading">
-      <canvas ref={canvas} className="h-full w-full" />
-      <p className="absolute inset-x-0 top-[76%] text-center font-brand text-[clamp(2.600rem,6vw,4.200rem)] leading-none text-coal" aria-hidden="true"><span ref={num}>0</span></p>
+    <div ref={box} className="fixed inset-0 z-[300] touch-none overflow-hidden bg-[#f6f0eb]" role="status" aria-label="Loading">
+      <canvas ref={coil} className="absolute left-0 top-0 block max-w-none" />
+      <canvas ref={logo} className="absolute inset-0 h-full w-full" style={{ visibility: 'hidden' }} />
     </div>
   )
 }
