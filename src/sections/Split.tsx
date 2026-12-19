@@ -1,10 +1,12 @@
+import ShellStill from '../components/brand/ShellStill'
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useInView, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
 import clsx from 'clsx'
 import { BadgeCheck, CreditCard, Gamepad2, Gauge, LayoutDashboard, MonitorSmartphone, Scale, Sparkle, Stamp, Users, type LucideIcon } from 'lucide-react'
+import Blend from '../components/brand/Blend'
 import { BRANDS, BrandMark, Wordmark } from '../components/demo/kit'
 import Join from '../components/brand/Join'
-import { readable, useBrand } from '../lib/brand'
+import { domain, useBrand } from '../lib/brand'
 
 type Half = { i: LucideIcon; t: string; d: string }
 /** Who does what. Each thing Turbo supplies locks into one thing the operator brings. */
@@ -51,15 +53,23 @@ export default function Split() {
         <div ref={ref} className="relative mt-12 lg:mt-16" onPointerLeave={() => setHold(false)}>
           <div className="grid gap-3 lg:grid-cols-2 lg:gap-0">
             <motion.div style={{ x: l, rotate: lr }} className="relative origin-bottom-right overflow-hidden rounded-[6px] bg-night text-bone max-lg:!transform-none lg:rounded-r-none">
-              <div className="flex h-44 items-end bg-[linear-gradient(180deg,transparent_30%,rgba(22,16,14,.75)),url(/brand/shell-wide.webp)] bg-cover bg-[50%_30%] p-6 sm:p-9 lg:h-60"><h3 className="font-brand text-[clamp(2.100rem,3.900vw,3.500rem)] leading-[.92]">Turbo<br />provides</h3></div>
+              <div className="relative flex h-44 items-end overflow-hidden p-6 sm:p-9 lg:h-60"><ShellStill className="absolute inset-0 h-full w-full" narrow={{ center: [0.62, -0.1], scale: 1.5, dark: 0.35, fade: [0, 0, 0.1], light: [-0.5, 0.8] }} /><span className="absolute inset-0 bg-[linear-gradient(100deg,rgba(22,16,14,.72),rgba(22,16,14,.1)_70%)]" /><h3 className="relative font-brand text-[clamp(2.100rem,3.900vw,3.500rem)] leading-[.92]">Turbo<br />provides</h3></div>
               <ul className="hidden px-9 py-5 lg:block">{PAIRS.map((x, n) => <li key={x.a.t} className="flex h-[92px] items-center border-white/15 pr-12 [&:not(:first-child)]:border-t">{half(x.a, true, on === n)}</li>)}</ul>
             </motion.div>
             <motion.div style={{ x: r, rotate: rr }} className="relative origin-bottom-left overflow-hidden rounded-[6px] bg-[#e6dacf] max-lg:!transform-none lg:rounded-l-none">
-              <div className="relative flex h-44 items-end justify-between gap-4 overflow-hidden p-6 transition-colors duration-700 sm:p-9 lg:h-60 lg:pl-14" style={{ background: `linear-gradient(120deg, #fff 40%, color-mix(in oklab, ${brand.acc} 26%, white))` }}>
-                <h3 className="font-brand text-[clamp(2.100rem,3.900vw,3.500rem)] leading-[.92]">You<br />bring</h3>
+              <div className="relative flex h-44 items-end justify-between gap-4 overflow-hidden p-6 transition-colors duration-700 sm:p-9 lg:h-60 lg:pl-14" style={{ background: '#fffaf5' }}><Blend acc={brand.acc} shape="right" clear={0.72} />
+                <h3 className="relative font-brand text-[clamp(2.100rem,3.900vw,3.500rem)] leading-[.92]">You<br />bring</h3>
                 <AnimatePresence mode="popLayout" initial={false}>
-                  <motion.span key={brand.name + brand.mark} initial={calm ? false : { y: 90, opacity: 0, rotate: 6 }} animate={{ y: 0, opacity: 1, rotate: 0 }} exit={{ y: -90, opacity: 0, rotate: -6 }} transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }} className="flex min-w-0 flex-col items-end gap-3">
-                    <BrandMark brand={brand} ink={readable(brand.acc, false)} className="h-14 w-14 lg:h-[84px] lg:w-[84px]" /><Wordmark brand={brand} px={24} className="max-w-[9ch] sm:max-w-none" />
+                  <motion.span key={brand.name + brand.mark} initial={calm ? false : { y: 90, opacity: 0, rotate: 6 }} animate={{ y: 0, opacity: 1, rotate: 0 }} exit={{ y: -90, opacity: 0, rotate: -6 }} transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }} className="relative flex min-w-0 flex-col items-end gap-4 self-stretch">
+                    {/* the brand as a player meets it: on the home screen, in the address bar, in a notification */}
+                    <span className="flex min-w-0 items-center gap-4 sm:gap-5">
+                      <span className="min-w-0 text-right"><Wordmark brand={brand} px={brand.name.length > 12 ? 17 : brand.name.length > 9 ? 21 : 26} className="block max-w-[11.500rem] sm:max-w-none" /><span className="mt-1 hidden text-[15.500px] font-medium text-[#51453e] sm:block">play.{domain(brand.name)}</span></span>
+                      <span className="relative isolate grid h-[60px] w-[60px] shrink-0 place-items-center overflow-hidden rounded-[24%] shadow-[inset_0_1px_0_rgba(255,255,255,.35),0_14px_22px_-10px_rgba(50,20,4,.55)] transition-colors duration-700 lg:h-[84px] lg:w-[84px]" ><Blend acc={brand.acc} cell={2} deep /><BrandMark brand={brand} ink="#fff" className="relative h-[54%] w-[54%]" /></span>
+                    </span>
+                    <span className="app mt-auto hidden w-[326px] items-center gap-3 rounded-[20px] bg-white p-3 text-left shadow-[0_16px_30px_-16px_rgba(50,20,4,.5),0_0_0_1px_rgba(60,30,10,.07)] xl:flex">
+                      <span className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[10px]"><Blend acc={brand.acc} cell={2} deep /><BrandMark brand={brand} ink="#fff" className="relative h-[22px] w-[22px]" /></span>
+                      <span className="min-w-0 flex-1 text-[14.500px] leading-snug"><span className="flex justify-between gap-3 font-semibold"><span className="truncate">{brand.name}</span><span className="font-normal text-[#6a625c]">now</span></span><span className="block truncate text-[#3f3833]">You’ve been paid $240.00</span></span>
+                    </span>
                   </motion.span>
                 </AnimatePresence>
               </div>

@@ -9,7 +9,6 @@ import Device from '../components/demo/Device'
 import Approvals from '../components/demo/Approvals'
 import DotField from '../components/brand/DotField'
 import Sketch, { type SketchName } from '../components/brand/Sketch'
-import ShellCanvas from '../components/brand/ShellCanvas'
 import { Agents, Steps } from '../sections/Launch'
 import { Cta, Faq } from '../sections/Closing'
 import { Block, PageHead } from './ProductPage'
@@ -36,8 +35,7 @@ export default function McpPage() {
       <div className="pt-[clamp(5rem,10vw,9.500rem)]"><Agents page /></div>
 
       {/* six jobs, one board */}
-      <section id="jobs" className="relative overflow-hidden bg-night py-[clamp(5rem,10vw,9.500rem)] text-bone">
-        <ShellCanvas className="absolute inset-x-0 bottom-0 h-[60%] w-full" wide={{ center: [0.5, -0.55], scale: 1.15, dark: 1, fade: [0, -1, 0.42], light: [0, 0.9] }} />
+      <section id="jobs" data-sky="night" className="relative pb-[440px] pt-[440px] text-bone [--dawn:360] [--dusk:360] lg:pb-[540px] lg:pt-[540px] lg:[--dawn:460] lg:[--dusk:460]">
         <div className="wrap relative">
           <div className="grid gap-6 lg:grid-cols-[1.25fr_1fr] lg:items-end lg:gap-16">
             <h2 className="t-section max-w-[14ch]">The busywork, handed over.</h2>

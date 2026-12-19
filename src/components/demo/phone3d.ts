@@ -19,36 +19,51 @@ export type View = { w: number; h: number; size: number; rx: number; ry: number;
 
 const deg = Math.PI / 180
 
+/* Softboxes with a real falloff. A hard-edged light leaves a hard-edged patch on polished metal, which is what makes a render look cheap. */
 function studio(r: WebGLRenderer) {
-  const s = new Scene(); s.background = new Color('#1b1715')
-  const box = (x: number, y: number, z: number, w: number, h: number, c: string, i: number) => {
-    const m = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ color: new Color(c).multiplyScalar(i), side: DoubleSide }))
+  const s = new Scene(); s.background = new Color('#0d0c0c')
+  const box = (x: number, y: number, z: number, w: number, h: number, c: string, i: number, soft = 1) => {
+    const mat = new ShaderMaterial({
+      side: DoubleSide, transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor,
+      uniforms: { c: { value: new Color(c).multiplyScalar(i) }, k: { value: soft } },
+      vertexShader: 'varying vec2 u; void main(){ u = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+      fragmentShader: 'uniform vec3 c; uniform float k; varying vec2 u; void main(){ vec2 e = 1. - u * u; gl_FragColor = vec4(c * pow(max(e.x, 0.), k) * pow(max(e.y, 0.), k * .6), 1.); }',
+    })
+    const m = new Mesh(new PlaneGeometry(w, h), mat)
     m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m)
   }
-  box(-6, 1.5, 4, 2.6, 10, '#ffffff', 8); box(6.5, 1, 2.5, 1.4, 10, '#fff3e4', 8); box(0, 8, 1, 10, 4, '#ffffff', 5)
-  box(0, -8, 1, 10, 5, '#ffb27a', 1.6); box(0, 2, -8, 9, 7, '#ffffff', 2.6); box(3.4, 4.5, 8, 3.2, 1.6, '#ffffff', 1.5)
-  const p = new PMREMGenerator(r), t = p.fromScene(s, 0.025).texture
+  box(-7, 2, 2.5, 3.4, 15, '#ffffff', 11, 1.6)      /* key strip, left */
+  box(7, 1, 1.6, 2.2, 15, '#ffe9d6', 9, 1.6)        /* rim strip, right, a little warm */
+  box(0, 8, -0.5, 16, 5, '#ffffff', 4.6, 1.3)       /* overhead */
+  box(7, 0.5, -4.5, 4, 15, '#fff1e4', 3.4, 1.5); box(-7, 0.5, -4.5, 4, 15, '#ffffff', 3.4, 1.5); box(0, 7, -5, 14, 4, '#ffffff', 3, 1.4) /* behind: these are what the side rails see */
+  box(0, -8, -1, 14, 4, '#ff9a5c', 0.8, 1.6)        /* the shell's colour coming up off the floor */
+  box(0, 1, -9, 12, 9, '#ffffff', 2.2, 1.2); box(0, 5, 9, 12, 5, '#ffffff', 0.55, 1.6)
+  const p = new PMREMGenerator(r), t = p.fromScene(s, 0.02).texture
   p.dispose(); return t
 }
 
 async function build() {
   const gl = document.createElement('canvas')
   const r = new WebGLRenderer({ canvas: gl, antialias: true, alpha: true, powerPreference: 'high-performance' })
-  r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.02; r.setClearColor(0, 0)
+  r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.08; r.setClearColor(0, 0)
   const scene = new Scene(); scene.environment = studio(r)
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder)
   const { scene: model } = await loader.loadAsync('/models/iphone-17-pro.glb')
 
-  const alu = new MeshStandardMaterial({ color: '#4a4a4e', metalness: 1, roughness: 0.32 }), frost = new MeshStandardMaterial({ color: '#2b2b2e', metalness: 0.3, roughness: 0.46 })
+  const alu = new MeshStandardMaterial({ color: '#3d3d41', metalness: 1, roughness: 0.26 }), frost = new MeshStandardMaterial({ color: '#2b2b2e', metalness: 0.3, roughness: 0.46 })
   const std = (color: string, metalness: number, roughness: number) => new MeshStandardMaterial({ color, metalness, roughness })
   const black = std('#050506', 0.1, 0.28), hole = new MeshBasicMaterial({ color: '#000', side: DoubleSide, blending: NoBlending, transparent: true, opacity: 0, toneMapped: false })
-  /* the front glass adds only a streak of studio light, over whatever the app is showing; it slides as the phone turns */
+  /* the front glass: black ink printed behind its border, as on the real thing, then clear over the display with only a sheen on top */
   const glass = new ShaderMaterial({
     side: DoubleSide, transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor,
-    vertexShader: 'varying vec3 vN, vP; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.); vP = p.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * p; }',
-    fragmentShader: `varying vec3 vN, vP; void main(){ vec3 V = normalize(vP), N = normalize(vN); if (dot(V, N) > 0.) N = -N; vec3 R = reflect(V, N);
-      float s = fract((R.x + R.y * .42) * 1.05 + .34), band = smoothstep(0., .006, s) * smoothstep(.26, .255, s), thin = smoothstep(.285, .29, s) * smoothstep(.32, .315, s);
-      float a = band * mix(.13, .035, s / .26) + thin * .07 + pow(1. - abs(dot(V, N)), 4.) * .25; gl_FragColor = vec4(vec3(a), a); }`,
+    uniforms: { toRig: { value: new Matrix4() }, mid: { value: new Vector3() }, halfs: { value: new Vector3() } },
+    vertexShader: 'uniform mat4 toRig; varying vec3 vN, vP, vL; void main(){ vL = (toRig * vec4(position, 1.)).xyz; vec4 p = modelViewMatrix * vec4(position, 1.); vP = p.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * p; }',
+    /* one broad, soft sheen that slides across as the phone turns, and a lift at grazing angles */
+    fragmentShader: `uniform vec3 mid, halfs; varying vec3 vN, vP, vL; void main(){ vec3 V = normalize(vP), N = normalize(vN); if (dot(V, N) > 0.) N = -N; vec3 R = reflect(V, N);
+      float s = (R.x + R.y * .5) * 1.15 + .1, sheen = exp(-s * s * 5.5) * .055 + exp(-(s - .62) * (s - .62) * 60.) * .03;
+      float a = sheen + pow(1. - abs(dot(V, N)), 4.) * .16; 
+      float r = halfs.x * .3; vec2 q = abs(vL.xy - mid.xy) - halfs.xy + r; float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r;
+      float ink = smoothstep(-fwidth(d), 0., d); gl_FragColor = vec4(vec3(a) + vec3(.004) * ink, max(a, ink)); }`,
   })
   const lens = new MeshPhysicalMaterial({ color: '#05070d', roughness: 0.03, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, transparent: true, opacity: 0.42 })
   const MAT: Record<string, Material> = {
@@ -65,8 +80,10 @@ async function build() {
     const name = (o.material as Material).name
     const b = new Box3().setFromObject(o); at[name] = at[name] ? at[name].union(b) : b
     if (name === 'OLED') (o.geometry as BufferGeometry).computeVertexNormals()
+    if (name === 'Glass') glass.uniforms.toRig.value.copy(o.matrixWorld)
     o.material = MAT[name] ?? black; o.renderOrder = name === 'OLED' ? 1 : name === 'Glass' ? 3 : name === 'OLED_off' ? 2 : 0
   })
+  at.OLED.getCenter(glass.uniforms.mid.value); at.OLED.getSize(glass.uniforms.halfs.value).multiplyScalar(0.5).subScalar(0.0006)
   return { r, gl, scene, rig, cam: new PerspectiveCamera(), oled: at.OLED, rear: at.Frosted_glass }
 }
 let kit: ReturnType<typeof build> | null = null

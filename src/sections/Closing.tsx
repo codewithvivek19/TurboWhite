@@ -7,7 +7,7 @@ import Btn from '../components/ui/Btn'
 import ShellCanvas from '../components/brand/ShellCanvas'
 import Glyph from '../components/brand/Glyph'
 import { BrandMark } from '../components/demo/kit'
-import { readable, setBrand, useBrand } from '../lib/brand'
+import { nameBrand, night, readable, useBrand } from '../lib/brand'
 import { Logo } from './Nav'
 import Wordmark from './Wordmark'
 
@@ -55,15 +55,15 @@ const PLATFORM = [
 export function Cta({ title, body = 'Tell us what you want to run and where. We’ll show you the platform and what launch would take.' }: { title?: string; body?: string }) {
   const brand = useBrand()
   return (
-    <section id="cta" className="relative overflow-hidden bg-night text-bone">
-      <ShellCanvas className="absolute inset-0 h-full w-full" wide={{ center: [0.5, -0.12], scale: 0.84, dark: 1, fade: [0, -1, 0.6], light: [0, 0.9], ground: 1 }} narrow={{ center: [0.5, -0.02], scale: 1, dark: 1, fade: [0, -1, 0.62], light: [0, 0.9], ground: 1 }} />
-      <div className="wrap relative flex flex-col items-center pb-[400px] pt-28 text-center lg:pb-[560px] lg:pt-36">
+    <section id="cta" data-sky="night" className="relative overflow-hidden text-bone [--dusk:360] lg:[--dusk:460]">
+      <ShellCanvas tones={brand.on && brand.name ? night(brand.acc) : undefined} className="absolute inset-0 h-full w-full" wide={{ center: [0.5, -0.12], scale: 0.84, dark: 1, fade: [0, -1, 0.74], light: [0, 0.9] }} narrow={{ center: [0.5, -0.02], scale: 1, dark: 1, fade: [0, -1, 0.8], light: [0, 0.9] }} />
+      <div className="wrap relative flex flex-col items-center pb-[400px] pt-[440px] text-center lg:pb-[560px] lg:pt-[560px]">
         <h2 className="font-brand max-w-[14ch] text-balance text-[clamp(2.700rem,7.600vw,7.500rem)] leading-[0.92]">{title ?? (brand.name ? <>Put <span className="transition-colors duration-500" style={{ color: readable(brand.acc, true) }}>{brand.name}</span> on it.</> : 'Put your name on it.')}</h2>
-        <p className="copy-lg mt-6 max-w-[34rem] !text-bone/85">{body}</p>
+        <p className="copy-lg mt-6 max-w-[34rem] text-balance !text-bone/85">{body}</p>
         {title ? <Btn to={contactHref} size="lg" className="mt-9">Book a demo</Btn> : (
           <div className="mt-9 cutbox flex w-full max-w-[600px] flex-col gap-2.5 bg-bone p-2.5 pl-5 text-coal shadow-[0_40px_70px_-30px_rgba(0,0,0,.9)] sm:flex-row sm:items-center">
             <label className="flex min-w-0 flex-1 items-center gap-3 px-1"><BrandMark brand={{ ...brand, name: brand.name || 'Y' }} ink={readable(brand.acc, false)} className="h-9 w-9" /><span className="sr-only">Your brand name</span>
-              <input value={brand.name} maxLength={18} onChange={(e) => setBrand({ name: e.target.value })} placeholder="Type your brand name" autoComplete="off" spellCheck={false} className="h-[52px] w-full min-w-0 bg-transparent text-[20px] font-bold tracking-[-0.03em] !outline-none placeholder:font-semibold placeholder:text-[#6f6259]" /></label>
+              <input value={brand.name} maxLength={18} onChange={(e) => nameBrand(e.target.value)} placeholder="Type your brand name" autoComplete="off" spellCheck={false} className="h-[52px] w-full min-w-0 bg-transparent text-[20px] font-bold tracking-[-0.03em] !outline-none placeholder:font-semibold placeholder:text-[#6f6259]" /></label>
             <Btn to={contactHref} size="lg">Book a demo</Btn>
           </div>
         )}
@@ -81,7 +81,7 @@ export function Footer() {
   return (
     <footer className="overflow-hidden bg-night pt-16 text-bone lg:pt-24">
       <div className="wrap">
-        <div className="grid gap-12 lg:grid-cols-[1.15fr_1.35fr_.75fr] lg:gap-14">
+        <div className="grid gap-12 lg:grid-cols-[.85fr_1.7fr_.58fr] xl:grid-cols-[1.1fr_1.5fr_.62fr] lg:gap-10 xl:gap-14">
           <div>
             <Logo dark={false} className="h-12" />
             <p className="mt-7 max-w-[22ch] text-[clamp(1.500rem,2.200vw,1.950rem)] font-bold leading-[1.18] tracking-[-0.035em]">Your casino, sportsbook or market. Our software.</p>
@@ -93,7 +93,7 @@ export function Footer() {
           </nav>
           <nav aria-label="Platform">
             <p className="text-[16px] font-semibold text-bone/65">Platform</p>
-            <ul className="mt-3">{PLATFORM.map((i) => <li key={i.t}><Link to={i.to} className="inline-flex min-h-[44px] items-center text-[18px] font-medium tracking-[-0.015em] transition-colors hover:text-[#ffb066]">{i.t}</Link></li>)}</ul>
+            <ul className="mt-3 grid grid-cols-2 gap-x-6 lg:block">{PLATFORM.map((i) => <li key={i.t}><Link to={i.to} className="inline-flex min-h-[44px] items-center text-[18px] font-medium tracking-[-0.015em] transition-colors hover:text-[#ffb066]">{i.t}</Link></li>)}</ul>
           </nav>
         </div>
         <div className="mt-14 flex flex-col justify-between gap-2 border-t border-white/15 py-6 text-[15.500px] text-bone/70 md:flex-row"><p>{footer.copy} <span className="mx-1.5">·</span> <a href="/models/CREDITS.txt" className="underline decoration-white/30 underline-offset-4 hover:text-bone">Credits</a></p><p>Play responsibly. 18+ or 21+ where applicable.</p></div>

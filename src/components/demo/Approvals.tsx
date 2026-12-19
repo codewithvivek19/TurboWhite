@@ -20,7 +20,7 @@ export default function Approvals() {
         {ASKS.map((a, i) => (
           <li key={a.t} className={clsx('flex items-center gap-3 border-t border-[var(--ln)] py-3 transition-opacity duration-500', i !== now && 'opacity-55')}>
             <Logo n={a.by} dark className="h-6 w-6" /><span className="min-w-0 flex-1 truncate text-[15px] font-semibold tracking-[-0.02em]">{a.t}</span>
-            {done[i] ? <span className="flex items-center gap-1 text-[13.500px] font-semibold">{done[i] === 'yes' ? <><Check className="h-4 w-4 text-[var(--up)]" strokeWidth={3} />Approved</> : 'Sent back'}</span> : i === now && <span className="h-2 w-2 rounded-full bg-[var(--acc)]" />}
+            {done[i] ? <span className="flex items-center gap-1 text-[13.500px] font-semibold">{done[i] === 'yes' ? <><Check className="h-4 w-4 text-[var(--up)]" strokeWidth={3} />Approved</> : 'Sent back'}</span> : i === now && <span className="h-2 w-2 rounded-full [background:var(--fill)]" />}
           </li>
         ))}
       </ul>
@@ -33,7 +33,7 @@ export default function Approvals() {
               <p className="mt-5 text-[52px] font-semibold leading-none tracking-[-0.06em]">{A.n}</p><p className="mt-1 text-[15px] text-[var(--mu)]">{A.s}</p>
               <div className="mt-auto grid grid-cols-[1fr_1.700fr] gap-2">
                 <button type="button" onClick={() => setDone((x) => ({ ...x, [now]: 'no' }))} className="h-[52px] bg-[var(--sf2)] text-[15.500px] font-semibold">Send back</button>
-                <button type="button" onClick={() => setDone((x) => ({ ...x, [now]: 'yes' }))} className="h-[52px] bg-[var(--acc)] text-[15.500px] font-semibold text-[var(--on)]">Approve</button>
+                <button type="button" onClick={() => setDone((x) => ({ ...x, [now]: 'yes' }))} className="h-[52px] [background:var(--fill)] text-[15.500px] font-semibold text-[var(--on)]">Approve</button>
               </div>
             </> : <>
               <p className="mt-6 text-[34px] font-semibold leading-[1.02] tracking-[-0.05em]">Nothing moves without you.</p>

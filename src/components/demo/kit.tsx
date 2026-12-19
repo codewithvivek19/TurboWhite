@@ -1,12 +1,13 @@
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import clsx from 'clsx'
-import { KIT, readable, type Brand, type Mark } from '../../lib/brand'
+import Monogram from '../brand/Monogram'
+import { KIT, OWN_MARKS, readable, type Brand, type Mark } from '../../lib/brand'
 
 export type { Brand }
 /** Fictional operators used across the site. Each has its own mark, lettering, corners, colour and theme. */
 export const BRANDS: Brand[] = [
   { name: 'Your brand', acc: '#e2470f', mark: 'letter', dark: true },
-  { name: 'Nordhall', acc: '#e8e1d6', mark: 'petals', dark: true },
+  { name: 'Nordhall', acc: '#0f9a62', mark: 'petals', dark: true },
   { name: 'Ostra', acc: '#3b46f1', mark: 'halves' },
   { name: 'Solenne', acc: '#f2b632', mark: 'rays', dark: true },
   { name: 'Parlor Nine', acc: '#ff5a36', mark: 'slant', dark: true },
@@ -14,7 +15,7 @@ export const BRANDS: Brand[] = [
 export const BrandScope = createContext<Brand>(BRANDS[0])
 export const money = (n: number, d = 2) => `$${n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d })}`
 
-const MARKS: Record<Exclude<Mark, 'letter'>, ReactNode> = {
+const MARKS: Partial<Record<Mark, ReactNode>> = {
   halves: <path d="M11 2a10 10 0 0 0 0 20V2Zm2 4.500a5.500 5.500 0 0 1 0 11v-11Z" />,
   petals: <path d="M2 2h9.200v9.200A9.200 9.200 0 0 1 2 2Zm20 0h-9.200v9.200A9.200 9.200 0 0 0 22 2ZM2 22h9.200v-9.200A9.200 9.200 0 0 0 2 22Zm20 0h-9.200v-9.200A9.200 9.200 0 0 1 22 22Z" />,
   rays: <g>{Array.from({ length: 12 }, (_, i) => <path key={i} d="M11 1.500h2l-.45 7h-1.100l-.45-7Z" transform={`rotate(${i * 30} 12 12)`} />)}</g>,
@@ -27,6 +28,7 @@ export function BrandMark({ brand, className = 'h-8 w-8', ink }: { brand: Brand;
     <span className={clsx('grid shrink-0 place-items-center transition-colors duration-500', className)} style={{ color: ink ?? readable(brand.acc, !!brand.dark), containerType: 'size' }}>
       {brand.mark === 'letter'
         ? <span className="font-brand leading-none" style={{ fontSize: '104cqh' }}>{(brand.name.trim()[0] || 'Y').toUpperCase()}</span>
+        : OWN_MARKS.includes(brand.mark) ? <Monogram name={brand.name} mark={brand.mark} />
         : <svg viewBox="0 0 24 24" fill="currentColor" className="h-full w-full" aria-hidden="true">{MARKS[brand.mark]}</svg>}
     </span>
   )
@@ -50,14 +52,14 @@ export function AppBar({ balance = 240, over }: { balance?: number; over?: boole
   const b = useContext(BrandScope)
   return (
     <div className={clsx('relative z-10 flex h-[46px] items-center justify-between gap-2 px-[18px]', over && 'text-white')}>
-      <span className="flex min-w-0 items-center gap-2"><BrandMark brand={b} ink={over ? '#fff' : undefined} className="h-[20px] w-[20px]" /><Wordmark brand={b} px={16} /></span>
+      <span className="flex min-w-0 items-center gap-2"><BrandMark brand={b} ink={over ? '#fff' : undefined} className="h-[20px] w-[20px]" /><Wordmark brand={b} px={b.name.length > 12 ? 13.5 : 16} /></span>
       <span className="shrink-0 text-[15px] font-semibold tabular-nums tracking-[-0.02em]">{money(balance)}</span>
     </div>
   )
 }
 
 export const Main = ({ children, className, ...r }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
-  <button type="button" {...r} className={clsx('h-[50px] w-full shrink-0 rounded-[var(--r)] bg-[var(--acc)] text-[15.500px] font-semibold tracking-[-0.01em] text-[var(--on)] transition-[background-color,transform,opacity] duration-300 active:scale-[.98] disabled:opacity-45', className)}>{children}</button>
+  <button type="button" {...r} className={clsx('h-[50px] w-full shrink-0 rounded-[var(--r)] [background:var(--fill)] text-[15.500px] font-semibold tracking-[-0.01em] text-[var(--on)] transition-[background-color,transform,opacity] duration-300 active:scale-[.98] disabled:opacity-45', className)}>{children}</button>
 )
 /** Text tabs with a rule under the chosen one. */
 export const Tabs = <T extends string>({ items, on, set, className }: { items: readonly T[]; on: T; set: (t: T) => void; className?: string }) => (

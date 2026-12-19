@@ -3,10 +3,11 @@ import { AnimatePresence, motion } from 'motion/react'
 import clsx from 'clsx'
 import { Check } from 'lucide-react'
 import { products } from '../products'
-import { readable, setBrand, useBrand } from '../lib/brand'
+import { nameBrand, readable, useBrand } from '../lib/brand'
 import { lit } from '../lib/lit'
 import { getLenis } from '../lib/smooth'
 import { BrandMark } from '../components/demo/kit'
+import Blend from '../components/brand/Blend'
 import DotField from '../components/brand/DotField'
 import Glyph from '../components/brand/Glyph'
 import ShellCanvas from '../components/brand/ShellCanvas'
@@ -53,12 +54,12 @@ export default function DemoPage() {
 
   return (
     <section className="relative overflow-hidden">
-      <ShellCanvas className="absolute inset-0 h-full w-full max-lg:[mask-image:linear-gradient(180deg,transparent_40%,#000_52%)]" wide={{ center: [0.1, -0.12], scale: 0.9, fade: [-0.35, -1, 0.86], light: [0.3, 0.8], ground: 1 }} narrow={{ center: [0.9, 0.04], scale: 0.5, fade: [0, -1, 0.5], light: [0.3, 0.8], ground: 1 }} />
+      <ShellCanvas className="absolute inset-0 h-full w-full max-lg:[mask-image:linear-gradient(180deg,transparent_40%,#000_52%)]" wide={{ center: [0.1, -0.12], scale: 0.9, fade: [-0.35, -1, 0.86], light: [0.3, 0.8] }} narrow={{ center: [0.9, 0.04], scale: 0.5, fade: [0, -1, 0.5], light: [0.3, 0.8] }} />
       <div className="wrap relative grid gap-12 pb-24 pt-[120px] lg:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] lg:gap-16 lg:pb-32 lg:pt-[150px]">
         <div>
-          <h1 className="t-hero max-w-[9ch]">See it with your name on it.</h1>
+          <h1 className="t-hero max-w-none">See it with your name on it.</h1>
           <p className="copy-lg mt-6 max-w-[30rem]"><strong>Tell us what you want to run and where.</strong> We’ll set up a walk through the platform around it.</p>
-          <ol className="mt-10 max-w-[30rem] border-t border-coal bg-bone">
+          <ol className="mt-10 max-w-[30rem] border-t border-coal lg:bg-bone">
             {NEXT.map(([t, d], i) => <li key={t} className="flex gap-5 border-b border-coal/25 px-1 py-4"><span className="font-brand w-8 shrink-0 text-[34px] leading-[.85] text-[#d94f0a]" aria-hidden="true">{i + 1}</span><span><span className="block text-[19px] font-bold tracking-[-0.025em]">{t}</span><span className="text-[17px] text-[#453a34]">{d}</span></span></li>)}
           </ol>
         </div>
@@ -76,11 +77,11 @@ export default function DemoPage() {
             ) : (
               <motion.form key="form" ref={form} exit={{ opacity: 0 }} onSubmit={submit} noValidate>
                 <div className="relative isolate overflow-hidden border-b border-[#d6c7b9]">
-                  <DotField color={own.acc} beat={own.name} className="absolute inset-0 -z-10 h-full w-full" />
+                  <Blend acc={own.acc} shape="right" clear={own.name.length > 10 ? 0.86 : 0.64} className="absolute inset-0 -z-10 h-full w-full" />
                   <label className="flex min-h-[112px] cursor-text items-center gap-4 px-6 pl-8 sm:px-8 sm:pl-10">
                     <BrandMark brand={{ ...own, name: own.name || 'Y' }} ink={readable(own.acc, false)} className="h-11 w-11" />
                     <span className="min-w-0 flex-1"><span className="block text-[15.500px] font-semibold text-[#51453e]">Brand or company</span>
-                      <input data-f="brand" value={own.name} maxLength={40} autoComplete="organization" aria-invalid={!!err.brand} aria-describedby={err.brand ? 'e-brand' : undefined} onChange={(e) => { setBrand({ name: e.target.value }); setErr((x) => ({ ...x, brand: undefined })) }} placeholder="Your brand" className="h-11 w-full bg-transparent text-[clamp(1.500rem,3vw,2rem)] font-bold tracking-[-0.04em] !outline-none placeholder:text-[#8d7d72]" /></span>
+                      <input data-f="brand" value={own.name} maxLength={40} autoComplete="organization" aria-invalid={!!err.brand} aria-describedby={err.brand ? 'e-brand' : undefined} onChange={(e) => { nameBrand(e.target.value); setErr((x) => ({ ...x, brand: undefined })) }} placeholder="Your brand" className="relative h-11 w-full bg-transparent text-[clamp(1.500rem,3vw,2rem)] font-bold tracking-[-0.04em] !outline-none placeholder:text-[#8d7d72]" /></span>
                   </label>
                   {err.brand && <Bad id="e-brand" className="px-8 pb-4 sm:px-10">{err.brand}</Bad>}
                 </div>
@@ -107,7 +108,7 @@ export default function DemoPage() {
                   {err.products && <Bad className="border-t border-[#d6c7b9] px-6 py-3 sm:px-8">{err.products}</Bad>}
                 </fieldset>
 
-                <Field k="markets" label="Where do you want to launch?" hint="Countries or states. Leave it empty if you’re not sure yet." value={f.markets} set={set('markets')} className="border-b" />
+                <Field k="markets" label="Where do you want to launch?" hint="Countries or states, if you know" value={f.markets} set={set('markets')} className="border-b" />
                 <Field k="note" label="Anything we should know?" hint="Optional" value={f.note} set={set('note')} area className="border-b" />
                 <label className="absolute left-[-9999px]" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={f.site} onChange={(e) => set('site')(e.target.value)} /></label>
 

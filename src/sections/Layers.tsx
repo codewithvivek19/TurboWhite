@@ -28,7 +28,7 @@ const L = [
   { k: 'checks', t: 'Compliance', d: 'Checks that run before money moves, on every product.', c: '#6b1020', dot: '#f5501c', ink: '#fff4e8', has: ['KYC', 'AML screening', 'Limits', 'Fraud review'] },
   { k: 'ledger', t: 'Ledger', d: 'A double-entry record of every bet, win, deposit and bonus, down to the cent.', c: '#16100e', dot: '#ff8a2b', ink: '#f6f0eb', has: ['Bets', 'Wins', 'Deposits', 'Bonuses'] },
 ]
-const Has = ({ l, c }: { l: string[]; c: string }) => <ul className="flex flex-wrap pl-px pt-px">{l.map((h) => <li key={h} style={{ background: c }} className="-ml-px -mt-px border border-current px-3.5 py-2 text-[16px] font-semibold tracking-[-0.015em]">{h}</li>)}</ul>
+const Has = ({ l, c }: { l: string[]; c: string }) => <ul className="grid grid-cols-2 pl-px pt-px sm:flex sm:flex-wrap">{l.map((h) => <li key={h} style={{ background: c }} className="-ml-px -mt-px border border-current px-3.5 py-2 text-[16px] font-semibold tracking-[-0.015em]">{h}</li>)}</ul>
 
 export default function Layers() {
   const [on, setOn] = useState(0), [held, setHeld] = useState(false)

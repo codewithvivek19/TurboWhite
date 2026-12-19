@@ -51,3 +51,19 @@ Supersedes anything above that disagrees.
 - **App screens lead with photography** (`public/art`, objects only). The image model draws people as cartoons, so no hands or players.
 - **Launch posters** (`Posters.tsx`, `public/steps`): the word is the picture, flat colour, one photographed object on its own layer. No 3D lettering.
 - **Footer wordmark** is the sunrise (`RefractionWave`), restored at the client's request.
+
+## Revision: daylight
+
+- **One dither.** `components/brand/dither.ts` holds the grid (3px cells, whole device pixels) and the ordered 8x8 threshold. Every cell is one tone from a fixed ladder. Canvases draw one pixel per cell and are enlarged, so nothing is blurred or cut. This replaces the earlier lacquer and halftone rendering of the shell.
+- **`Daylight`** is the page background on every route: a huge shallow shell, lit by one lamp that swings round as you scroll. Beige stays within three close tones. Do not put opaque page-coloured blocks over it.
+- **Night sections** carry `data-sky="night"` with `--dusk` and `--dawn` (pixels of transition). Pad the section by at least that much so no words sit in the transition. The shader supports three per page.
+- **Cards** pass `base` (four tones, dark end first) to `ShellStill`, so their gradient is dithered too.
+- **`.console`** is the dark interface used in the back office and the market desk; `.edge` is the display rim that catches the pointer.
+- **`MarketDesk`** does real order-book sums with example data. Keep the label under it.
+
+## Revision: brand gradients
+
+- **No flat brand colours.** `BLENDS` in `lib/brand.ts` holds twelve gradients (dark foot, body, lit edge). `acc` is only the solid stand-in for small text. Any other colour, including one in an old link, snaps to the nearest gradient.
+- `ladder(acc)` gives its seven tones, `night(acc)` the same for dark scenes, `fill(acc)` a button gradient that keeps its label readable, `skin(acc, dark)` the CSS variables an app needs. Buttons use `--fill`, not `--acc`.
+- **`Blend`** paints a gradient in the dither. `clear` keeps it off the text beside it; `deep` keeps it dark enough for a white logo.
+- A visitor's gradient also recolours the shell in the hero, the product header and the closing scene (`ShellCanvas tones`). "Turbo provides" and the launch posters stay in Turbo's own colours.

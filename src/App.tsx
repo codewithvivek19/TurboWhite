@@ -3,6 +3,8 @@ import { Route, Routes, useLocation } from 'react-router-dom'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { anchorOffset, getLenis, initSmoothScroll } from './lib/smooth'
 import Preloader from './components/Preloader'
+import Daylight from './components/brand/Daylight'
+import Dressed from './components/Dressed'
 import Nav from './sections/Nav'
 import { Footer } from './sections/Closing'
 import Home from './pages/Home'
@@ -35,7 +37,8 @@ export default function App() {
   useEffect(() => initSmoothScroll(), [])
 
   return (
-    <div className="min-h-screen bg-bone text-coal">
+    <div className="min-h-screen text-coal">
+      <Daylight />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-full focus:bg-coal focus:px-4 focus:py-2 focus:text-bone">Skip to content</a>
       <Preloader />
       <RouteEffects />
@@ -50,6 +53,7 @@ export default function App() {
         </Routes>
       </main>
       <Footer />
+      <Dressed />
     </div>
   )
 }

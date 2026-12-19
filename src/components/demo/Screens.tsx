@@ -25,20 +25,20 @@ export function CasinoScreen() {
   const [lead, ...rest] = LOBBY[cat], L = G[lead]
   return (
     <div className="relative h-full">
-      <div className="absolute inset-x-0 -top-[50px] h-[326px] overflow-hidden">
+      <div data-over="" className="absolute inset-x-0 -top-[50px] h-[326px] overflow-hidden">
         <AnimatePresence initial={false}><motion.img key={lead} src={`/art/${L.a}.webp`} alt="" initial={{ opacity: 0, scale: 1.12 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.8, ease }} className="absolute inset-0 h-full w-full object-cover" draggable={false} /></AnimatePresence>
         <span className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.62),rgba(0,0,0,.08)_34%,rgba(0,0,0,.12)_50%,rgba(0,0,0,.82))]" />
       </div>
       <AppBar over />
       <div className="relative flex h-[234px] items-end justify-between gap-3 px-[18px] pb-4 text-white">
         <div><p className="text-[31px] font-semibold leading-[1] tracking-[-0.045em]">{L.t}</p><p className="mt-1.5 text-[14px] text-white/85">{L.d}, from {L.min}</p></div>
-        <button type="button" onClick={() => setGame(lead)} className="h-11 shrink-0 rounded-[var(--r)] bg-[var(--acc)] px-5 text-[15px] font-semibold text-[var(--on)] transition-colors duration-500">Play</button>
+        <button type="button" onClick={() => setGame(lead)} className="h-11 shrink-0 rounded-[var(--r)] [background:var(--fill)] px-5 text-[15px] font-semibold text-[var(--on)] transition-colors duration-500">Play</button>
       </div>
       <Tabs items={Object.keys(LOBBY) as (keyof typeof LOBBY)[]} on={cat} set={setCat} className="px-[18px]" />
       <ul className="mt-3.5 flex gap-2.5 px-[18px]">
         {rest.map((k, i) => (
-          <motion.li key={`${cat}${k}`} initial={{ opacity: 0, x: 26 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.06, duration: 0.5, ease }} className="w-[124px] shrink-0">
-            <button type="button" onClick={() => setGame(k)} className="block w-full text-left"><img src={`/art/${G[k].a}.webp`} alt="" className="h-[112px] w-full rounded-[var(--rs)] object-cover" draggable={false} /><span className="mt-2 block truncate text-[14px] font-semibold leading-tight tracking-[-0.02em]">{G[k].t}</span><span className="block text-[12.500px] text-[var(--mu)]">from {G[k].min}</span></button>
+          <motion.li key={`${cat}${k}`} initial={{ opacity: 0, x: 26 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.06, duration: 0.5, ease }} className="w-[136px] shrink-0">
+            <button type="button" onClick={() => setGame(k)} className="block w-full text-left"><span className="relative block"><img src={`/art/${G[k].a}.webp`} alt="" className="h-[136px] w-full rounded-[var(--rs)] object-cover" draggable={false} />{cat === 'Live' && <span className="absolute left-2 top-2 flex items-center gap-1.5 rounded-[5px] bg-black/60 px-1.5 py-0.5 text-[11.500px] font-semibold text-white"><span className="h-1.5 w-1.5 rounded-full bg-[#ff4d42]" />Live</span>}</span><span className="mt-2 block truncate text-[14px] font-semibold leading-tight tracking-[-0.02em]">{G[k].t}</span><span className="block text-[12.500px] text-[var(--mu)]">from {G[k].min}</span></button>
           </motion.li>
         ))}
       </ul>
@@ -80,7 +80,7 @@ export function SportsScreen() {
   const cell = (k: string, i: number, l: string, v: number, label: string) => {
     const on = pick[k] === i
     return (
-      <button key={i} type="button" aria-pressed={on} aria-label={`${label} at ${v.toFixed(2)}`} onClick={() => toggle(k, i)} className={clsx('flex flex-1 items-center justify-between px-3 tabular-nums transition-colors duration-300', k === 'live' ? 'h-[46px]' : 'h-10', i && 'border-l', k === 'live' ? 'border-white/25' : 'border-[var(--ln)]', on && 'bg-[var(--acc)] text-[var(--on)]')}>
+      <button key={i} type="button" aria-pressed={on} aria-label={`${label} at ${v.toFixed(2)}`} onClick={() => toggle(k, i)} className={clsx('flex flex-1 items-center justify-between px-3 tabular-nums transition-colors duration-300', k === 'live' ? 'h-[46px]' : 'h-10', i && 'border-l', k === 'live' ? 'border-white/25' : 'border-[var(--ln)]', on && '[background:var(--fill)] text-[var(--on)]')}>
         <span className="text-[12.500px] opacity-75">{l}</span>
         <span className="flex items-center gap-0.5 text-[14.500px] font-semibold">{k === 'live' && dir[i] !== 0 && !on && (dir[i] > 0 ? <ArrowUpRight className="h-3 w-3 text-[#59e6a5]" strokeWidth={3} /> : <ArrowDownRight className="h-3 w-3 text-[#ff8f86]" strokeWidth={3} />)}{v.toFixed(2)}</span>
       </button>
@@ -88,7 +88,7 @@ export function SportsScreen() {
   }
   return (
     <div ref={ref} className="relative h-full">
-      <div className="absolute inset-x-0 -top-[50px] h-[330px]"><img src="/art/match.webp" alt="" className="h-full w-full object-cover object-[60%_62%]" draggable={false} /><span className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.15)_30%,rgba(0,0,0,.35)_55%,rgba(0,0,0,.9))]" /></div>
+      <div data-over="" className="absolute inset-x-0 -top-[50px] h-[330px]"><img src="/art/match.webp" alt="" className="h-full w-full object-cover object-[60%_62%]" draggable={false} /><span className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.15)_30%,rgba(0,0,0,.35)_55%,rgba(0,0,0,.9))]" /></div>
       <AppBar over />
       <div className="relative flex h-[238px] flex-col justify-end px-[18px] pb-4 text-white">
         <p className="flex items-center gap-2 text-[13.500px] font-medium tabular-nums"><span className="h-2 w-2 rounded-full bg-[#ff4d42]" />{Math.floor(sec / 60)}:{String(sec % 60).padStart(2, '0')}, second half</p>
@@ -108,7 +108,7 @@ export function SportsScreen() {
         {n > 0 && (
           <motion.div initial={{ y: 100 }} animate={{ y: 0 }} exit={{ y: 100 }} transition={{ duration: 0.45, ease }} className="absolute inset-x-0 bottom-0 z-10 flex items-center gap-3 border-t border-[var(--ln)] bg-[var(--bg)] px-[18px] pb-7 pt-3">
             <span className="flex-1 text-[13px] leading-tight text-[var(--mu)]">{placed ? 'Bet placed' : `${n} pick${n > 1 ? 's' : ''}, $20 returns`}<span className="mt-0.5 block text-[21px] font-semibold tracking-[-0.04em] text-[var(--tx)] tabular-nums">{money(20 * total)}</span></span>
-            <button type="button" onClick={() => setPlaced((x) => !x)} className="h-[46px] rounded-[var(--r)] bg-[var(--acc)] px-6 text-[15px] font-semibold text-[var(--on)]">{placed ? 'Undo' : 'Place bet'}</button>
+            <button type="button" onClick={() => setPlaced((x) => !x)} className="h-[46px] rounded-[var(--r)] [background:var(--fill)] px-6 text-[15px] font-semibold text-[var(--on)]">{placed ? 'Undo' : 'Place bet'}</button>
           </motion.div>
         )}
       </AnimatePresence>
@@ -244,7 +244,7 @@ export function PokerScreen() {
           <span className="pb-1 text-right text-[12.500px] text-[var(--mu)]">{move ? `You ${move === 'Fold' ? 'folded' : move === 'Call' ? 'called $12' : `raised to $${bet}`}` : 'Your turn'}<span className="block text-[15px] font-bold tracking-[-0.02em] text-[var(--tx)]">Pair of kings</span></span>
         </div>
         <label className="mt-2 flex items-center gap-3 text-[12.500px] font-semibold"><span className="sr-only">Raise amount</span><input type="range" min={24} max={200} step={4} value={bet} onChange={(e) => { setBet(+e.target.value); setMove(null) }} className="slider w-full" /><span className="w-10 text-right tabular-nums">${bet}</span></label>
-        <div className="mt-1.5 grid grid-cols-3 gap-1.5">{['Fold', 'Call', 'Raise'].map((m) => <button key={m} type="button" aria-pressed={move === m} onClick={() => setMove(move === m ? null : m)} className={clsx('h-[48px] rounded-[var(--r)] text-[14.500px] font-semibold transition-[background-color,box-shadow] duration-300', m === 'Raise' ? 'bg-[var(--acc)] text-[var(--on)]' : 'border border-[var(--ln)]', move === m && 'shadow-[0_0_0_2px_var(--bg),0_0_0_4px_var(--tx)]')}>{m === 'Call' ? 'Call $12' : m}</button>)}</div>
+        <div className="mt-1.5 grid grid-cols-3 gap-1.5">{['Fold', 'Call', 'Raise'].map((m) => <button key={m} type="button" aria-pressed={move === m} onClick={() => setMove(move === m ? null : m)} className={clsx('h-[48px] rounded-[var(--r)] text-[14.500px] font-semibold transition-[background-color,box-shadow] duration-300', m === 'Raise' ? '[background:var(--fill)] text-[var(--on)]' : 'border border-[var(--ln)]', move === m && 'shadow-[0_0_0_2px_var(--bg),0_0_0_4px_var(--tx)]')}>{m === 'Call' ? 'Call $12' : m}</button>)}</div>
       </div>
     </div>
   )
@@ -271,7 +271,7 @@ export function LotteryScreen() {
         <div className="mt-1 grid grid-cols-7 justify-items-stretch gap-x-1 gap-y-[3px]">
           {Array.from({ length: 35 }, (_, i) => i + 1).map((n) => {
             const on = sel.includes(n)
-            return <button key={n} type="button" aria-pressed={on} onClick={() => toggle(n)} className={clsx('h-[34px] rounded-full text-[14px] font-semibold tabular-nums transition-colors duration-300', on ? 'bg-[var(--acc)] text-[var(--on)]' : 'text-[var(--tx)]')}>{n}</button>
+            return <button key={n} type="button" aria-pressed={on} onClick={() => toggle(n)} className={clsx('h-[34px] rounded-full text-[14px] font-semibold tabular-nums transition-colors duration-300', on ? '[background:var(--fill)] text-[var(--on)]' : 'text-[var(--tx)]')}>{n}</button>
           })}
         </div>
         <div className="mt-auto flex h-10 items-center justify-between border-t border-[var(--ln)] text-[13.500px]"><span className="text-[var(--mu)]">{line.length === 6 ? 'Your line' : `${6 - line.length} to go`}</span><span className="font-bold tracking-[0.01em] tabular-nums">{line.join('  ') || 'None yet'}</span></div>
