@@ -18,15 +18,15 @@ export default function BrandPanel({ brand, typed, edit, id }: { brand: Brand; t
       <div className="cutbox bg-[#bba998] p-px"><div className="cutbox bg-[#fffaf5]">
         <div className="flex">
           <label className="relative isolate min-w-0 flex-1 cursor-text overflow-hidden [container-type:inline-size]">
-            <Blend acc={brand.acc} shape="right" clear={96 + (typed ? Math.max(typed.length, 5) * wide * size : 150) + 14} className="absolute inset-0 -z-10 h-full w-full" />
+            <Blend acc={brand.acc} shape="right" clear={96 + (typed ? Math.max(typed.length, 5) * wide * size : 150) + 14} turn className="absolute inset-0 -z-10 h-full w-full" />
             <span className="flex h-[104px] items-center gap-3.5 pl-6 pr-3 sm:gap-4 sm:pl-7">
               <BrandMark brand={brand} ink={readable(brand.acc, false)} className="h-9 w-9 sm:h-11 sm:w-11" />
               <span className="sr-only">Your brand name</span>
               <span className="min-w-0 flex-1">
                 <input value={typed} maxLength={18} onChange={(e) => edit({ name: e.target.value })} placeholder="Type your brand" autoComplete="off" spellCheck={false}
                   style={typed ? { ...type, fontSize: `min(${size}px, calc((100cqw - 96px) / ${(Math.max(typed.length, 5) * wide).toFixed(2)}))` } : undefined}
-                  className="block h-[42px] w-full bg-transparent text-[clamp(1.250rem,5.400vw,1.750rem)] font-semibold tracking-[-0.04em] text-coal caret-brand !outline-none placeholder:text-[#5f534b]" />
-                {typed.trim() && <span className="block truncate text-[15px] font-medium leading-tight text-[#51453e]"><span className="bg-[#fffaf5] pr-1.5">play.{domain(typed)}</span></span>}
+                  className="block h-[42px] w-full bg-transparent text-[clamp(1.050rem,5.400vw,1.750rem)] max-[359px]:text-[1rem] font-semibold tracking-[-0.04em] text-coal caret-brand !outline-none placeholder:text-[#5f534b]" />
+                {typed.trim() && <span className="block truncate text-[16px] font-medium leading-tight text-[#51453e]"><span className="bg-[#fffaf5] pr-1.5">play.{domain(typed)}</span></span>}
               </span>
             </span>
             <span className="absolute inset-x-0 bottom-0 h-[3px] origin-left scale-x-0 transition-transform duration-500 ease-out [label:focus-within>&]:scale-x-100" style={{ background: fill(brand.acc) }} />

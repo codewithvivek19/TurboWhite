@@ -112,7 +112,7 @@ export default function MarketDesk() {
                 <p className="flex items-center gap-2 text-[15px] text-[var(--c2)]"><BrandMark brand={{ ...brand, dark: true }} className="h-5 w-5" /><Wordmark brand={{ ...brand, dark: true }} px={14} /></p>
                 <h3 className="mt-3 text-[clamp(1.400rem,2.200vw,1.850rem)] font-semibold leading-[1.15] tracking-[-0.035em]">Will the new metro line open by June?</h3>
               </div>
-              <dl className="flex gap-8 tabular-nums">{[['Yes', end ? (end === 'yes' ? '$1.00' : '$0.00') : `${Math.round(b.mid)}¢`], ['Traded', `$${vol.toLocaleString('en-US')}`], ['Your 2% fee', `$${Math.round(vol * FEE).toLocaleString('en-US')}`]].map(([t, v]) => <div key={t}><dt className="text-[14px] text-[var(--c2)]">{t}</dt><dd className="mt-1.5 text-[22px] font-semibold leading-none tracking-[-0.04em] sm:text-[26px]">{v}</dd></div>)}</dl>
+              <dl className="flex gap-8 tabular-nums [&_dt]:whitespace-nowrap max-[379px]:gap-4 max-[379px]:[&_dd]:text-[18px]">{[['Yes', end ? (end === 'yes' ? '$1.00' : '$0.00') : `${Math.round(b.mid)}¢`], ['Traded', `$${vol.toLocaleString('en-US')}`], ['Your 2% fee', `$${Math.round(vol * FEE).toLocaleString('en-US')}`]].map(([t, v]) => <div key={t}><dt className="text-[14px] text-[var(--c2)]">{t}</dt><dd className="mt-1.5 text-[22px] font-semibold leading-none tracking-[-0.04em] sm:text-[26px]">{v}</dd></div>)}</dl>
             </header>
             <div className="grid lg:grid-cols-[minmax(0,1fr)_230px_316px]">
               <div className="flex h-[300px] flex-col p-5 sm:p-7 lg:h-[500px]"><Chart line={b.line} tone={tone} done={end} /></div>
@@ -159,7 +159,7 @@ export default function MarketDesk() {
 const TONE = [['#e6c9ab', '#efdac4', '#f4e6d7', '#faf3ec'], ['#f58a24', '#ffab4c', '#ffc584', '#ffdcb2'], ['#5a1a0e', '#2f130d', '#1f120e', '#16100e']]
 const SHELL = [{ hue: 0.12, light: [0.5, 0.7], spin: 0.4 }, { hue: 0, light: [-0.5, 0.7], spin: 0.1 }, { dark: 0.7, light: [0.3, 0.9], spin: 0.7 }] as const
 export function Reasons({ items }: { items: Item[] }) {
-  const row = 'flex items-center justify-between gap-3 whitespace-nowrap py-3 text-[clamp(14px,3.9vw,15.500px)]'
+  const row = 'flex items-center justify-between gap-3 whitespace-nowrap py-3 text-[clamp(14px,3.9vw,15.500px)] max-[359px]:flex-wrap max-[359px]:gap-y-0'
   const art = [
     <div key="a"><p className="text-[19px] font-semibold leading-[1.2] tracking-[-0.03em]">Will the new metro line open by June?</p><dl className="mt-4 divide-y divide-[#eadfd5]">{[['Settled by', 'City transport notice'], ['Closes', '30 June, 18:00'], ['Opens at', '50¢']].map(([t, v]) => <div key={t} className={row}><dt className="text-[#6a5d54]">{t}</dt><dd className="font-semibold">{v}</dd></div>)}</dl></div>,
     <dl key="b" className="divide-y divide-[#eadfd5]">{[['Most per player', '$500'], ['Most per market', '$50,000'], ['Open in', '12 regions'], ['Trading fee', '2%']].map(([t, v], i) => <div key={t} className={row}><dt className="text-[#6a5d54]">{t}</dt><dd className="flex items-center gap-3 font-semibold"><span className="hidden h-1.5 w-16 bg-[#efe3d8] sm:block lg:hidden xl:block"><span className="block h-full bg-[#f07004]" style={{ width: `${[40, 72, 55, 34][i]}%` }} /></span><span className="min-w-[84px] text-right">{v}</span></dd></div>)}</dl>,

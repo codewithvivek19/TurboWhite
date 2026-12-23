@@ -44,14 +44,14 @@ export default function HomeHero() {
   const panel = (id: string) => <BrandPanel id={id} brand={brand} typed={own.name} edit={edit} />
 
   return (
-    <section className="relative overflow-hidden lg:min-h-[min(940px,100svh)]">
+    <section className="relative overflow-hidden lg:min-h-[min(1120px,100svh)]">
       <ShellCanvas
         tones={worn}
         className="absolute inset-0 h-full w-full"
-        wide={{ center: [0.79, 0.46], scale: 0.7, fade: [1, 0.06, 0.72], light: [-0.4, 0.7] }}
-        narrow={{ center: [0.5, 0.36], scale: 0.85, fade: [0, -1, 0.54], light: [-0.4, 0.7] }}
+        wide={{ center: [0.79, 0.46], scale: 0.7, fade: [1, 0.06, 0.69], edge: 0.1, light: [-0.4, 0.7] }}
+        narrow={{ center: [0.5, 0.36], scale: 0.85, fade: [0, -1, 0.5], edge: 0.1, light: [-0.4, 0.7] }}
       />
-      <div className="wrap relative grid grid-cols-[minmax(0,1fr)] gap-x-8 pb-16 pt-[116px] lg:min-h-[min(940px,100svh)] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-center lg:pb-8 lg:pt-[108px]">
+      <div className="wrap relative grid grid-cols-[minmax(0,1fr)] gap-x-8 pb-16 pt-[116px] lg:min-h-[min(1120px,100svh)] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-center lg:pb-8 lg:pt-[108px]">
         <div>
           <h1 className="t-hero rise max-w-[18ch]">Launch your own casino, sportsbook or prediction market.</h1>
           <p className="copy-lg mt-6 max-w-[34rem]">

@@ -1,4 +1,5 @@
 import { useRef, type PointerEvent, type ReactNode } from 'react'
+import Head from '../components/ui/Head'
 import { motion, useInView, useMotionTemplate, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react'
 
 /**
@@ -18,10 +19,7 @@ export default function Launch() {
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
   return (
     <section id="launch" className="overflow-hidden pt-[clamp(5rem,10vw,9.500rem)]">
-      <div className="wrap grid gap-6 lg:grid-cols-[1.25fr_1fr] lg:items-end lg:gap-16">
-        <h2 className="t-section max-w-[15ch]">Four steps from idea to open doors.</h2>
-        <p className="copy-lg max-w-[32rem]"><strong>You make the decisions.</strong> We do the building, and nothing opens until your team says so.</p>
-      </div>
+      <div className="wrap"><Head title="Four steps from idea to open doors."><strong>You make the decisions.</strong> We do the building, and nothing opens until your team says so.</Head></div>
       <div ref={ref} className="mt-12 lg:mt-16">
         <ol className="relative flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] md:grid md:grid-cols-2 xl:grid-cols-4">
           {STEPS.map((s, i) => (

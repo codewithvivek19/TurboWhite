@@ -15,8 +15,9 @@ export const getLenis = () => lenis
 /** clearance for the fixed nav (and the in-page index on product pages) */
 /** Sections with their own head room meet the top of the window; the rest stop just under the bar. */
 export const anchorOffset = (el: Element) => {
-  const bar = window.innerWidth >= 1100 ? 98 : 78
-  return parseFloat(getComputedStyle(el).paddingTop) >= bar ? 0 : -bar
+  const bar = window.innerWidth >= 1100 ? 98 : 78, pad = parseFloat(getComputedStyle(el).paddingTop)
+  /* a night section opens with its own dusk: land past it, on the words */
+  return pad > 200 ? pad - 140 : pad >= bar ? 0 : -bar
 }
 
 export function initSmoothScroll() {

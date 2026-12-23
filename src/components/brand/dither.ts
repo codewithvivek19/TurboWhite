@@ -3,7 +3,7 @@
  * decides which of the two nearest tones a cell takes. Canvases are drawn at one pixel per cell and enlarged by a
  * whole number of device pixels, so every cell is a crisp square and the whole thing costs very little to draw.
  */
-export const CELL = 3
+export const CELL = 2
 
 export const BAYER = `
 float b2(vec2 a){ a=floor(a); return fract(a.x/2.+a.y*a.y*.75); }

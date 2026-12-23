@@ -10,7 +10,7 @@ precision highp float;
 uniform vec2 uRes; uniform float uCell;
 uniform sampler2D uSnail, uInk;
 uniform vec4 uS; uniform vec4 uPose; uniform vec2 uOut; uniform float uSharp; uniform float uWind; uniform float uBlink;
-uniform vec3 uL; uniform vec4 uFront; uniform vec4 uZoom; uniform float uFade; uniform float uBig;
+uniform vec3 uL; uniform vec4 uFront; uniform vec4 uZoom; uniform float uFade; uniform float uBig; uniform vec4 uCam;
 ${BAYER}
 const float SA=.8243, LA=.3264;
 /* the snail at a point, standing on its foot: lean, squash, then the artwork */
@@ -25,11 +25,43 @@ vec4 snail(vec2 p){
   vec2 e1=v-vec2(.866,.056), e2=v-vec2(.958,.138); float lid=min(length(e1)/.05,length(e2)/.041);
   if(lid<1.){ float y=length(e1)<.05?e1.y/.05:e2.y/.041; if(y<uBlink*2.2-1.1) c=vec4(.95,.42,.12,1.)*c.a; }
   return c; }
+/* the four letters before the O, and the O itself as a shape: whole, once the snail that sat in its corner has gone */
+float cut(vec2 p){ vec2 t=(p-uL.xy)/uL.z; t.y/=LA; if(t.x<0.||t.x>.6925||t.y<0.||t.y>.74) return 0.; return texture2D(uInk,t).a; }
+float rbox(vec2 p, vec2 b, float r){ vec2 d=abs(p)-b+r; return length(max(d,0.))+min(max(d.x,d.y),0.)-r; }
+vec2 unit(vec2 p){ return (p-uL.xy)/uL.z*1207.; }
+float hole(vec2 p){ return rbox(unit(p)-vec2(979.,138.),vec2(71.,74.),23.); }
+float rim(vec2 p){ return rbox(unit(p)-vec2(981.,138.),vec2(139.,138.),37.); }
 float ink(vec2 p){ vec2 t=(p-uL.xy)/uL.z; t.y/=LA; if(t.x<.0||t.x>1.||t.y<0.||t.y>1.) return 0.; return texture2D(uInk,t).a; }
 void main(){
   vec2 s=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y), id=floor(s/uCell);
   float b=bayer(id+vec2(3.,1.)), b2_=bayer(id+vec2(6.,5.));
   if(b<uFade){ gl_FragColor=vec4(0.); return; }
+  if(uCam.y>0.){
+    /* the way out: a camera dollies through the hollow of the O. The letters are solid now, uCam.y deep, and the page at
+       the far end lights their walls. uCam.x is how far in we are, .z the speed (for the blur), .w the glint on the face */
+    float g=h21(gl_FragCoord.xy*.37+fract(uCam.x*7.)), face=1.-uCam.x, D=uCam.y, px=1207./uL.z;
+    vec2 C=uZoom.xy, v=s-uZoom.zw;
+    /* faces, blurred along the way they travel */
+    float a=0., o=0.; for(int k=0;k<7;k++){ float z=face-((float(k)+g)/7.-.5)*uCam.z; if(z<.004) continue; vec2 q=C+v*z; float e=px*max(z,.02);
+      a+=cut(q); float ring=clamp(.5-rim(q)/e,0.,1.)*clamp(.5+hole(q)/e,0.,1.); o+=mix(ink(q)*step(.6925,(q.x-uL.x)/uL.z)*step(q.y,uL.y+uL.z*.235),ring,smoothstep(0.,uL.z*.05,uS.x-uS.z*.35-q.x)); }
+    a/=7.; o/=7.;
+    vec3 ground=vec3(.98,.969,.949); vec4 far=vec4(ground,1.); float zf=max(face,.004);
+    /* the near letters turn and show a little of their sides */
+    float dl=D*.3; if(a<.99) for(int i=0;i<40;i++){ float f=(float(i)+g)/40.; if(cut(C+v*(zf+f*dl))>.5){ far.rgb=mix(vec3(.20,.03,.03),vec3(.93,.40,.09),f); break; } }
+    /* inside the O: follow the sight line until it meets the wall, or gets out at the far end */
+    float in0=hole(C+v*zf);
+    if(in0<0.||face<.004) far=vec4(0.); else if(in0<34.) far.rgb=vec3(.14,.015,.03);
+    if(in0<0.||face<.004){
+      float zb=max(face+D,.0005), end=hole(C+v*zb), lo=0., hi=1.; for(int k=0;k<14;k++){ float h=(lo+hi)*.5; if(hole(C+v*max(face+h*D,.0005))>0.) hi=h; else lo=h; }
+      float f=hi; vec2 q=C+v*max(face+f*D,.0005); vec2 n=normalize(vec2(hole(q+vec2(.5,0.))-hole(q-vec2(.5,0.)),hole(q+vec2(0.,.5))-hole(q-vec2(0.,.5)))+1e-5);
+      vec3 c=mix(vec3(.14,.015,.03),vec3(.74,.10,.04),smoothstep(0.,.42,f)); c=mix(c,vec3(.97,.42,.08),smoothstep(.34,.72,f)); c=mix(c,vec3(1.,.90,.72),smoothstep(.66,1.,f));
+      c*=mix(.84+.2*dot(n,vec2(.35,.94)),1.,smoothstep(.45,.95,f)); c+=vec3(1.,.62,.3)*.12*exp(-pow((f-.62)*9.,2.));
+      float open=clamp(.5-end/(px*zb),0.,1.); far=vec4(c,1.)*(1.-open)*smoothstep(.0,.05,1.+D-uCam.x-.03);
+    }
+    float sheen=exp(-pow(((C+v*face).x-uL.x-uL.z*uCam.w-(s.y-uL.y)*.35)/(uL.z*.07),2.));
+    float all=clamp(a+o,0.,1.); vec4 res=vec4(mix(vec3(.086,.063,.055),vec3(1.,.72,.42),sheen*.85),1.)*all+far*(1.-all);
+    if(uWind>1.){ vec4 n=snail(s)*uOut.y, acc=vec4(0.); float m=0.; for(int i=0;i<14;i++){ float f=(float(i)+g)/14., w=(1.-f)*(1.-f); acc+=snail(s+vec2(f*uWind,0.))*w; m+=w; } acc/=m; n=n*.35+acc*(1.-n.a*.35); res=n+res*(1.-n.a); }
+    gl_FragColor=res; return; }
   vec2 mid=(id+.5)*uCell;
   vec2 P=uZoom.xy+(s-uZoom.zw)/uBig;
   vec2 Q=uZoom.xy+(mid-uZoom.zw)/uBig;
@@ -76,6 +108,8 @@ export type Racer = {
   /** a point on the logo, where it sits on screen, and how big everything is */
   from: [number, number]; to: [number, number]; big: number
   fade: number
+  /** the way out: how far the camera is in, how deep the letters are, its speed, where the glint is */
+  cam: [number, number, number, number]
 }
 const load = (src: string) => new Promise<HTMLImageElement>((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src })
 
@@ -91,7 +125,7 @@ export async function createRacer(canvas: HTMLCanvasElement) {
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
   })
-  const u = Object.fromEntries(['uRes', 'uCell', 'uSnail', 'uInk', 'uS', 'uPose', 'uOut', 'uSharp', 'uWind', 'uBlink', 'uL', 'uFront', 'uZoom', 'uFade', 'uBig'].map((n) => [n, gl.getUniformLocation(pr, n)]))
+  const u = Object.fromEntries(['uRes', 'uCell', 'uSnail', 'uInk', 'uS', 'uPose', 'uOut', 'uSharp', 'uWind', 'uBlink', 'uL', 'uFront', 'uZoom', 'uFade', 'uBig', 'uCam'].map((n) => [n, gl.getUniformLocation(pr, n)]))
   gl.uniform1i(u.uSnail, 0); gl.uniform1i(u.uInk, 1)
   return {
     /** `d` is device pixels per CSS pixel, `cell` a cell in CSS pixels */
@@ -101,7 +135,7 @@ export async function createRacer(canvas: HTMLCanvasElement) {
       gl.uniform4f(u.uS, r.x * d, r.y * d, r.w * d, 0); gl.uniform4f(u.uPose, r.lean, r.tall, r.long, 0)
       gl.uniform2f(u.uOut, r.out, r.solid); gl.uniform1f(u.uSharp, r.sharp); gl.uniform1f(u.uWind, r.wind * d); gl.uniform1f(u.uBlink, r.blink)
       gl.uniform3f(u.uL, r.logo[0] * d, r.logo[1] * d, r.logo[2] * d); gl.uniform4f(u.uFront, r.front * d, r.wake * d, r.pull * d, r.sub)
-      gl.uniform4f(u.uZoom, r.from[0] * d, r.from[1] * d, r.to[0] * d, r.to[1] * d); gl.uniform1f(u.uBig, r.big); gl.uniform1f(u.uFade, r.fade)
+      gl.uniform4f(u.uZoom, r.from[0] * d, r.from[1] * d, r.to[0] * d, r.to[1] * d); gl.uniform1f(u.uBig, r.big); gl.uniform1f(u.uFade, r.fade); gl.uniform4f(u.uCam, ...r.cam)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
     },
     destroy() { gl.getExtension('WEBGL_lose_context')?.loseContext() },

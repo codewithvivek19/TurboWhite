@@ -99,7 +99,7 @@ export default function DemoPage() {
                       return (
                         <button key={p.slug} data-f={i ? undefined : 'products'} type="button" role="checkbox" aria-checked={on} onClick={() => { setPicks((x) => (on ? x.filter((s) => s !== p.slug) : [...x, p.slug])); setErr((x) => ({ ...x, products: undefined })) }} {...lit}
                           className={clsx('lit group relative flex min-h-[116px] flex-col items-start justify-between gap-3 border-[#d6c7b9] p-4 text-left transition-colors duration-300 sm:p-5', i % 2 && 'max-sm:border-l', i % 3 && 'sm:border-l', i > 1 && 'max-sm:border-t', i > 2 && 'sm:border-t', on && 'bg-coal text-bone')}>
-                          <Glyph small slug={p.slug} tone={on ? '#ff8a2b' : '#f07004'} className="h-11 w-11" /><span className="text-[16.500px] font-semibold leading-tight tracking-[-0.025em]">{p.name}</span>
+                          <Glyph slug={p.slug} tone={on ? '#ff8a2b' : '#f07004'} className="h-11 w-11" /><span className="text-[16.500px] font-semibold leading-tight tracking-[-0.025em]">{p.name}</span>
                           {on && <Check className="absolute right-3.5 top-3.5 h-5 w-5 text-[#ff9a3c]" strokeWidth={3.500} />}
                         </button>
                       )
@@ -108,7 +108,7 @@ export default function DemoPage() {
                   {err.products && <Bad className="border-t border-[#d6c7b9] px-6 py-3 sm:px-8">{err.products}</Bad>}
                 </fieldset>
 
-                <Field k="markets" label="Where do you want to launch?" hint="Countries or states, if you know" value={f.markets} set={set('markets')} className="border-b" />
+                <Field k="markets" label="Where do you want to launch?" hint="Countries or states" value={f.markets} set={set('markets')} className="border-b" />
                 <Field k="note" label="Anything we should know?" hint="Optional" value={f.note} set={set('note')} area className="border-b" />
                 <label className="absolute left-[-9999px]" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={f.site} onChange={(e) => set('site')(e.target.value)} /></label>
 

@@ -1,52 +1,47 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { ladder } from '../../lib/brand'
-import { CELL, fitCells } from './dither'
+import { fitCells } from './dither'
 
 /* the same 8x8 order the shaders use */
 const B: number[] = (() => { const m = [[0, 2], [3, 1]]; const at = (x: number, y: number, n: number): number => (n === 1 ? 0 : 4 * at(x % (n / 2), y % (n / 2), n / 2) + m[Math.floor((2 * y) / n) % 2][Math.floor((2 * x) / n) % 2]); return Array.from({ length: 64 }, (_, i) => (at(i % 8, i >> 3, 8) + 0.5) / 64) })()
-const px = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+
+type Shape = 'up' | 'coil' | 'right'
+/** A brand's gradient as plain CSS. `deep` keeps it dark enough for a white logo; `right` starts from nothing at `clear`. */
+export function wash(acc: string, shape: Shape = 'up', deep = false, clear: number | string = '50%') {
+  const t = ladder(acc)
+  if (shape === 'right') return `linear-gradient(100deg, ${t[6]}00 ${typeof clear === 'number' ? (clear > 1 ? `max(50%, ${clear}px)` : `${clear * 100}%`) : clear}, ${t[5]} 82%, ${t[3]} 102%)`
+  if (shape === 'coil') return `radial-gradient(120% 70% at 50% 34%, ${t[3]}, ${t[2]} 45%, ${t[1]} 100%)`
+  return deep ? `linear-gradient(200deg, ${t[4]}, ${t[2]} 62%, ${t[1]})` : `linear-gradient(200deg, ${t[5]}, ${t[3]} 48%, ${t[1]})`
+}
 
 /**
- * A brand's gradient, set in the site's dither. `up` runs from deep at the foot to light at the top, `coil` is a turn of
- * the shell, `right` thins out to nothing on its left and keeps `clear` (a share of the width, or pixels) free for text. A new colour spreads through cell by cell. `deep` keeps it dark enough for a white logo on top.
+ * A brand's gradient. At rest it is perfectly smooth. With `turn`, a change of colour crosses it in the site's dither,
+ * cell by cell, and is gone again in half a second: the one place outside the shell where the dots appear.
  */
-export default function Blend({ acc, shape = 'up', cell = CELL, deep, clear = 0.5, className = 'absolute inset-0 h-full w-full' }: { acc: string; shape?: 'up' | 'coil' | 'right'; cell?: number; deep?: boolean; clear?: number; className?: string }) {
-  const ref = useRef<HTMLCanvasElement>(null), was = useRef(acc), now = useRef(acc), keep = useRef(clear), go = useRef(() => {})
+export default function Blend({ acc, shape = 'up', deep, clear = 0.5, turn, className = 'absolute inset-0 h-full w-full' }: { acc: string; shape?: Shape; deep?: boolean; clear?: number; turn?: boolean; className?: string }) {
+  const ref = useRef<HTMLCanvasElement>(null), was = useRef(acc), bg = wash(acc, shape, deep, clear)
   useEffect(() => {
-    const c = ref.current!, g = c.getContext('2d')!, box = c.parentElement!
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const from = was.current, c = ref.current; was.current = acc
+    if (!turn || !c || from === acc || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const box = c.parentElement!, g = c.getContext('2d')!, w0 = box.clientWidth
+    fitCells(c, w0, box.clientHeight)
+    const w = c.width, h = c.height, s0 = shape === 'right' ? Math.min(0.9, clear > 1 ? Math.max(0.5, clear / w0) : clear) : 0, t = ladder(from)
+    /* the old colour is laid over the new one and its cells drop away from the left */
+    const grad = shape === 'right' ? g.createLinearGradient(w * s0, 0, w, 0) : g.createLinearGradient(0, 0, 0, h)
+    grad.addColorStop(0, shape === 'right' ? `${t[6]}00` : t[5]); grad.addColorStop(0.55, t[5]); grad.addColorStop(1, t[3])
+    g.fillStyle = grad; g.fillRect(0, 0, w, h)
+    const base = g.getImageData(0, 0, w, h), alpha = base.data.filter((_, i) => i % 4 === 3)
     let raf = 0
-    const draw = (k: number) => {
-      const w = c.width, h = c.height, im = g.createImageData(w, h), d = im.data, a = ladder(was.current).map(px), b = ladder(now.current).map(px), m = Math.min(w, h), s0 = Math.min(0.9, keep.current > 1 ? Math.max(0.5, keep.current / box.clientWidth) : keep.current)
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        const u = (x + 0.5) / w, v = (y + 0.5) / h, th = B[(y % 8) * 8 + (x % 8)]
-        let t: number, on = 1
-        if (shape === 'up') t = 1.02 - v * 1.02 + (u - 0.5) * 0.16
-        else if (shape === 'right') { const e = (u - s0) / (1 - s0); on = e * 1.5 - 0.06 - Math.sin(v * 3.1) * 0.12; t = 0.96 - Math.max(0, e) * 0.62 + (0.5 - v) * 0.3 }
-        else {
-          const qx = (x - w * 0.5) / m, qy = (y - h * 0.62) / m, r = Math.hypot(qx, qy) + 1e-3, s = Math.log(r) / 0.64 - Math.atan2(qy, qx) / 6.2832, f = s - Math.floor(s)
-          t = (0.1 + Math.sin(f * 3.1416) * 0.62 + (-qy / r) * 0.22 - qx * 0.12) * Math.min(1, f * 5 + 0.2)
-        }
-        if (deep) t = 0.08 + t * 0.56
-        const i = (y * w + x) * 4
-        if (on < B[((y + 3) % 8) * 8 + ((x + 5) % 8)]) continue
-        const n = Math.min(0.999, Math.max(0, t)) * 6, q = Math.min(6, Math.floor(n) + (n % 1 > th ? 1 : 0)), C = (k * 1.5 - u * 0.5 > th ? b : a)[q]
-        d[i] = C[0]; d[i + 1] = C[1]; d[i + 2] = C[2]; d[i + 3] = 255
-      }
-      g.putImageData(im, 0, 0)
+    const t0 = performance.now(), step = (now: number) => {
+      const k = Math.min(1, (now - t0) / 620)
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = (x / w - s0) / (1 - s0); base.data[(y * w + x) * 4 + 3] = k * 1.7 - u * 0.7 > B[(y % 8) * 8 + (x % 8)] ? 0 : alpha[y * w + x] }
+      g.putImageData(base, 0, 0)
+      if (k < 1) raf = requestAnimationFrame(step); else g.clearRect(0, 0, w, h)
     }
-    const size = () => { if (!box.clientWidth) return; fitCells(c, box.clientWidth, box.clientHeight, cell); draw(1) }
-    go.current = () => {
-      cancelAnimationFrame(raf)
-      if (calm || was.current === now.current) { was.current = now.current; draw(1); return }
-      const t0 = performance.now(), step = (t: number) => { const k = Math.min(1, (t - t0) / 480); draw(k); if (k < 1) raf = requestAnimationFrame(step); else was.current = now.current }
-      raf = requestAnimationFrame(step)
-    }
-    size()
-    const ro = new ResizeObserver(size); ro.observe(box)
-    return () => { cancelAnimationFrame(raf); ro.disconnect() }
-  }, [shape, cell, deep])
-  useEffect(() => { keep.current = clear; go.current() }, [clear])
-  useEffect(() => { if (now.current === acc) return; was.current = now.current; now.current = acc; go.current() }, [acc])
-  return <span aria-hidden="true" className={`pointer-events-none block overflow-hidden ${className}`}><canvas ref={ref} className="block max-w-none" /></span>
+    step(t0); raf = requestAnimationFrame(step)
+    return () => { cancelAnimationFrame(raf); g.clearRect(0, 0, w, h) }
+    // `clear` only says where the text ends; it never starts a change by itself
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [acc, turn, shape])
+  return <span aria-hidden="true" className={`pointer-events-none block overflow-hidden ${className}`} style={{ background: bg } as CSSProperties}>{turn && <canvas ref={ref} className="block max-w-none" />}</span>
 }

@@ -54,7 +54,7 @@ Supersedes anything above that disagrees.
 
 ## Revision: daylight
 
-- **One dither.** `components/brand/dither.ts` holds the grid (3px cells, whole device pixels) and the ordered 8x8 threshold. Every cell is one tone from a fixed ladder. Canvases draw one pixel per cell and are enlarged, so nothing is blurred or cut. This replaces the earlier lacquer and halftone rendering of the shell.
+- **One dither.** `components/brand/dither.ts` holds the grid (2px cells, whole device pixels) and the ordered 8x8 threshold. Every cell is one tone from a fixed ladder. Canvases draw one pixel per cell and are enlarged, so nothing is blurred or cut. This replaces the earlier lacquer and halftone rendering of the shell.
 - **`Daylight`** is the page background on every route: a huge shallow shell, lit by one lamp that swings round as you scroll. Beige stays within three close tones. Do not put opaque page-coloured blocks over it.
 - **Night sections** carry `data-sky="night"` with `--dusk` and `--dawn` (pixels of transition). Pad the section by at least that much so no words sit in the transition. The shader supports three per page.
 - **Cards** pass `base` (four tones, dark end first) to `ShellStill`, so their gradient is dithered too.
@@ -67,3 +67,14 @@ Supersedes anything above that disagrees.
 - `ladder(acc)` gives its seven tones, `night(acc)` the same for dark scenes, `fill(acc)` a button gradient that keeps its label readable, `skin(acc, dark)` the CSS variables an app needs. Buttons use `--fill`, not `--acc`.
 - **`Blend`** paints a gradient in the dither. `clear` keeps it off the text beside it; `deep` keeps it dark enough for a white logo.
 - A visitor's gradient also recolours the shell in the hero, the product header and the closing scene (`ShellCanvas tones`). "Turbo provides" and the launch posters stay in Turbo's own colours.
+
+## Revision: quiet surfaces, lit scenes
+
+- **Where dither goes.** Three places: the hero and closing shells, the day-to-night fades, and a faint grain in the cream page. Never behind words, inside cards or on icons. The shell's `edge` keeps its dissolve short.
+- **Type.** Turbo Display is for the hero and the closing line only. Section titles are sentence case Schibsted Grotesk (`.t-section`, `.t-card`) with the explanation stacked under them (`Head`).
+- **Weight.** The text face is variable and runs light: section titles 540, card titles 560, buttons and labels 540, bold lead-ins 580, body 400. Turbo Display has one weight, so it stays rare.
+- **`Silk`** paints light studies, one per product, taken from the thing itself: rising ground (markets), turned brass (casino), floodlights (sportsbook), foil (packs), a fan of cards (poker), glass balls (lottery). `shell` is the inside of the Turbo shell, for One shell on wide screens. `quiet` keeps the light still under the words; it moves only under a mouse.
+- **One shell on phones** is six sheets tucked under each other, light at the top and dark at the bottom. No pattern per row.
+- **The opening** ends with the camera following the snail through the hollow of the O: solid letters, walls lit from the far side, the real page at the end coming into focus. No spiral. About a second.
+- **Glass.** The closing shell passes behind one frosted panel before the footer. It sits in `#cta`, because a backdrop filter cannot see out of a blended group.
+- **Navigation** is the ruled bar.

@@ -5,7 +5,7 @@ import clsx from 'clsx'
 export function Arrow({ className = 'h-4 w-4' }: { className?: string }) {
   return (
     <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" className={className}>
-      <path d="M2 8h11M8.500 3 13.500 8l-5 5" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="miter" />
+      <path d="M2 8h11M8.500 3 13.500 8l-5 5" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="miter" />
     </svg>
   )
 }

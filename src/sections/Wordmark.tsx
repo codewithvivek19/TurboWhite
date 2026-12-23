@@ -34,7 +34,7 @@ export default function Wordmark() {
   }, [])
   return (
     <div className="relative">
-      <RefractionWave className="absolute inset-x-0 bottom-0 top-[-60%] mix-blend-screen" />
+      <RefractionWave className="absolute inset-x-0 bottom-0 top-[-60%] mix-blend-screen [mask-image:linear-gradient(transparent,#000_38%)]" />
       <div ref={root} aria-hidden="true" onMouseEnter={() => dash.current()} className="relative mx-auto mt-2 w-[min(1560px,95vw)] overflow-hidden" style={{ aspectRatio: '1207 / 300' }}>
         {[0, 1, 2, 3].map((i) => <div key={i} className="sl-trail absolute inset-0 bg-[#ff6a1f] opacity-0" style={{ ...mask, filter: `blur(${2 + i * 2}px)` }} />)}
         <div className="sl-main absolute inset-0 origin-left" />

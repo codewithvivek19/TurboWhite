@@ -44,20 +44,20 @@ export function OpenMarket() {
           <div className={clsx('grid border-t sm:grid-cols-[minmax(0,1fr)_196px] lg:grid-cols-1 xl:grid-cols-[minmax(0,1fr)_196px]', LINE)}>
             <Pane className="!pb-4">
               <p className="text-[15.500px] font-semibold tracking-[-0.015em]">How far one Yes trade moves the price</p>
-              <svg viewBox="-38 -4 304 178" className="mt-3 w-full overflow-visible text-[13px] sm:text-[9px] lg:text-[12px] xl:text-[13px]" role="img" aria-label={`A $1,000 trade moves the price from ${open}% to ${Math.round(after(1000) * 100)}%`}>
+              <svg viewBox="-38 -4 304 178" className="mt-3 w-full overflow-visible text-[14px] sm:text-[9px] lg:text-[12px] xl:text-[14px]" role="img" aria-label={`A $1,000 trade moves the price from ${open}% to ${Math.round(after(1000) * 100)}%`}>
                 {[0, 0.5, 1].map((v) => <g key={v}><path d={`M0 ${Y(v)}H262`} stroke="var(--ln2)" strokeWidth="1" /><text x="-8" y={Y(v) + 4} textAnchor="end" fill="var(--c2)">{v * 100}%</text></g>)}
                 <path d={`${curve}L262 ${Y(0)}L0 ${Y(0)}Z`} fill="var(--at)" opacity=".1" /><path d={curve} fill="none" stroke="var(--at)" strokeWidth="2.500" strokeLinejoin="round" />
                 {TRADES.map((t) => <g key={t}><path d={`M${X(t)} ${Y(after(t))}V${Y(0)}`} stroke="var(--at)" strokeDasharray="2 4" /><rect x={X(t) - 4.5} y={Y(after(t)) - 4.5} width="9" height="9" fill="#16100e" stroke="var(--at)" strokeWidth="2.500" /><text x={X(t)} y="168" textAnchor={t === 100 ? 'end' : 'middle'} dx={t === 100 ? 12 : t === 1000 ? 10 : 0} fill="var(--c2)">{usd(t)}</text></g>)}
               </svg>
             </Pane>
             <dl className={clsx('grid grid-cols-3 border-t sm:max-lg:grid-cols-1 sm:max-lg:border-l sm:max-lg:border-t-0 xl:grid-cols-1 xl:border-l xl:border-t-0', LINE)}>
-              {TRADES.map((t, i) => <div key={t} className={clsx('flex flex-col justify-center px-4 py-3 sm:px-5', LINE, i && 'border-l sm:max-lg:border-l-0 sm:max-lg:border-t xl:border-l-0 xl:border-t')}><dt className="text-[14px] text-[var(--c2)]">After {usd(t)}</dt><dd className="mt-0.5 text-[21px] font-bold leading-none tracking-[-0.04em] tabular-nums">{Math.round(after(t) * 100)}%</dd></div>)}
+              {TRADES.map((t, i) => <div key={t} className={clsx('flex flex-col justify-center px-4 py-3 sm:px-5', LINE, i && 'border-l sm:max-lg:border-l-0 sm:max-lg:border-t xl:border-l-0 xl:border-t')}><dt className="text-[15px] text-[var(--c2)]">After {usd(t)}</dt><dd className="mt-0.5 text-[21px] font-bold leading-none tracking-[-0.04em] tabular-nums">{Math.round(after(t) * 100)}%</dd></div>)}
             </dl>
           </div>
         </div>
         <div className={clsx('flex min-w-0 flex-col bg-[var(--s1)] max-lg:border-t lg:border-l', LINE)}>
           <Pane className="!p-5">
-            <p className="text-[14.500px] font-medium text-[var(--c2)]">What players see</p>
+            <p className="text-[15.500px] font-medium text-[var(--c2)]">What players see</p>
             <div className="mt-3 rounded-[10px] bg-[#fff] p-4 text-[#17130f] shadow-[0_14px_26px_-16px_rgba(60,30,10,.45),0_0_0_1px_rgba(60,30,10,.07)]">
               <p className="flex items-center gap-2 text-[13.500px] font-semibold"><BrandMark brand={{ ...brand, dark: false }} className="h-4 w-4" /><span className="truncate">{brand.name}</span></p>
               <p className="mt-3 line-clamp-3 text-[17px] font-bold leading-[1.22] tracking-[-0.03em]">{q || 'Your question'}</p>
@@ -69,7 +69,7 @@ export function OpenMarket() {
             <div className={clsx('flex items-baseline justify-between gap-3 border-b py-3', LINE)}><dt className="text-[var(--c2)]">Most the house can lose</dt><dd className="font-bold tabular-nums">{usd(risk)}</dd></div>
             <div className={clsx('flex items-baseline justify-between gap-3 border-b py-3', LINE)}><dt className="text-[var(--c2)]">Fees on $10,000 traded</dt><dd className="font-bold tabular-nums">{usd(10000 * fee / 100)}</dd></div>
           </dl>
-          <ul className="space-y-3 p-5 text-[14.500px] font-medium leading-tight">{checks.map(([t, y]) => <li key={t} className="flex items-center gap-2.5">{y ? <Check className="h-[18px] w-[18px] shrink-0 text-[#4fd39a]" strokeWidth={3} /> : <CircleAlert className="h-[18px] w-[18px] shrink-0 text-[#ffa24d]" strokeWidth={2.400} />}{t}</li>)}</ul>
+          <ul className="space-y-3 p-5 text-[15.500px] font-medium leading-tight">{checks.map(([t, y]) => <li key={t} className="flex items-center gap-2.5">{y ? <Check className="h-[18px] w-[18px] shrink-0 text-[#4fd39a]" strokeWidth={3} /> : <CircleAlert className="h-[18px] w-[18px] shrink-0 text-[#ffa24d]" strokeWidth={2.400} />}{t}</li>)}</ul>
         </div>
       </div>
     </>
@@ -103,13 +103,13 @@ export function Withdrawal({ set, done }: { set: (n: number) => void; done: Reco
             <li key={x.n} className={clsx('border-b last:max-lg:border-b-0', LINE)}><button type="button" aria-pressed={i === n} onClick={() => setI(n)} className={clsx('relative grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3.5 px-4 py-3.5 text-left transition-colors sm:px-7', i === n ? 'bg-[var(--s1)]' : 'hover:bg-[var(--s0)]')}>
               {i === n && <motion.span layoutId="payrow" transition={spring} className="absolute inset-y-0 left-0 w-[3px] bg-[var(--at)]" />}
               <Face n={x.k} c={x.c} className="h-9 w-9 text-[12.500px]" />
-              <span className="min-w-0"><span className="block truncate text-[15.500px] font-semibold leading-tight">{x.n}</span><span className="mt-0.5 block truncate text-[14px] text-[var(--c2)]">{x.m}, {x.ago} ago</span></span>
+              <span className="min-w-0"><span className="block truncate text-[15.500px] font-semibold leading-tight">{x.n}</span><span className="mt-0.5 block truncate text-[15px] text-[var(--c2)]">{x.m}, {x.ago} ago</span></span>
               <span className="text-right"><span className="block text-[16px] font-bold leading-tight tabular-nums">{usd(x.a)}</span>
-                {s[n] ? <span className={clsx('mt-0.5 block text-[14px] font-semibold', s[n] === 'ok' ? 'text-[#6fdcae]' : 'text-[#ff9a8a]')}>{s[n] === 'ok' ? 'Approved' : 'On hold'}</span>
+                {s[n] ? <span className={clsx('mt-0.5 block text-[15px] font-semibold', s[n] === 'ok' ? 'text-[#6fdcae]' : 'text-[#ff9a8a]')}>{s[n] === 'ok' ? 'Approved' : 'On hold'}</span>
                   : <span className="mt-1.5 flex items-center justify-end gap-2 text-[13.500px] font-semibold tabular-nums text-[var(--c2)]">Risk {risk}<span className="h-[5px] w-10 bg-[var(--s3)]"><span className="block h-full" style={{ width: `${risk}%`, background: heat(risk) }} /></span></span>}</span>
             </button></li>
           ) })}
-          <li className="hidden px-6 py-5 text-[14.500px] leading-snug text-[var(--c2)] lg:block">Payouts under your own limit and risk score go out on their own. Only these need a person.</li>
+          <li className="hidden px-6 py-5 text-[15.500px] leading-snug text-[var(--c2)] lg:block">Payouts under your own limit and risk score go out on their own. Only these need a person.</li>
         </ul>
         <Pane>
           <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2"><p className="text-[40px] font-semibold leading-none tracking-[-0.055em] tabular-nums">{usd(p.a)}</p><p className="text-right text-[15px] font-semibold" style={{ color: heat(r) }}><span className="text-[26px] font-semibold tracking-[-0.04em] tabular-nums">{r}</span> risk score</p></div>
@@ -117,13 +117,13 @@ export function Withdrawal({ set, done }: { set: (n: number) => void; done: Reco
 
           {/* what the score is made of, on the scale it is read against */}
           <div className="mt-5 flex h-3 w-full gap-[2px] overflow-hidden bg-[var(--s2)]" aria-hidden="true">{p.s.map((v, n) => <motion.span key={WHY[n]} initial={false} animate={{ width: `${v}%` }} transition={spring} className="h-full" style={{ background: heat(r), opacity: 1 - n * 0.2 }} />)}</div>
-          <dl className="mt-2.5 grid grid-cols-4 gap-2 text-[14px]">{p.s.map((v, n) => <div key={WHY[n]}><dt className="flex items-center gap-1.5 text-[var(--c2)]"><span className="h-2 w-2 shrink-0" style={{ background: heat(r), opacity: 1 - n * 0.2 }} />{WHY[n]}</dt><dd className="font-bold tabular-nums">{v}</dd></div>)}</dl>
+          <dl className="mt-2.5 grid grid-cols-4 gap-2 text-[15px]">{p.s.map((v, n) => <div key={WHY[n]}><dt className="flex items-center gap-1.5 text-[var(--c2)]"><span className="h-2 w-2 shrink-0" style={{ background: heat(r), opacity: 1 - n * 0.2 }} />{WHY[n]}</dt><dd className="font-bold tabular-nums">{v}</dd></div>)}</dl>
 
-          <p className="mt-6 flex justify-between text-[14.500px] font-medium text-[var(--c2)]">Money in and out, twelve weeks</p>
+          <p className="mt-6 flex justify-between text-[15.500px] font-medium text-[var(--c2)]">Money in and out, twelve weeks</p>
           <div className="relative mt-2 flex h-[68px] items-center gap-[3px]" aria-hidden="true"><span className="absolute inset-x-0 top-1/2 border-t border-[var(--s4)]" />{p.f.map((v, n) => <span key={n} className="relative h-full flex-1"><motion.span initial={false} animate={{ height: `${Math.abs(v) / 160 * 48}%` }} transition={spring} className={clsx('absolute inset-x-0', v < 0 ? 'top-1/2' : 'bottom-1/2')} style={{ background: v < 0 ? 'var(--at)' : 'var(--s4)' }} /></span>)}</div>
-          <p className="mt-1 flex gap-4 text-[14px] text-[var(--c2)]"><span className="flex items-center gap-1.5"><span className="h-2 w-2 bg-[var(--s4)]" />Deposits</span><span className="flex items-center gap-1.5"><span className="h-2 w-2 bg-[var(--at)]" />Withdrawals</span></p>
+          <p className="mt-1 flex gap-4 text-[15px] text-[var(--c2)]"><span className="flex items-center gap-1.5"><span className="h-2 w-2 bg-[var(--s4)]" />Deposits</span><span className="flex items-center gap-1.5"><span className="h-2 w-2 bg-[var(--at)]" />Withdrawals</span></p>
 
-          <ul className="mt-5 grid sm:grid-cols-2 sm:gap-x-6">{p.e.map(([a, b, y, I]) => <li key={a} className={clsx('flex items-center gap-3 border-t py-3 text-[15px]', LINE)}><I className="h-[19px] w-[19px] shrink-0 text-[var(--c2)]" strokeWidth={1.800} /><span className="min-w-0 flex-1 font-semibold leading-tight">{a}<span className="mt-0.5 block text-[14px] font-normal leading-snug text-[var(--c2)]">{b}</span></span>{y ? <Check className="h-[18px] w-[18px] shrink-0 text-[#4fd39a]" strokeWidth={3} /> : <CircleAlert className="h-[18px] w-[18px] shrink-0 text-[#ffa24d]" strokeWidth={2.400} />}</li>)}</ul>
+          <ul className="mt-5 grid sm:grid-cols-2 sm:gap-x-6">{p.e.map(([a, b, y, I]) => <li key={a} className={clsx('flex items-center gap-3 border-t py-3 text-[15px]', LINE)}><I className="h-[19px] w-[19px] shrink-0 text-[var(--c2)]" strokeWidth={1.800} /><span className="min-w-0 flex-1 font-semibold leading-tight">{a}<span className="mt-0.5 block text-[15px] font-normal leading-snug text-[var(--c2)]">{b}</span></span>{y ? <Check className="h-[18px] w-[18px] shrink-0 text-[#4fd39a]" strokeWidth={3} /> : <CircleAlert className="h-[18px] w-[18px] shrink-0 text-[#ffa24d]" strokeWidth={2.400} />}</li>)}</ul>
           <div className={clsx('flex flex-wrap gap-2 border-t pt-4', LINE)}>{!st ? <><B onClick={() => mark('ok')}>Approve payout</B><B ghost onClick={() => mark('no')}>Hold and ask</B></> : <B ghost onClick={() => mark(undefined)}>{st === 'ok' ? 'Approved. Undo' : 'On hold. Undo'}</B>}</div>
         </Pane>
       </div>
@@ -148,12 +148,12 @@ export function Protect() {
       <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="min-w-0">
           <Pane>
-            <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-[15.500px] font-semibold tracking-[-0.015em]">Deposits by week<span className="text-[14.500px] font-medium text-[var(--c2)]">{over ? `${over} of 8 over this limit` : 'All within this limit'}</span></p>
+            <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-[15.500px] font-semibold tracking-[-0.015em]">Deposits by week<span className="text-[15.500px] font-medium text-[var(--c2)]">{over ? `${over} of 8 over this limit` : 'All within this limit'}</span></p>
             <div className="relative mt-5 h-[168px]" role="img" aria-label={`Weekly deposits against a limit of $${lim}. ${over} of 8 weeks are over it.`}>
               <div className="absolute inset-0 flex items-end gap-2 sm:gap-3">{WK.map((w, i) => { const o = sum(w) > lim; return <span key={i} className="flex flex-1 flex-col-reverse gap-[2px] transition-opacity duration-300" style={{ height: `${(sum(w) / 400) * 100}%`, opacity: o ? 1 : 0.42 }}>{w.map((v, k) => <span key={k} style={{ flex: v, background: SHADE[k] }} />)}</span> })}</div>
               <motion.span className="absolute inset-x-0 border-t-2 border-dashed border-[var(--c1)]" animate={{ bottom: `${(lim / 400) * 100}%` }} initial={false} transition={spring}><span className="absolute -top-[14px] right-0 bg-[var(--c1)] px-2 py-[2px] text-[13.500px] font-semibold tabular-nums text-[#16100e]">${lim}</span></motion.span>
             </div>
-            <p className={clsx('mt-3 flex gap-5 border-t pt-3 text-[14px] text-[var(--c2)]', LINE)}>{['Sportsbook', 'Poker', 'Lottery'].map((t, k) => <span key={t} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5" style={{ background: SHADE[k] }} />{t}</span>)}</p>
+            <p className={clsx('mt-3 flex gap-5 border-t pt-3 text-[15px] text-[var(--c2)]', LINE)}>{['Sportsbook', 'Poker', 'Lottery'].map((t, k) => <span key={t} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5" style={{ background: SHADE[k] }} />{t}</span>)}</p>
           </Pane>
           <Pane className={clsx('border-t', LINE)}>
             <p className="text-[15.500px] font-semibold tracking-[-0.015em]">When Sam plays</p>
@@ -171,7 +171,7 @@ export function Protect() {
           </div>
           <Pane>
             <p className="text-[15.500px] font-semibold tracking-[-0.015em]">{brk ? 'Stopped everywhere' : 'Applies everywhere'}</p>
-            <ul className={clsx('mt-3 grid grid-cols-2 border-l border-t', LINE)}>{products.map((x) => <li key={x.slug} className={clsx('flex items-center gap-2.5 border-b border-r bg-[var(--s0)] px-3 py-3 text-[14.500px] font-semibold leading-tight', LINE)}><Glyph flat slug={x.slug} tone={brk ? 'var(--s4)' : 'color-mix(in oklab, var(--at) 62%, #16100e)'} className={clsx('h-7 w-7 shrink-0 transition-opacity', brk && 'opacity-45')} /><span className="min-w-0">{x.name}<span className={clsx('block text-[13.500px] font-medium', brk ? 'text-[#ff9a8a]' : 'text-[#6fdcae]')}>{brk ? 'Closed' : `$${lim} shared`}</span></span></li>)}</ul>
+            <ul className={clsx('mt-3 grid grid-cols-2 border-l border-t', LINE)}>{products.map((x) => <li key={x.slug} className={clsx('flex items-center gap-2.5 border-b border-r bg-[var(--s0)] px-3 py-3 text-[15.500px] font-semibold leading-tight', LINE)}><Glyph slug={x.slug} tone={brk ? 'var(--s4)' : 'color-mix(in oklab, var(--at) 62%, #16100e)'} className={clsx('h-7 w-7 shrink-0 transition-opacity', brk && 'opacity-45')} /><span className="min-w-0">{x.name}<span className={clsx('block text-[13.500px] font-medium', brk ? 'text-[#ff9a8a]' : 'text-[#6fdcae]')}>{brk ? 'Closed' : `$${lim} shared`}</span></span></li>)}</ul>
           </Pane>
         </div>
       </div>
@@ -196,7 +196,7 @@ export function Promo() {
           <div className={clsx('grid grid-cols-3 border-b', LINE)} role="group" aria-label="Who gets it">
             {SEG.map(([t, c, d], i) => <button key={t} type="button" aria-pressed={g === i} onClick={() => edit(() => setG(i))} className={clsx('relative flex flex-col px-3 py-4 text-left transition-colors sm:px-7', LINE, i && 'border-l', g === i ? 'bg-[var(--s1)]' : 'hover:bg-[var(--s0)]')}>
               {g === i && <motion.span layoutId="seg" transition={spring} className="absolute inset-x-0 top-0 h-[3px] bg-[var(--at)]" />}
-              <span className="block text-[14.500px] font-semibold leading-tight sm:text-[15px]">{t}</span><span className="mt-auto block pt-2 text-[24px] sm:text-[28px] font-semibold leading-none tracking-[-0.05em] tabular-nums">{c.toLocaleString('en-US')}</span><span className="mt-2 hidden text-[14px] leading-snug text-[var(--c2)] sm:block">{d}</span>
+              <span className="block text-[15.500px] font-semibold leading-tight sm:text-[15px]">{t}</span><span className="mt-auto block pt-2 text-[24px] sm:text-[28px] font-semibold leading-none tracking-[-0.05em] tabular-nums">{c.toLocaleString('en-US')}</span><span className="mt-2 hidden text-[15px] leading-snug text-[var(--c2)] sm:block">{d}</span>
             </button>)}
           </div>
           <Pane className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
@@ -205,12 +205,12 @@ export function Promo() {
           </Pane>
           <Pane className={clsx('border-t', LINE)}>
             <p className="text-[15.500px] font-semibold tracking-[-0.015em]">Who it reaches</p>
-            <ul className="mt-3 space-y-2.5">{steps.map(([t, c], k) => <li key={t} className="grid grid-cols-[112px_minmax(0,1fr)_52px] items-center gap-3 text-[14.500px] sm:grid-cols-[130px_minmax(0,1fr)_60px]"><span className="text-[var(--c2)]">{t}</span><span className="block h-7 bg-[var(--s2)]"><motion.span initial={false} animate={{ width: `${(c / 1180) * 100}%` }} transition={spring} className="block h-full" style={{ background: SHADE[2 - k] }} /></span><span className="text-right text-[16px] font-bold tabular-nums">{c.toLocaleString('en-US')}</span></li>)}</ul>
-            <p className="mt-4 flex items-start gap-2.5 text-[14.500px] leading-snug text-[var(--c2)]"><ShieldCheck className="h-[19px] w-[19px] shrink-0 text-[#4fd39a]" strokeWidth={2} />{out} players on a break or at their limit are left out.</p>
+            <ul className="mt-3 space-y-2.5">{steps.map(([t, c], k) => <li key={t} className="grid grid-cols-[112px_minmax(0,1fr)_52px] items-center gap-3 text-[15.500px] sm:grid-cols-[130px_minmax(0,1fr)_60px]"><span className="text-[var(--c2)]">{t}</span><span className="block h-7 bg-[var(--s2)]"><motion.span initial={false} animate={{ width: `${(c / 1180) * 100}%` }} transition={spring} className="block h-full" style={{ background: SHADE[2 - k] }} /></span><span className="text-right text-[16px] font-bold tabular-nums">{c.toLocaleString('en-US')}</span></li>)}</ul>
+            <p className="mt-4 flex items-start gap-2.5 text-[15.500px] leading-snug text-[var(--c2)]"><ShieldCheck className="h-[19px] w-[19px] shrink-0 text-[#4fd39a]" strokeWidth={2} />{out} players on a break or at their limit are left out.</p>
           </Pane>
           <dl className={clsx('grid grid-cols-2 border-t', LINE)}>
-            <Pane className="!py-5"><dt className="text-[14.500px] text-[var(--c2)]">Likely cost</dt><dd className="mt-1.5 text-[34px] font-semibold leading-none tracking-[-0.055em] tabular-nums">{usd(claim * v)}</dd></Pane>
-            <Pane className={clsx('border-l !py-5', LINE)}><dt className="text-[14.500px] text-[var(--c2)]">Most it can cost</dt><dd className="mt-1.5 text-[34px] font-semibold leading-none tracking-[-0.055em] tabular-nums text-[var(--c2)]">{usd(n * v)}</dd></Pane>
+            <Pane className="!py-5"><dt className="text-[15.500px] text-[var(--c2)]">Likely cost</dt><dd className="mt-1.5 text-[34px] font-semibold leading-none tracking-[-0.055em] tabular-nums">{usd(claim * v)}</dd></Pane>
+            <Pane className={clsx('border-l !py-5', LINE)}><dt className="text-[15.500px] text-[var(--c2)]">Most it can cost</dt><dd className="mt-1.5 text-[34px] font-semibold leading-none tracking-[-0.055em] tabular-nums text-[var(--c2)]">{usd(n * v)}</dd></Pane>
           </dl>
         </div>
         {/* the message as it lands on a lock screen */}
@@ -218,10 +218,10 @@ export function Promo() {
           <span className="absolute inset-0 transition-colors duration-700" style={{ background: `radial-gradient(120% 70% at 50% 108%, ${brand.acc}, transparent 70%)` }} aria-hidden="true" />
           <div className="relative text-center"><p className="text-[16px] font-medium text-white/85">Friday</p><p className="text-[68px] font-semibold leading-none tracking-[-0.05em] tabular-nums">17:00</p></div>
           <div className="relative mt-auto rounded-[20px] bg-white/[.94] p-3.5 text-[#17130f] shadow-[0_20px_34px_-16px_rgba(0,0,0,.7)]">
-            <div className="flex gap-3"><span className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[10px]"><Blend acc={brand.acc} cell={2} deep /><BrandMark brand={brand} ink="#fff" className="relative h-[22px] w-[22px]" /></span>
-              <div className="min-w-0 flex-1"><p className="flex justify-between gap-2 text-[14px]"><span className="truncate font-semibold">{brand.name}</span><span className="text-[#6a635c]">now</span></p><p className="mt-0.5 text-[15px] font-semibold leading-snug tracking-[-0.015em]">Your ${v} free bet is ready</p><p className="text-[14.500px] leading-snug text-[#3f3833]">Use it on any match until Sunday.</p></div></div>
+            <div className="flex gap-3"><span className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[10px]"><Blend acc={brand.acc} deep /><BrandMark brand={brand} ink="#fff" className="relative h-[22px] w-[22px]" /></span>
+              <div className="min-w-0 flex-1"><p className="flex justify-between gap-2 text-[15px]"><span className="truncate font-semibold">{brand.name}</span><span className="text-[#6a635c]">now</span></p><p className="mt-0.5 text-[15px] font-semibold leading-snug tracking-[-0.015em]">Your ${v} free bet is ready</p><p className="text-[15.500px] leading-snug text-[#3f3833]">Use it on any match until Sunday.</p></div></div>
           </div>
-          <p className="relative mt-4 text-center text-[14.500px] font-medium text-white/85">What {n.toLocaleString('en-US')} players get</p>
+          <p className="relative mt-4 text-center text-[15.500px] font-medium text-white/85">What {n.toLocaleString('en-US')} players get</p>
         </div>
       </div>
     </>

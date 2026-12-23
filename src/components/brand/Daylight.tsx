@@ -35,25 +35,27 @@ void main(){
   /* how dark: inside a night, with the shell's own curves bending the line where it starts */
   float dark=0.;
   for(int i=0;i<3;i++){ vec4 z=uNight[i]; if(z.y<=z.x) continue;
-    float y=P.y+tube*130.+drift*260.;
+    float y=P.y+tube*110.+drift*200.;
     float d=smoothstep(z.x,z.y,y)*(1.-smoothstep(z.z,z.w,y)); dark=max(dark,d); }
-  float day=7.+clamp(.72+tube*1.5+drift*1.25+pool*.62-.2+hand*.7,0.,1.999);
-  float night=clamp(.1+tube*.85+drift*1.2+pool*.75+hand*1.1,0.,2.1);
+  /* by day the shell is a watermark on the empty side of the page; the words stand on plain cream */
+  float side=smoothstep(.62,1.,P.x/vw)*step(700.,vw);
+  float day=7.+clamp(1.-side*(.1+max(0.,-tube*1.5-drift*.8))+side*max(0.,tube*1.1+pool*.2-.2),0.,1.999);
+  float night=clamp(tube*.7+drift*.7+pool*.5-.12+hand*.8,0.,1.3);
   float lv=mix(day,night,dark);
   float i=floor(lv)+step(th,fract(lv));
   vec3 c=uT[0]; c=i<.5?uT[0]:i<1.5?uT[1]:i<2.5?uT[2]:i<3.5?uT[3]:i<4.5?uT[4]:i<5.5?uT[5]:i<6.5?uT[6]:i<7.5?uG[0]:i<8.5?uG[1]:uG[2];
   gl_FragColor=vec4(c,1.);
 }`
 /* night up to first light; the last three rungs are the page itself and change with the hour */
-const TONES = ['#16100e', '#26130f', '#4a1812', '#8f2410', '#d8430c', '#f7862a', '#ffc078', '#f0e6dd', '#f6f0eb', '#fffcf8']
-const MORNING = ['#ede4dc', '#f6f0eb', '#fffdfa'], EVENING = ['#f6d9b4', '#fbe9d3', '#fff6e9']
+const TONES = ['#16100e', '#26130f', '#4a1812', '#8f2410', '#d8430c', '#f7862a', '#ffc078', '#f0e6dd', '#faf7f2', '#fffcf8']
+const MORNING = ['#f1e9df', '#faf7f2', '#fffefc'], EVENING = ['#f7e0c4', '#faf5ec', '#fffaf2']
 
 export default function Daylight() {
   const ref = useRef<HTMLCanvasElement>(null), { pathname } = useLocation()
   useEffect(() => {
     const c = ref.current!, gl = c.getContext('webgl', { alpha: false, antialias: false })
     const pr = gl && program(gl, FRAG)
-    if (!gl || !pr) return
+    if (!gl || !pr) { document.documentElement.classList.add('no-gl'); return }
     const u = (n: string) => gl.getUniformLocation(pr, n), calm = matchMedia('(prefers-reduced-motion: reduce)').matches
     const U = { res: u('uRes'), cell: u('uCell'), time: u('uTime'), scroll: u('uScroll'), day: u('uDay'), night: u('uNight'), ptr: u('uPtr'), t: u('uT'), g: u('uG') }
     gl.uniform3fv(U.t, TONES.slice(0, 9).flatMap(rgb))

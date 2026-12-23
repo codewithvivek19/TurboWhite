@@ -32,11 +32,11 @@ function studio(r: WebGLRenderer) {
     const m = new Mesh(new PlaneGeometry(w, h), mat)
     m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m)
   }
-  box(-7, 2, 2.5, 3.4, 15, '#ffffff', 11, 1.6)      /* key strip, left */
-  box(7, 1, 1.6, 2.2, 15, '#ffe9d6', 9, 1.6)        /* rim strip, right, a little warm */
+  box(-7, 2, 2.5, 3, 15, '#ffffff', 14, 1.9)      /* key strip, left */
+  box(7, 1, 1.6, 2, 15, '#ffdcbc', 13, 1.9)        /* rim strip, right, a little warm */
   box(0, 8, -0.5, 16, 5, '#ffffff', 4.6, 1.3)       /* overhead */
   box(7, 0.5, -4.5, 4, 15, '#fff1e4', 3.4, 1.5); box(-7, 0.5, -4.5, 4, 15, '#ffffff', 3.4, 1.5); box(0, 7, -5, 14, 4, '#ffffff', 3, 1.4) /* behind: these are what the side rails see */
-  box(0, -8, -1, 14, 4, '#ff9a5c', 0.8, 1.6)        /* the shell's colour coming up off the floor */
+  box(0, -8, -1, 14, 4, '#ff8a45', 1.7, 1.5)        /* the shell's colour coming up off the floor */
   box(0, 1, -9, 12, 9, '#ffffff', 2.2, 1.2); box(0, 5, 9, 12, 5, '#ffffff', 0.55, 1.6)
   const p = new PMREMGenerator(r), t = p.fromScene(s, 0.02).texture
   p.dispose(); return t
@@ -45,12 +45,12 @@ function studio(r: WebGLRenderer) {
 async function build() {
   const gl = document.createElement('canvas')
   const r = new WebGLRenderer({ canvas: gl, antialias: true, alpha: true, powerPreference: 'high-performance' })
-  r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.08; r.setClearColor(0, 0)
+  r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.12; r.setClearColor(0, 0)
   const scene = new Scene(); scene.environment = studio(r)
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder)
   const { scene: model } = await loader.loadAsync('/models/iphone-17-pro.glb')
 
-  const alu = new MeshStandardMaterial({ color: '#3d3d41', metalness: 1, roughness: 0.26 }), frost = new MeshStandardMaterial({ color: '#2b2b2e', metalness: 0.3, roughness: 0.46 })
+  const alu = new MeshStandardMaterial({ color: '#47464a', metalness: 1, roughness: 0.22 }), frost = new MeshStandardMaterial({ color: '#2b2b2e', metalness: 0.3, roughness: 0.46 })
   const std = (color: string, metalness: number, roughness: number) => new MeshStandardMaterial({ color, metalness, roughness })
   const black = std('#050506', 0.1, 0.28), hole = new MeshBasicMaterial({ color: '#000', side: DoubleSide, blending: NoBlending, transparent: true, opacity: 0, toneMapped: false })
   /* the front glass: black ink printed behind its border, as on the real thing, then clear over the display with only a sheen on top */
@@ -60,14 +60,14 @@ async function build() {
     vertexShader: 'uniform mat4 toRig; varying vec3 vN, vP, vL; void main(){ vL = (toRig * vec4(position, 1.)).xyz; vec4 p = modelViewMatrix * vec4(position, 1.); vP = p.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * p; }',
     /* one broad, soft sheen that slides across as the phone turns, and a lift at grazing angles */
     fragmentShader: `uniform vec3 mid, halfs; varying vec3 vN, vP, vL; void main(){ vec3 V = normalize(vP), N = normalize(vN); if (dot(V, N) > 0.) N = -N; vec3 R = reflect(V, N);
-      float s = (R.x + R.y * .5) * 1.15 + .1, sheen = exp(-s * s * 5.5) * .055 + exp(-(s - .62) * (s - .62) * 60.) * .03;
+      float s = (R.x + R.y * .5) * 1.15 + .1, sheen = exp(-s * s * 5.5) * .075 + exp(-(s - .62) * (s - .62) * 60.) * .05;
       float a = sheen + pow(1. - abs(dot(V, N)), 4.) * .16; 
       float r = halfs.x * .3; vec2 q = abs(vL.xy - mid.xy) - halfs.xy + r; float d = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r;
       float ink = smoothstep(-fwidth(d), 0., d); gl_FragColor = vec4(vec3(a) + vec3(.004) * ink, max(a, ink)); }`,
   })
   const lens = new MeshPhysicalMaterial({ color: '#05070d', roughness: 0.03, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, transparent: true, opacity: 0.42 })
   const MAT: Record<string, Material> = {
-    Anodized_aluminum: alu, Frosted_glass: frost, Plastic_antena: alu, Plastic_port: black, Camera_filter: std('#0a0c14', 0.5, 0.18), material: std('#ffe9a8', 0, 0.4), Glass_tint: frost,
+    Anodized_aluminum: alu, Frosted_glass: frost, Plastic_antena: alu, Plastic_port: black, Camera_filter: new MeshBasicMaterial({ color: '#030304' }), material: std('#ffe9a8', 0, 0.4), Glass_tint: frost,
     Metal_Screw: std('#b9b5b0', 1, 0.3), Plastic_LED: std('#f4efe6', 0, 0.35), Display_Frame: black, Camera_sapphire_miror: lens, Camera_mirror_filter: std('#020203', 0.2, 0.1),
     Camera_Lens: std('#0b1020', 0.6, 0.08), Metal_mesh: std('#1a1817', 0.9, 0.5), Glass: glass, OLED_off: new MeshBasicMaterial({ color: '#000' }), OLED: hole,
   }
