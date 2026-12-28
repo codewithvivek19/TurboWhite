@@ -5,7 +5,7 @@ import { demo, type Question } from '../asks'
 import Btn from '../components/ui/Btn'
 import Head from '../components/ui/Head'
 import Stage, { useRise } from '../components/brand/Stage'
-import PackOpen, { PackStill, usePackBrand, type Count } from '../components/brand/PackOpen'
+import PackOpen, { PACK_BRAND, PackStill, usePackBrand, type Count } from '../components/brand/PackOpen'
 import type { Moment } from '../components/brand/pack3d'
 import { ladder } from '../lib/brand'
 import { barHeight, shift } from '../lib/smooth'
@@ -57,8 +57,8 @@ function Run({ n, setN, play }: { n: number[]; setN: (f: (v: number[]) => number
 /** The last picture: a sealed pack on the paper with two of its cards tucked behind it, all in the visitor's brand. */
 const Laid = () => (
   <div className="pointer-events-none relative mx-auto h-[590px] max-w-[900px] sm:h-[650px]" aria-hidden="true">
-    {[0, 2].map((k) => <PackStill key={k} plain={`/pack/card-${k}.webp`} moment={{ tear: 1, off: 1, out: 1, turn: [1, 1, 1], only: k, rx: 0.04, ry: k ? -0.12 : 0.12 }} zoom={1} className={clsx('absolute left-1/2 top-[2%] h-[400px] sm:h-[496px] w-[380px] drop-shadow-[0_16px_16px_rgba(60,16,0,.42)] sm:w-[480px]', k ? '-translate-x-[18%] rotate-[13deg] sm:translate-x-[2%]' : '-translate-x-[82%] -rotate-[13deg] sm:-translate-x-[102%]')} />)}
-    <PackStill plain="/pack/pack.webp" moment={{ tear: 0, off: 0, out: 0, turn: [0, 0, 0], rx: 0.03, ry: 0.1 }} zoom={1.24} className="absolute inset-x-0 mx-auto h-[430px] w-full sm:h-[533px] max-w-[560px] drop-shadow-[0_22px_20px_rgba(60,16,0,.5)]" />
+    {[0, 2].map((k) => <PackStill key={k} plain={`/pack/card-${k}.webp`} moment={{ tear: 1, off: 1, out: 1, turn: [1, 1, 1], only: k, rx: 0.04, ry: k ? -0.12 : 0.12 }} zoom={1} className={clsx('absolute left-1/2 top-[2%] h-[400px] sm:h-[496px] w-[380px] drop-shadow-[0_16px_16px_rgba(8,3,10,.5)] sm:w-[480px]', k ? '-translate-x-[18%] rotate-[13deg] sm:translate-x-[2%]' : '-translate-x-[82%] -rotate-[13deg] sm:-translate-x-[102%]')} />)}
+    <PackStill plain="/pack/pack.webp" moment={{ tear: 0, off: 0, out: 0, turn: [0, 0, 0], rx: 0.03, ry: 0.1 }} zoom={1.24} className="absolute inset-x-0 mx-auto h-[430px] w-full sm:h-[533px] max-w-[560px] drop-shadow-[0_22px_20px_rgba(8,3,10,.6)]" />
   </div>
 )
 
@@ -97,7 +97,7 @@ export default function PackPage() {
 
       <section className="sec !pt-0"><div className="wrap"><Head title="You set the odds">Choose how many of each card go in. Players see the odds before they buy.</Head><Run n={n} setN={setN} play={flat ? undefined : open} /></div></section>
       <div className="[&>section]:!pt-0"><Questions items={FAQ} title="Questions to settle first" product="pack-ripping" /></div>
-      <Cta title="Put your name on it" body={flat ? 'Your packs and cards carry your name and colours. See how in a demo.' : 'Type a name and see it printed on a pack. Nothing is sent until you ask for a demo.'} to={to} show={<Laid />} />
+      <Cta title="Put your name on it" body={flat ? 'Your packs and cards carry your name and colours. See how in a demo.' : 'Type a name and see it printed on a pack. Nothing is sent until you ask for a demo.'} to={to} show={<Laid />} base={PACK_BRAND} />
     </article>
   )
 }

@@ -15,12 +15,12 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 export const SCREEN = { w: 300, h: 649 }, BACK = { w: 284, h: 430 }
 const DIST = 3.3
 export type Layers = { canvas: HTMLCanvasElement; screen: HTMLElement; back: HTMLElement; shadow: HTMLElement }
-export type View = { w: number; h: number; size: number; rx: number; ry: number; rz: number; dpr: number; day?: boolean }
+export type View = { w: number; h: number; size: number; rx: number; ry: number; rz: number; dpr: number; day?: boolean; /** the colour of the light behind it, if not our own orange */ glow?: string }
 
 const deg = Math.PI / 180
 
 /* Softboxes with a real falloff. A hard-edged light leaves a hard-edged patch on polished metal, which is what makes a render look cheap. */
-function studio(r: WebGLRenderer, day = false) {
+function studio(r: WebGLRenderer, day = false, glow?: string) {
   const s = new Scene(); s.background = new Color(day ? '#3a332e' : '#0d0c0c')
   const box = (x: number, y: number, z: number, w: number, h: number, c: string, i: number, soft = 1) => {
     const mat = new ShaderMaterial({
@@ -37,10 +37,10 @@ function studio(r: WebGLRenderer, day = false) {
     box(-7, 4, 3, 6, 11, '#ffffff', 5.5, 1.3); box(7, 0, 2, 5, 12, '#fff0e0', 2.2, 1.4); box(0, 8, 1, 14, 5, '#ffffff', 3.4, 1.3); box(0, -8, 1, 14, 5, '#ffe2c4', 1.4, 1.3); box(-7, 0, -3, 5, 14, '#ffe6cc', 2.4, 1.4); box(7, 0, -3, 5, 14, '#ffdcb8', 1.6, 1.4)
   } else {
   box(-7, 2, 2.5, 3, 15, '#ffe2c8', 8, 1.9)      /* key strip, left */
-  box(7, 1, 1.6, 2, 15, '#ff9a4d', 11, 1.9)        /* rim strip, right: the sun coming round the edge */
+  box(7, 1, 1.6, 2, 15, glow ?? '#ff9a4d', 11, 1.9)        /* rim strip, right: the sun coming round the edge */
   box(0, 8, -0.5, 16, 5, '#ffffff', 4.6, 1.3)       /* overhead */
-  box(7, 0.5, -4.5, 4, 15, '#ff7a24', 7, 1.5); box(-7, 0.5, -4.5, 4, 15, '#ff7a24', 7, 1.5); box(0, 7, -5, 14, 4, '#ffffff', 3, 1.4) /* behind: these are what the side rails see */
-  box(0, -8, -1, 14, 4, '#ff7a24', 3.4, 1.5)        /* and off the wet floor */
+  box(7, 0.5, -4.5, 4, 15, glow ?? '#ff7a24', 7, 1.5); box(-7, 0.5, -4.5, 4, 15, glow ?? '#ff7a24', 7, 1.5); box(0, 7, -5, 14, 4, '#ffffff', 3, 1.4) /* behind: these are what the side rails see */
+  box(0, -8, -1, 14, 4, glow ?? '#ff7a24', 3.4, 1.5)        /* and off the wet floor */
   box(0, 1, -9, 12, 9, '#ffffff', 2.2, 1.2); box(0, 5, 9, 12, 5, '#ffffff', 0.55, 1.6)
   }
   const p = new PMREMGenerator(r), t = p.fromScene(s, 0.02).texture
@@ -91,6 +91,7 @@ async function build() {
   at.OLED.getCenter(glass.uniforms.mid.value); at.OLED.getSize(glass.uniforms.halfs.value).multiplyScalar(0.5).subScalar(0.0006)
   return { r, gl, scene, night, day, rig, cam: new PerspectiveCamera(), oled: at.OLED, rear: at.Frosted_glass }
 }
+const tinted: Record<string, ReturnType<typeof studio>> = {}
 let kit: ReturnType<typeof build> | null = null
 export const loadPhone = () => (kit ??= build())
 type Kit = Awaited<ReturnType<typeof build>>
@@ -105,7 +106,7 @@ export function drawPhone(k: Kit, el: Layers, v: View) {
   const tall = v.h / v.size
   cam.fov = (2 * Math.atan(tall / 2 / DIST)) / deg; cam.aspect = v.w / v.h; cam.near = 1; cam.far = 8; cam.position.set(0, 0, DIST); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true)
   rig.setRotationFromEuler(new Euler(-v.rx * deg, v.ry * deg, -v.rz * deg)); rig.updateMatrixWorld(true)
-  k.scene.environment = v.day ? k.day : k.night
+  k.scene.environment = v.glow ? (tinted[v.glow] ??= studio(r, false, v.glow)) : v.day ? k.day : k.night
   r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setScissorTest(true); r.clear(); r.render(k.scene, cam)
   if (el.canvas.width !== W || el.canvas.height !== H) { el.canvas.width = W; el.canvas.height = H }
   const c = el.canvas.getContext('2d')!

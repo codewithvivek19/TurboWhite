@@ -2,7 +2,10 @@ import {
   ACESFilmicToneMapping, BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, Group, LatheGeometry, Mesh, MeshPhysicalMaterial, PerspectiveCamera, PlaneGeometry,
   PMREMGenerator, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, Texture, Vector2, Vector3, WebGLRenderer, CircleGeometry, TextureLoader,
 } from 'three'
+import { CanvasTexture } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import { blendOf, type Brand } from '../../lib/brand'
+import { markFonts, paintMark } from './markPaint'
 
 /**
  * The real objects of the trade, modelled at their true proportions and lit like a product photograph. Nothing here is a picture: geometry,
@@ -28,9 +31,10 @@ export const LIGHTS: Record<Light, { bg: string; exposure: number; box: [number,
   studio: { bg: '#1b1512', exposure: 1, key: ['#fff1e0', 2.6, -3, 5, 3], box: [[-5, 6, 4, 7, 5, '#ffffff', 9], [6, 2.5, 1, 1.6, 8, '#ffe9d2', 5], [0, 5, -6, 10, 3, '#fff3e6', 3], [0, -6, 3, 10, 5, '#6b4a38', 1], [-3.4, 2.6, 6.5, 5, 4.4, '#fff4ea', 0.85]] },
   day: { bg: '#b9b0a5', exposure: 0.92, key: ['#fff4e6', 2.4, -4, 6, 4], box: [[-7, 3, 2.5, 6, 9, '#ffffff', 7], [0, 8, 0, 9, 6, '#ffffff', 2.6], [7, 1, 2, 4, 8, '#fff2e2', 1.6], [0, -7, 0, 14, 10, '#f3e6d6', 0.9], [2, 1, 8, 5, 3, '#2a2320', -0.35]] },
 }
-export function room(r: WebGLRenderer, l: Light) {
+export function room(r: WebGLRenderer, l: Light, glow?: string) {
   const s = new Scene(), L = LIGHTS[l]; s.background = new Color(L.bg)
-  for (const [x, y, z, w, h, c, i] of L.box) {
+  for (const [x, y, z, w, h, c0, i] of L.box) {
+    const c = glow && c0.startsWith('#ff7') || glow && c0.startsWith('#ff6') ? glow : c0
     const m = new Mesh(new PlaneGeometry(w, h), new ShaderMaterial({
       side: DoubleSide, transparent: true, depthWrite: false,
       uniforms: { c: { value: new Color(c).multiplyScalar(Math.abs(i)) } },
@@ -101,14 +105,14 @@ export function card(bend = 0.042, front?: Texture, back?: Texture) {
 
 /* ── casino dice: 19 mm of clear cast acetate, sharp edges, pips drilled and filled flush. Light is followed through the block, bounce by bounce ── */
 const glassy = (light: Light) => new ShaderMaterial({
-  uniforms: { tint: { value: new Color('#ff3b10') }, sun: { value: light === 'sun' ? 1 : 0 }, exposure: { value: LIGHTS[light].exposure } },
+  uniforms: { tint: { value: new Color('#ff3b10') }, sun: { value: light === 'sun' ? 1 : 0 }, G: { value: new Vector3(1, 0.34, 0.09) }, D: { value: new Vector3(0.9, 0.055, 0.03) }, exposure: { value: LIGHTS[light].exposure } },
   vertexShader: 'varying vec3 vP, vN, vC; void main(){ vP = position; vN = normal; vC = (inverse(modelMatrix) * vec4(cameraPosition, 1.)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader: `
-    varying vec3 vP, vN, vC; uniform vec3 tint; uniform float sun, exposure; uniform mat4 modelMatrix;
+    varying vec3 vP, vN, vC; uniform vec3 tint, G, D; uniform float sun, exposure; uniform mat4 modelMatrix;
     /* the same set as the other objects stand in, written as a function of direction */
     float box(vec3 d, vec3 c, vec2 s){ vec3 n = normalize(-c), u = normalize(cross(vec3(0,1,0), n)), v = cross(n, u); float t = dot(c, n) / min(-1e-4, dot(d, n)) ; if (dot(d, n) > -1e-3) return 0.; vec3 h = d * t - c; vec2 q = abs(vec2(dot(h, u), dot(h, v))) / s; return smoothstep(1., .7, q.x) * smoothstep(1., .7, q.y); }
     vec3 sky(vec3 d){
-      vec3 a = vec3(.03,.016,.01) + vec3(1.,.34,.09) * (1.9 * exp(-3.2 * dot(d.xy - vec2(0.,-.05), d.xy - vec2(0.,-.05))) * smoothstep(.15, -.6, d.z) + .22 * smoothstep(.5, -.9, d.y)) + vec3(1.,.8,.62) * .16 * smoothstep(0., 1., d.z) + vec3(1.,.3,.05) * 5.2 * (box(d, vec3(-5,1.5,-4.5), vec2(3.2,4.6)) + box(d, vec3(5,1.5,-4.5), vec2(3.2,4.6))) + vec3(1.,.27,.04) * 1.6 * box(d, vec3(0,-6,-2.), vec2(6,3)) + vec3(1.,.9,.8) * 5. * box(d, vec3(-5,5,5), vec2(2.5,2)) + vec3(.8,.87,1.) * 1.3 * box(d, vec3(4.5,1,6), vec2(1.1,3));
+      vec3 a = vec3(.03,.016,.01) + G * (1.9 * exp(-3.2 * dot(d.xy - vec2(0.,-.05), d.xy - vec2(0.,-.05))) * smoothstep(.15, -.6, d.z) + .22 * smoothstep(.5, -.9, d.y)) + vec3(1.,.8,.62) * .16 * smoothstep(0., 1., d.z) + G * vec3(1.,.88,.56) * 5.2 * (box(d, vec3(-5,1.5,-4.5), vec2(3.2,4.6)) + box(d, vec3(5,1.5,-4.5), vec2(3.2,4.6))) + G * vec3(1.,.8,.45) * 1.6 * box(d, vec3(0,-6,-2.), vec2(6,3)) + vec3(1.,.9,.8) * 5. * box(d, vec3(-5,5,5), vec2(2.5,2)) + vec3(.8,.87,1.) * 1.3 * box(d, vec3(4.5,1,6), vec2(1.1,3));
       vec3 b = vec3(.5,.46,.41) + vec3(1.) * 5. * box(d, vec3(-7,3,2.5), vec2(3,4.5)) + vec3(1.) * 2. * box(d, vec3(0,8,.01), vec2(4.5,3)) + vec3(1.,.93,.86) * box(d, vec3(7,1,2), vec2(2,4));
       return mix(b, a, sun); }
     float pip(vec2 p, vec2 c){ return smoothstep(.092, .082, length(p - c)); }
@@ -123,18 +127,18 @@ const glassy = (light: Light) => new ShaderMaterial({
     void main(){
       vec3 V = normalize(vP - vC), N = normalize(vN); mat3 M = mat3(modelMatrix); float sc = length(M[0]); M /= sc;
       vec3 flat_ = step(max(abs(N.yzx), abs(N.zxy)), abs(N)) * sign(N); float F = fres(max(0., -dot(V, N)), 1.49);
-      vec3 col = sky(M * reflect(V, N)) * F, thr = vec3(1. - F), sig = -log(vec3(.9, .055, .03));
+      vec3 col = sky(M * reflect(V, N)) * F, thr = vec3(1. - F), sig = -log(D);
       float on = pips(vP, flat_);
       if (on > 0. && max(abs(N.x), max(abs(N.y), abs(N.z))) > .985) { vec3 w = M * N; vec3 lit = vec3(.93,.9,.84) * (sky(normalize(w + vec3(-.35,.35,.35))) * .16 + sky(w) * .07 + mix(vec3(.62), vec3(.46,.36,.28), sun)); col = mix(col, lit + sky(M * reflect(V, N)) * F, on); thr *= 1. - on; }
       vec3 p = vP, d = refract(V, N, 1. / 1.49);
       for (int i = 0; i < 5; i++) { vec3 n, q = far(p, d, n); float L = length(q - p); thr *= exp(-sig * L * .9); float k = pips(q, n);
-        col += thr * k * vec3(.95,.62,.5) * mix(vec3(.55), vec3(.42,.2,.1), sun); thr *= 1. - k; float c = dot(d, n), e = fres(c, 1. / 1.49);
+        col += thr * k * mix(vec3(.62), D, .4) * 1.25 * mix(vec3(.55), vec3(.42,.2,.1), sun); thr *= 1. - k; float c = dot(d, n), e = fres(c, 1. / 1.49);
         /* the arris catches a line of light */
         vec3 a = abs(q); float edge = smoothstep(.46, .5, a.x + a.y + a.z - max(a.x, max(a.y, a.z)) - min(a.x, min(a.y, a.z)));
         if (e < 1.) col += thr * (1. - e) * sky(M * refract(d, -n, 1.49)); col += thr * edge * tint * .07; thr *= e; p = q; d = reflect(d, n); if (max(thr.r, max(thr.g, thr.b)) < .02) break; }
       /* what little is left inside, and the haze of the acetate itself: a deep red that turns with the light */
-      vec3 wN = M * N; float up = .5 + .5 * dot(wN, normalize(vec3(-.35, .55, .75))); vec3 body = vec3(.4, .018, .016) * mix(.45 + .75 * up, .16 + .62 * up, sun) + sky(wN) * vec3(.3, .03, .02) * .16;
-      col += thr * vec3(.3, .02, .015); col = mix(col, body + sky(M * reflect(V, N)) * F, .58 * (1. - on));
+      vec3 wN = M * N; float up = .5 + .5 * dot(wN, normalize(vec3(-.35, .55, .75))); vec3 body = D * vec3(.444, .33, .53) * mix(.45 + .75 * up, .16 + .62 * up, sun) + sky(wN) * D * .32 * .5;
+      col += thr * D * .33; col = mix(col, body + sky(M * reflect(V, N)) * F, .58 * (1. - on));
       vec3 o = aces(col); gl_FragColor = vec4(mix(o * 12.92, 1.055 * pow(o, vec3(1. / 2.4)) - .055, step(.0031308, o)), 1.);
     }`,
 })
@@ -142,13 +146,42 @@ function die(light: Light) {
   const g = new Group(), a = new Mesh(new RoundedBoxGeometry(1, 1, 1, 5, 0.05), glassy(light)); a.scale.setScalar(0.62); g.add(a); return g
 }
 
+/* ── the operator's own set: the same pieces with their colour and logo printed where ours was, standing in a light of that colour ── */
+export type Dress = { glow: string; key: string; G: Vector3; D: Vector3; chip: Texture; edge: Texture; lotto: Texture }
+const dressed = new Map<string, Promise<Dress>>()
+/** Reprints everything orange in a texture, keeping its grain. */
+function reprint(t: Texture, to: Color, after?: (g: CanvasRenderingContext2D, w: number) => void) {
+  const im = t.image as HTMLImageElement, c = document.createElement('canvas'); c.width = im.width; c.height = im.height
+  const g = c.getContext('2d', { willReadFrequently: true })!; g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), a = d.data, [R, G, B] = [to.r, to.g, to.b].map((v) => v * 255)
+  for (let i = 0; i < a.length; i += 4) { const hi = Math.max(a[i], a[i + 1], a[i + 2]), lo = Math.min(a[i], a[i + 1], a[i + 2]), k = Math.min(1, Math.max(0, (hi - lo - 40) / 110)); if (k) { const v = hi / 238; a[i] += (R * v - a[i]) * k; a[i + 1] += (G * v - a[i + 1]) * k; a[i + 2] += (B * v - a[i + 2]) * k } }
+  g.putImageData(d, 0, 0); after?.(g, c.width)
+  const n = new CanvasTexture(c); n.colorSpace = SRGBColorSpace; n.anisotropy = 8; n.wrapS = t.wrapS; n.offset.copy(t.offset); return n
+}
+export function dressThings(b: Brand): Promise<Dress> {
+  const id = [b.acc, b.mark, b.name.trim().slice(0, 12)].join('|'); let d = dressed.get(id)
+  if (!d) {
+    d = (async () => {
+      const maps = [T('chip-c', true), T('chip-e', true), T('lotto-c', true)]; await Promise.all([markFonts(b), ...waits])
+      const run = blendOf(b.acc).run, raw = new Color(run[2]), hsl = { h: 0, s: 0, l: 0 }; raw.getHSL(hsl)
+      const grey = hsl.s < 0.2, lit = new Color().setHSL(hsl.h, grey ? 0.12 : Math.min(1, hsl.s * 1.15), grey ? 0.62 : 0.56), glow = '#' + lit.getHexString(), l = lit.clone(), top = Math.max(l.r, l.g, l.b)
+      const ink = new Color(b.acc), print = { r: 0, g: 0, b: 0 }; ink.getRGB(print, SRGBColorSpace); const P = new Color(); P.r = print.r; P.g = print.g; P.b = print.b
+      const D = new Vector3(l.r / top, l.g / top, l.b / top); D.set(Math.max(0.03, D.x ** 1.5 * 0.9), Math.max(0.03, D.y ** 1.5 * 0.9), Math.max(0.03, D.z ** 1.5 * 0.9))
+      return {
+        glow, key: '#' + lit.clone().lerp(new Color('#fff'), 0.6).getHexString(), G: new Vector3(l.r / top, l.g / top, l.b / top), D,
+        chip: reprint(maps[0], P, (g, w) => { const m = w * 0.27; g.fillStyle = '#efe8db'; g.beginPath(); g.arc(w / 2, w / 2, w * 0.232, 0, 7); g.fill(); g.drawImage(paintMark(b, 512, '#17120f'), w / 2 - m / 2, w / 2 - m / 2, m, m) }),
+        edge: reprint(maps[1], P), lotto: reprint(maps[2], P),
+      }
+    })(); dressed.set(id, d)
+  }
+  return d
+}
 /* ── the set ── */
 const DIST = 3.35
 async function build() {
   const r = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); r.toneMapping = ACESFilmicToneMapping; r.setClearColor(0, 0)
   const scene = new Scene(), key = new DirectionalLight('#fff', 2), cam = new PerspectiveCamera(20, 1, 0.1, 30); scene.add(key); cam.position.z = DIST
-  const env = {} as Record<Light, Texture>, made = new Map<string, Group>()
-  const light = (l: Light) => { const L = LIGHTS[l]; scene.environment = env[l] ??= room(r, l); r.toneMappingExposure = L.exposure; key.color.set(L.key[0]); key.intensity = L.key[1]; key.position.set(L.key[2], L.key[3], L.key[4]) }
+  const env = {} as Record<string, Texture>, made = new Map<string, Group>()
+  const light = (l: Light, d?: Dress) => { const L = LIGHTS[l]; scene.environment = env[l + (d?.glow ?? '')] ??= room(r, l, d?.glow); r.toneMappingExposure = L.exposure; key.color.set(d ? d.key : L.key[0]); key.intensity = L.key[1]; key.position.set(L.key[2], L.key[3], L.key[4]) }
   const get = (k: Kind, l: Light) => { const id = k === 'die' ? k + l : k; let g = made.get(id); if (!g) { g = k === 'chip' ? chip() : k === 'ball' ? ball() : k === 'die' ? die(l) : k === 'card' ? card() : lotto(); made.set(id, g) } return g }
   return { r, scene, cam, key, light, get }
 }
@@ -161,11 +194,17 @@ export async function loadThings(kinds: Kind[], l: Light): Promise<Kit> {
   for (const g of all) { k.scene.add(g); await k.r.compileAsync(k.scene, k.cam); k.scene.remove(g); g.traverse((o) => { if (o instanceof Mesh) for (const m of ['map', 'bumpMap'] as const) { const t = (o.material as MeshPhysicalMaterial)[m]; if (t) k.r.initTexture(t) } }) }
   return k
 }
+/* puts a print on an object, or our own back on it */
+function wear(g: Group, kind: Kind, d?: Dress) {
+  if (kind === 'die') { const u = ((g.children[0] as Mesh).material as ShaderMaterial).uniforms; if (d) { u.G.value.copy(d.G); u.D.value.copy(d.D); u.tint.value.set(d.glow) } else { u.G.value.set(1, 0.34, 0.09); u.D.value.set(0.9, 0.055, 0.03); u.tint.value.set('#ff3b10') } }
+  else if (kind === 'chip') g.children.forEach((c, i) => { ((c as Mesh).material as MeshPhysicalMaterial).map = i ? d?.chip ?? T('chip-c', true) : d?.edge ?? T('chip-e', true) })
+  else if (kind === 'lotto') ((g.children[0] as Mesh).material as MeshPhysicalMaterial).map = d?.lotto ?? T('lotto-c', true)
+}
 /** Draws one object, turned as asked, into its own small canvas. */
-export function drawThing(k: Kit, out: HTMLCanvasElement, kind: Kind, l: Light, rx: number, ry: number, rz: number, px: number) {
+export function drawThing(k: Kit, out: HTMLCanvasElement, kind: Kind, l: Light, rx: number, ry: number, rz: number, px: number, d?: Dress) {
   const { r, scene, cam, key } = k, g = k.get(kind, l), big = r.domElement
   if (big.width < px || big.height < px) r.setSize(Math.max(px, 512), Math.max(px, 512), false)
-  k.light(l); if (kind === 'card' && l === 'sun') { key.intensity = 5.2; key.color.set('#ffe2c4'); key.position.set(-1, 2, 5) }
+  k.light(l, d); wear(g, kind, d); if (kind === 'card' && l === 'sun') { key.intensity = 5.2; key.color.set(d ? '#fff4ea' : '#ffe2c4'); key.position.set(-1, 2, 5) }
   g.rotation.set(rx, ry, rz); scene.add(g)
   r.setViewport(0, 0, px, px); r.setScissor(0, 0, px, px); r.setScissorTest(true); r.clear(); r.render(scene, cam); scene.remove(g)
   if (out.width !== px) out.width = out.height = px

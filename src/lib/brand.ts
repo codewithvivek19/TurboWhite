@@ -14,6 +14,7 @@ type Store = Brand & { on: boolean; turn: number; next?: Brand }
  */
 export const BLENDS: { name: string; acc: string; run: [string, string, string, string] }[] = [
   { name: 'Ember', acc: '#e2470f', run: ['#4d0714', '#b81f12', '#f5641a', '#ffc169'] },
+  { name: 'Amber', acc: '#f07004', run: ['#451505', '#ad4204', '#f5801a', '#ffc675'] },
   { name: 'Coral', acc: '#f0503f', run: ['#4a0a2c', '#c2263f', '#ff6a4d', '#ffcf9e'] },
   { name: 'Magenta', acc: '#d92672', run: ['#3a0838', '#a81563', '#f2508a', '#ffc2a6'] },
   { name: 'Violet', acc: '#8b35e0', run: ['#20094a', '#6420b8', '#b060f5', '#ffc4dc'] },

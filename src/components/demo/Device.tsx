@@ -19,8 +19,8 @@ const soft = { stiffness: 55, damping: 15, mass: 0.9 }
  * `day` lights it from a window, for a phone lying on a table instead of standing on the dark stage.
  * Without WebGL it falls back to a plain framed screen, so the app is never lost.
  */
-export default function Device({ pose, brand = BRANDS[0], children, nav, className, size = 648, lean = 8, sway = 10, turn: turns, splash, level, onReady, day }: {
-  pose: Pose; brand?: Brand; children: ReactNode; nav?: ReactNode; className?: string; size?: number; lean?: number; sway?: number; turn?: boolean; splash?: { n: number; brand: Brand }; level?: MotionValue<number>; onReady?: () => void; day?: boolean
+export default function Device({ pose, brand = BRANDS[0], children, nav, className, size = 648, lean = 8, sway = 10, turn: turns, splash, level, onReady, day, glow }: {
+  pose: Pose; brand?: Brand; children: ReactNode; nav?: ReactNode; className?: string; size?: number; lean?: number; sway?: number; turn?: boolean; splash?: { n: number; brand: Brand }; level?: MotionValue<number>; onReady?: () => void; day?: boolean; glow?: string
 }) {
   const ref = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), screen = useRef<HTMLDivElement>(null), back = useRef<HTMLDivElement>(null), shadow = useRef<HTMLDivElement>(null)
   const still = useMedia(STILL), less = useReducedMotion(), calm = less || (still && !level), turn = turns && !still
@@ -28,8 +28,9 @@ export default function Device({ pose, brand = BRANDS[0], children, nav, classNa
   const rest = useRef(pose.y), ptr = useRef({ x: 0, y: 0 }), drag = useRef<{ x: number; at: number; on: boolean } | null>(null), seen = useRef(false)
   const [state, setState] = useState<'wait' | 'solid' | 'flat'>('wait')
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
-  const aim = useRef(() => {}), ready = useRef(onReady)
-  ready.current = onReady
+  const aim = useRef(() => {}), light = useRef(glow), again = useRef(() => {}), ready = useRef(onReady)
+  ready.current = onReady; light.current = glow
+  useEffect(() => again.current(), [glow])
   aim.current = () => {
     if (!seen.current || drag.current?.on) return
     const s = calm ? 0 : (scrollYProgress.get() - 0.5) * sway
@@ -56,6 +57,7 @@ export default function Device({ pose, brand = BRANDS[0], children, nav, classNa
     let draw: (() => void) | null = null
     const frame = () => { raf = 0; if (!dirty || !shown || !draw) return; dirty = false; draw() }
     const ask = () => { dirty = true; if (!raf && shown && draw) raf = requestAnimationFrame(frame) }
+    again.current = ask
     const off = [rx.on('change', ask), ry.on('change', ask), rz.on('change', ask)]
     const io = new IntersectionObserver(([e]) => { shown = e.isIntersecting; if (shown) ask() }, { rootMargin: '80px' })
     io.observe(el)
@@ -68,7 +70,7 @@ export default function Device({ pose, brand = BRANDS[0], children, nav, classNa
         const m = await import('./phone3d'), kit = await m.loadPhone()
         if (dead) return
         const layers: Layers = { canvas: canvas.current!, screen: screen.current!, back: back.current!, shadow: shadow.current! }
-        draw = () => m.drawPhone(kit, layers, { w: canvas.current!.clientWidth, h: canvas.current!.clientHeight, size, rx: rx.get(), ry: ry.get(), rz: rz.get(), day, dpr: innerWidth < 768 ? Math.min(devicePixelRatio || 1, 2.5) : 2 /* drawn at 2x even on a 1x screen: the browser scales it down and the metal edges stay smooth */ })
+        draw = () => m.drawPhone(kit, layers, { w: canvas.current!.clientWidth, h: canvas.current!.clientHeight, size, rx: rx.get(), ry: ry.get(), rz: rz.get(), day, glow: light.current, dpr: innerWidth < 768 ? Math.min(devicePixelRatio || 1, 2.5) : 2 /* drawn at 2x even on a 1x screen: the browser scales it down and the metal edges stay smooth */ })
         draw(); setState('solid'); enter.observe(el); ready.current?.()
       } catch { if (!dead) { setState('flat'); ready.current?.() } }
     }, { rootMargin: '900px' })
