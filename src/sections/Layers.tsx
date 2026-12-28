@@ -1,84 +1,75 @@
 import { useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import clsx from 'clsx'
-import Silk from '../components/brand/Silk'
+import { ArrowLeftRight } from 'lucide-react'
 import Head from '../components/ui/Head'
+import Dither from '../components/brand/Dots'
+import { Arrow } from '../components/ui/Btn'
+import { tabs } from '../components/ui/tabs'
+import { demo, type Ask } from '../asks'
 
-/* each part is drawn the way the product icons are: one shape in ink, one in amber */
-const ICON: Record<string, { solid: ReactNode; warm: ReactNode }> = {
-  brand: { solid: <path d="M5 3h8v58H5zM17 5h20v18H17z" />, warm: <path d="M39 5h21l-9 18H39zM17 25h34l9 18H17z" /> },
-  products: { solid: <path d="M11 4h18v25H4V11zM35 35h25v18l-7 7H35z" />, warm: <path d="M35 4h25v25H35zM4 35h25v25H4z" /> },
-  account: { solid: <circle cx="32" cy="17" r="14" />, warm: <path d="M4 61V47l11-11h34l11 11v14z" /> },
-  pay: { solid: <path d="M3 18h58v10H3zM10 41h15v7H10z" />, warm: <path d="M10 8h44l7 7v34l-7 7H10l-7-7V15z" /> },
-  checks: { solid: <path d="M31 3v58C16 55 6 46 6 31V13z" />, warm: <path d="m33 3 25 10v18c0 15-10 24-25 30z" /> },
-  ledger: { solid: <path d="M4 5h10v10H4zM4 27h10v10H4zM4 49h10v10H4zM20 27h40v10H20z" />, warm: <path d="M20 5h40v10H20zM20 49h40v10H20z" /> },
-}
-const Part = ({ k, tone, className }: { k: string; tone: string; className: string }) => (
-  <svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true" className={clsx('shrink-0', className)}><g fill={tone}>{ICON[k].warm}</g>{ICON[k].solid}</svg>
+/** `row`: what the software brings to you, then the answers you can give it. */
+type Part = { t: string; turbo: string[]; you: string[]; ask?: Ask; link?: string; row: [string, string, string, string][] }
+const PARTS: Part[] = [
+  { t: 'Your brand', turbo: ['The player site', 'Your logo and colours on it'], you: ['Your name, logo and colours', 'How you speak to players'], row: [['The name on the app', 'Every page', 'Midnight', 'Parlor Nine'], ['The welcome line', 'After sign-in', 'Good evening', 'Hey, you’re back'], ['The button colour', 'Play, Bet, Buy', 'Orange', 'Violet']] },
+  { t: 'Products', turbo: ['The products you choose', 'The screens players use'], you: ['Which products to offer first', 'The rules for each one'], row: [['Online casino', 'Lobby and game pages', 'Open first', 'Open later'], ['Sportsbook', 'Matches and bet slip', 'Open first', 'Open later'], ['Poker', 'Tables and seats', 'Open later', 'Open first']] },
+  { t: 'Player accounts', turbo: ['Sign-in', 'Balance and bet history'], you: ['How to answer player requests', 'When to close an account'], ask: 'balance', link: 'Can products share one balance?', row: [['A player disputes a bet', 'Here is the bet history', 'Explain it', 'Refund it'], ['A player asks to leave', 'Here is the account', 'Close it today', 'Call them first'], ['A quiet account', 'No bets for a year', 'Keep it open', 'Close it']] },
+  { t: 'Payments', turbo: ['The screens for paying in and withdrawing'], you: ['Which countries to serve', 'Who approves a withdrawal'], row: [['A $2,400 withdrawal', 'Waiting for an answer', 'Approve', 'Hold'], ['Withdrawals over $1,000', 'Need a person', 'Finance lead', 'Two people'], ['A new country', 'Players are asking', 'Not yet', 'Serve it']] },
+  { t: 'Compliance', turbo: ['This depends on your countries'], you: ['Who reviews unclear cases', 'When to ask a player for proof'], ask: 'checks', link: 'Which checks are included?', row: [['An unclear identity check', 'Needs a person', 'Goes to Ana', 'Goes to Omar'], ['A new phone', 'First seen today', 'Ask for proof', 'Let it pass'], ['A player losing often', 'Seven days in a row', 'Get in touch', 'Set a limit']] },
+  { t: 'Records', turbo: ['A list of money in and out', 'A list of bets and results'], you: ['Who checks the totals, and how often'], row: [['Money in and out', 'One list', 'Check daily', 'Check weekly'], ['Bets and results', 'One list', 'Finance checks', 'Owner checks'], ['A total looks wrong', 'Here are the entries', 'Ask Turbo', 'Look into it']] },
+]
+const ease = [0.22, 1, 0.36, 1] as const, step = (t: number) => { const v = Math.max(0, Math.min(1, t)); return v * v * (3 - 2 * v) }
+const Side = ({ title, items, children, className }: { title: string; items: string[]; children?: ReactNode; className?: string }) => (
+  <div className={className}>
+    <h3 className="text-[24px] font-semibold leading-[1.1] tracking-[-0.03em]">{title}</h3>
+    <ul className="mt-3 space-y-1.5 text-[16px] leading-[1.4] tracking-[-0.012em]">{items.map((x) => <li key={x}>{x}</li>)}</ul>
+    {children}
+  </div>
 )
 
-/** The platform cut open, outside to inside, in the shell's own run of colour: each band is the same cloth under the same lamp. */
-const L = [
-  { k: 'brand', t: 'Your brand', d: 'The only layer players see.', c: ['#ef9a45','#fac684','#fde0b6','#fff1dc','#fffdf8'], calm: 0.74, tone: '#d8500a', ink: '#16100e', has: ['Site and app', 'Domain', 'Emails', 'Receipts'] },
-  { k: 'products', t: 'Products', d: 'Switch on one or all six. They share everything further in.', c: ['#dd6212','#f7953a','#ffb560','#ffd092','#fff0d8'], calm: 0.6, tone: '#c03408', ink: '#16100e', has: ['Casino', 'Sportsbook', 'Markets', 'Poker', 'Lottery', 'Packs'] },
-  { k: 'account', t: 'Player account', d: 'One verified identity and one balance that follow a player everywhere.', c: ['#a92e07','#dc5208','#f77f1c','#ffa650','#ffdca8'], calm: 0.52, tone: '#8f1c08', ink: '#16100e', has: ['Sign in', 'Balance', 'History', 'Rewards'] },
-  { k: 'pay', t: 'Payments', d: 'Every way in and out, behind one integration.', c: ['#4c0909','#8a160b','#bd2b0d','#ec5c1e','#ffb06a'], calm: 0.3, tone: '#ffb56b', ink: '#fff4e8', has: ['Cards', 'ACH', 'Open banking', 'Stablecoins'] },
-  { k: 'checks', t: 'Compliance', d: 'Checks that run before money moves, on every product.', c: ['#1a050d','#380b18','#641528','#a8343c','#ff9c78'], calm: 0.26, tone: '#ff8a55', ink: '#fff4e8', has: ['KYC', 'AML screening', 'Limits', 'Fraud review'] },
-  { k: 'ledger', t: 'Ledger', d: 'A double-entry record of every bet, win, deposit and bonus, down to the cent.', c: ['#0b0706','#16100e','#331a11','#7a3515','#ff9a45'], calm: 0.2, tone: '#ff8a2b', ink: '#faf7f2', has: ['Bets', 'Wins', 'Deposits', 'Bonuses'] },
-]
-const Has = ({ l }: { l: string[] }) => <ul className="flex flex-wrap gap-x-2 gap-y-2">{l.map((h) => <li key={h} className="rounded-full px-4 py-2 text-[17px] font-medium tracking-[-0.015em] shadow-[inset_0_0_0_1px_color-mix(in_srgb,currentColor_24%,transparent)]">{h}</li>)}</ul>
-
-/* one sheet of shell: lit along its upper edge, deepening towards the fold */
-const sheet = (c: string[]) => `linear-gradient(${c[4]}59, ${c[4]}00 30px), radial-gradient(90% 130px at 78% 0, ${c[4]}5c, ${c[3]}00), linear-gradient(172deg, ${c[3]}, ${c[2]} 38%, ${c[1]})`
-
-export default function Layers() {
-  const [on, pick] = useState(0)
+/** One line of the ticket, which is perforated down the middle: Turbo's half arrives from the left, your answer from the right, and they meet on the seam. */
+function Row({ r, i, calm }: { r: Part['row'][number]; i: number; calm: boolean }) {
+  const [alt, setAlt] = useState(false), at = { duration: 0.62, delay: i * 0.07, ease }
   return (
-    <section id="platform" className="sec">
+    <li className={clsx('relative grid grid-cols-2', i && 'before:absolute before:inset-x-5 before:top-0 before:z-10 before:h-px before:bg-[#8d7a6c]/45')}>
+      <motion.div initial={calm ? false : { x: -46, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={at} className="flex min-h-[86px] flex-col justify-center bg-[#2b201b] py-3 pl-4 pr-3 text-bone sm:pl-5">
+        <p className="text-[15px] font-semibold leading-[1.2] tracking-[-0.015em]">{r[0]}</p><p className="mt-1 text-[13px] leading-[1.3] text-bone/75">{r[1]}</p>
+      </motion.div>
+      <motion.button type="button" onClick={() => setAlt((v) => !v)} aria-label={`${r[0]}: ${r[alt ? 3 : 2]}. Change to ${r[alt ? 2 : 3]}`} initial={calm ? false : { x: 46, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={at}
+        className="group flex min-h-[86px] items-center justify-between gap-2 overflow-hidden bg-bone py-3 pl-4 pr-3.5 text-left text-coal transition-colors !outline-offset-[-5px] hover:bg-white focus-visible:!outline-coal sm:pr-5">
+        <AnimatePresence mode="wait" initial={false}><motion.span key={String(alt)} initial={calm ? false : { y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={calm ? undefined : { y: -14, opacity: 0 }} transition={{ duration: 0.16 }} className="text-[17px] font-semibold leading-[1.15] tracking-[-0.02em]">{r[alt ? 3 : 2]}</motion.span></AnimatePresence>
+        <ArrowLeftRight className="h-4 w-4 shrink-0 text-[#8a4a12] transition-transform duration-300 group-hover:rotate-180" aria-hidden="true" />
+      </motion.button>
+    </li>
+  )
+}
+
+/** Who does what. The panel is two colours that meet in the brand's dots: Turbo's side is dark, yours is lit, and the ticket between them needs both halves. */
+export default function Layers() {
+  const [on, set] = useState(0), p = PARTS[on], T = tabs('part', PARTS.length, on, set), calm = !!useReducedMotion()
+  return (
+    <section id="platform" className="sec relative !pt-0">
+      <span id="included" className="block" />
       <div className="wrap">
-        <Head title="One shell. Everything inside."><strong>Six parts, already joined up.</strong> Add a product and the account, payments, checks and ledger behind it are there from day one.</Head>
-
-        {/* wide: six attached bands, the chosen one opens */}
-        <div className="panel mt-14 hidden h-[520px] shadow-[0_50px_80px_-50px_rgba(120,40,5,.55)] lg:mt-16 lg:flex">
-          {L.map((l, i) => {
-            const act = on === i
-            return (
-              <div key={l.k} onPointerEnter={(e) => e.pointerType === 'mouse' && pick(i)} className="relative isolate min-w-0 basis-0 overflow-hidden transition-[flex-grow] duration-700 ease-[cubic-bezier(.22,1,.36,1)]" style={{ flexGrow: act ? 5.2 : 1, color: l.ink }}>
-                <Silk look={{ kind: 'shell', tones: l.c, calm: l.calm, center: [0.88, 1.04], scale: 1.1, lean: [0.05, 0.3], pool: [0.74, 0.74, 2.4], quiet: [0.5, 0.62, 0.4] }} className="absolute left-0 top-0 -z-10 h-full w-[760px]" />
-                <button type="button" aria-expanded={act} aria-label={l.t} onClick={() => pick(i)} className="absolute inset-0 z-10 cursor-pointer !outline-offset-[-6px]" />
-                <div className={clsx('absolute inset-0 flex flex-col items-center justify-between py-8 transition-opacity duration-300', act ? 'opacity-0' : 'opacity-100 delay-200')} aria-hidden={act}>
-                  <Part k={l.k} tone={l.tone} className="h-10 w-10" />
-                  <span className="rotate-180 whitespace-nowrap text-[23px] font-semibold leading-none tracking-[-0.03em] [writing-mode:vertical-rl]" aria-hidden="true">{l.t}</span>
-                </div>
-                <div className={clsx('absolute left-0 top-0 flex h-full w-[45vw] max-w-[600px] flex-col items-start justify-between p-9 pr-12 transition-[opacity,transform] duration-500 xl:p-11', act ? 'delay-200' : 'pointer-events-none translate-x-6 opacity-0')} aria-hidden={!act}>
-                  <Part k={l.k} tone={l.tone} className="h-[84px] w-[84px]" />
-                  <div>
-                    <h3 className="t-section !text-[clamp(2.200rem,3.600vw,3.200rem)]">{l.t}</h3>
-                    <p className="mt-4 max-w-[32ch] text-[20px] leading-[1.45] tracking-[-0.015em]">{l.d}</p>
-                    <div className="mt-6"><Has l={l.has} /></div>
-                  </div>
-                </div>
-              </div>
-            )
-          })}
+        <Head title="Who does what">Turbo builds the software. You make the decisions. Pick a part, then change an answer.</Head>
+        <div className="panel relative isolate mt-8 bg-coal lg:mt-10">
+          <div {...T.list} aria-label="Parts of the business" className="relative z-10 grid grid-cols-2 bg-coal sm:grid-cols-3 lg:grid-cols-6">
+            {PARTS.map((x, i) => (
+              <button key={x.t} {...T.tab(i)} className={clsx('relative min-h-[52px] border-[#3a2c25] px-3 py-2 text-[15px] font-medium tracking-[-0.012em] !outline-offset-[-5px] transition-colors focus-visible:!outline-bone lg:min-h-[58px]', i % 2 ? 'border-l' : 'sm:border-l', i % 3 === 0 && 'sm:border-l-0 lg:border-l', i === 0 && 'lg:border-l-0', 'border-b', on === i ? 'bg-[#2b201b] font-semibold text-bone' : 'text-bone/75 hover:text-bone')}>{x.t}</button>
+            ))}
+          </div>
+          <div {...T.panel} className="relative isolate !outline-offset-[-5px] focus-visible:!outline-bone">
+            <div className="absolute inset-0 -z-10 max-lg:hidden"><Dither color="#f07004" cell={3} fill={(x, _y, w) => step((x - w / 2 + 70) / 140)} /></div>
+            <div className="absolute inset-0 -z-10 lg:hidden"><Dither color="#f07004" cell={3} fill={(_x, y, _w, h) => step((y - h / 2 + 36) / 72)} /></div>
+            <div className="grid items-center gap-7 px-4 py-8 sm:px-8 lg:min-h-[400px] lg:grid-cols-[minmax(0,1fr)_456px_minmax(0,1fr)] lg:gap-8 lg:py-12">
+              <Side title="Turbo provides" items={p.turbo} className="text-bone">{p.link && <Link to={demo({ ask: p.ask })} className="more mt-2 !text-[15px] !text-bone">{p.link}</Link>}</Side>
+              <div className="[filter:drop-shadow(0_18px_22px_rgba(20,6,0,.45))] max-lg:mx-auto max-lg:w-full max-lg:max-w-[480px]"><ul key={on} className="ticket">{p.row.map((r, i) => <Row key={r[0]} r={r} i={i} calm={calm} />)}</ul></div>
+              <Side title="You decide" items={p.you} className="text-coal max-lg:pt-1" />
+            </div>
+          </div>
         </div>
-
-        {/* narrow: the shells lie one over the other, each tucked under the one before, and the light falls from the top */}
-        <div className="mt-10 lg:hidden">
-          {L.map((l, i) => {
-            const act = on === i
-            return (
-              <div key={l.k} className="relative isolate -mt-7 rounded-t-[28px] pb-7 first:mt-0 last:rounded-b-[28px] last:pb-0" style={{ color: l.ink, background: sheet(l.c), boxShadow: `${i ? '0 -14px 26px -12px rgba(60,14,2,.42), ' : ''}inset 0 1.5px 0 ${l.c[4]}b3` }}>
-                <button type="button" aria-expanded={act} onClick={() => pick(i)} className="flex min-h-[84px] w-full items-center gap-5 px-6 text-left sm:px-9">
-                  <Part k={l.k} tone={l.tone} className="h-9 w-9" /><span className="t-card">{l.t}</span>
-                  <span aria-hidden="true" className="relative ml-auto h-5 w-5 shrink-0 opacity-70"><span className="absolute left-0 top-[9px] h-[2px] w-5 bg-current" /><span className={clsx('absolute left-[9px] top-0 h-5 w-[2px] bg-current transition-transform duration-300', act && 'scale-y-0')} /></span>
-                </button>
-                <div className={clsx('grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(.22,1,.36,1)]', act ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
-                  <div className={clsx('overflow-hidden', !act && 'invisible')}><div className="px-6 pb-8 sm:px-9"><p className="max-w-[32ch] text-[18px] leading-[1.45]">{l.d}</p><div className="mt-5"><Has l={l.has} /></div></div></div>
-                </div>
-              </div>
-            )
-          })}
-        </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-[14px] text-soft"><p>Examples, to show the split. Ask us what your setup includes.</p><a href="#faq" className="more">Licence, cost and time <Arrow className="h-4 w-4 rotate-90" /></a></div>
       </div>
     </section>
   )

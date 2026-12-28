@@ -1,183 +1,148 @@
-import { useMemo, useState, type ReactNode } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { motion } from 'motion/react'
 import clsx from 'clsx'
-import { ArrowDownRight, ArrowUpRight, X } from 'lucide-react'
-import { AppBar, Crest, Main, money, PlayingCard, Tabs, useFollow, useTick } from './kit'
+import { blendOf, ladder } from '../../lib/brand'
+import { AppBar, BrandMark, BrandScope, Crest, Main, money, PlayingCard, Tabs, typeOf, useFollow, useTick } from './kit'
 export { BRANDS, type Brand } from './kit'
 
-/** Illustrative player apps, one per product. Every control works; all data is invented. */
-const ease = [0.22, 1, 0.36, 1] as const
-
-/* ── casino: photography leads, names sit under the pictures ── */
-type Game = { t: string; d: string; min: string; a: string; pos?: string }
-const G = {
-  roulette: { t: 'Live roulette', d: 'Dealer on now', min: '$1', a: 'roulette' }, reels: { t: 'Sevens', d: 'Classic three reel', min: '$0.10', a: 'reels' },
-  cards: { t: 'Blackjack', d: 'Seven seats', min: '$5', a: 'cards' }, dice: { t: 'High dice', d: 'Roll over or under', min: '$0.50', a: 'dice' },
-  pins: { t: 'Brass drop', d: 'Pick your own risk', min: '$0.20', a: 'pins' }, balls: { t: 'Keno', d: 'Draw every four minutes', min: '$1', a: 'balls' },
-  chips: { t: 'Baccarat', d: 'Low stakes table', min: '$2', a: 'chips' },
-} satisfies Record<string, Game>
-const LOBBY: Record<'Live' | 'Slots' | 'Tables' | 'Instant', (keyof typeof G)[]> = {
-  Live: ['roulette', 'cards', 'chips', 'balls'], Slots: ['reels', 'pins', 'dice', 'balls'], Tables: ['cards', 'chips', 'roulette', 'dice'], Instant: ['dice', 'pins', 'balls', 'reels'],
+/**
+ * Example player apps, one per product. Every control works and every sum adds up; all data is invented.
+ * Each screen is one thing the operator owns, coming up out of the bet slip in a room of their own colour: their wheel, their ground, their coin.
+ * The logo is on the thing itself. The numbers are set in their lettering.
+ */
+function House({ children, slip, balance, glow = '50% 58%' }: { children: ReactNode; slip: ReactNode; balance?: number; glow?: string }) {
+  const b = useContext(BrandScope), t = ladder(b.acc)
+  return (
+    <div data-over="" className="absolute inset-0 overflow-hidden text-white" style={{ background: `radial-gradient(115% 46% at ${glow}, ${t[4]}, ${t[3]} 26%, ${t[2]} 62%, transparent), linear-gradient(${t[1]}, ${t[2]} 55%)` }}>
+      <span className="absolute inset-0 bg-[url(/things/grain.png)] opacity-[.12] mix-blend-soft-light" />
+      {children}
+      <div className="absolute inset-x-0 top-[50px]"><AppBar over balance={balance} /></div>
+      <div className="absolute inset-x-0 bottom-0 z-20 h-[178px] rounded-t-[22px] bg-[var(--bg)] px-4 pt-[15px] text-[var(--tx)] shadow-[0_-14px_34px_-6px_rgba(20,4,0,.5)]">{slip}</div>
+    </div>
+  )
 }
+/** The first line of every slip: what you have chosen, and what it gives back. */
+const Line = ({ a, b }: { a: ReactNode; b: ReactNode }) => <p className="flex items-baseline justify-between gap-3 text-[14px] text-[var(--mu)]"><span className="truncate">{a}</span><span className="shrink-0">{b}</span></p>
+const Sum = ({ children }: { children: ReactNode }) => <span className="text-[17px] font-bold tracking-[-0.03em] tabular-nums text-[var(--tx)]">{children}</span>
+function Choice({ on, set, children, label }: { on: boolean; set: () => void; children: ReactNode; label?: string }) {
+  return <button type="button" aria-pressed={on} aria-label={label} onClick={set} className={clsx('flex h-[54px] min-w-0 flex-1 flex-col justify-center rounded-[var(--rs)] px-2 text-left transition-[background-color,box-shadow] duration-200', on ? 'bg-[color-mix(in_oklab,var(--acc)_20%,var(--sf))] shadow-[inset_0_0_0_2px_var(--at)]' : 'bg-[var(--sf)]')}>{children}</button>
+}
+
+/** A canvas that is redrawn while it is on screen, up to thirty times a second; once only when motion is reduced. Without WebGL the logo stands in. */
+function Made({ what, w, h, className, draw }: { what: 'wheel' | 'coin'; w: number; h: number; className?: string; draw: (m: typeof import('../brand/house3d'), c: HTMLCanvasElement, p: import('../brand/house3d').Print, w: number, h: number, now: number, calm: boolean) => void }) {
+  const b = useContext(BrandScope), ref = useRef<HTMLCanvasElement>(null), fn = useRef(draw), [flat, setFlat] = useState(false)
+  fn.current = draw
+  useEffect(() => {
+    const c = ref.current!, calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+    let dead = false, raf = 0, on = false, last = 0, go: ((now: number) => void) | null = null
+    const step = (now: number) => { raf = 0; if (!go || dead) return; if (now - last > 31) { last = now; go(now) } if (on) raf = requestAnimationFrame(step) }
+    const io = new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on && !raf) raf = requestAnimationFrame(step) }, { rootMargin: '60px' }); io.observe(c)
+    import('../brand/house3d').then(async (m) => { const p = await m.dressed(b, what); if (dead) return; const k = innerWidth < 768 ? 1.7 : 2; go = (now) => fn.current(m, c, p, Math.round(w * k), Math.round(h * k), now, calm); if (on && !raf) raf = requestAnimationFrame(step) }).catch(() => { if (!dead) setFlat(true) })
+    return () => { dead = true; cancelAnimationFrame(raf); io.disconnect() }
+  }, [b.name, b.acc, b.mark, what, w, h])
+  return <span className={clsx('pointer-events-none absolute left-1/2 block -translate-x-1/2', className)} style={{ width: w, height: h }} aria-hidden="true">
+    {flat ? <span className="absolute left-1/2 top-1/2 grid h-[230px] w-[230px] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-[10px] border-white/25 bg-[var(--acc)]"><BrandMark brand={b} ink="var(--on)" className="h-[104px] w-[104px]" /></span> : <canvas ref={ref} className="h-full w-full" />}
+  </span>
+}
+
+/* ── casino: their wheel ── */
+const SPINS = [26, 3, 17, 32, 8, 25, 14, 29, 5, 36], OPEN = 9, SPIN = 5, SHOW = 4, isRed = (n: number) => [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36].includes(n)
 export function CasinoScreen() {
-  const [cat, setCat] = useState<keyof typeof LOBBY>('Live')
-  const [game, setGame] = useState<keyof typeof G | null>(null)
-  const [lead, ...rest] = LOBBY[cat], L = G[lead]
-  return (
-    <div className="relative h-full">
-      <div data-over="" className="absolute inset-x-0 -top-[50px] h-[326px] overflow-hidden">
-        <AnimatePresence initial={false}><motion.img key={lead} src={`/art/${L.a}.webp`} alt="" initial={{ opacity: 0, scale: 1.12 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.8, ease }} className="absolute inset-0 h-full w-full object-cover" draggable={false} /></AnimatePresence>
-        <span className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.62),rgba(0,0,0,.08)_34%,rgba(0,0,0,.12)_50%,rgba(0,0,0,.82))]" />
-      </div>
-      <AppBar over />
-      <div className="relative flex h-[234px] items-end justify-between gap-3 px-[18px] pb-4 text-white">
-        <div><p className="text-[31px] font-semibold leading-[1] tracking-[-0.045em]">{L.t}</p><p className="mt-1.5 text-[14px] text-white/85">{L.d}, from {L.min}</p></div>
-        <button type="button" onClick={() => setGame(lead)} className="h-11 shrink-0 rounded-[var(--r)] [background:var(--fill)] px-5 text-[15px] font-semibold text-[var(--on)] transition-colors duration-500">Play</button>
-      </div>
-      <Tabs items={Object.keys(LOBBY) as (keyof typeof LOBBY)[]} on={cat} set={setCat} className="px-[18px]" />
-      <ul className="mt-3.5 flex gap-2.5 px-[18px]">
-        {rest.map((k, i) => (
-          <motion.li key={`${cat}${k}`} initial={{ opacity: 0, x: 26 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.06, duration: 0.5, ease }} className="w-[136px] shrink-0">
-            <button type="button" onClick={() => setGame(k)} className="block w-full text-left"><span className="relative block"><img src={`/art/${G[k].a}.webp`} alt="" className="h-[136px] w-full rounded-[var(--rs)] object-cover" draggable={false} />{cat === 'Live' && <span className="absolute left-2 top-2 flex items-center gap-1.5 rounded-[5px] bg-black/60 px-1.5 py-0.5 text-[11.500px] font-semibold text-white"><span className="h-1.5 w-1.5 rounded-full bg-[#ff4d42]" />Live</span>}</span><span className="mt-2 block truncate text-[14px] font-semibold leading-tight tracking-[-0.02em]">{G[k].t}</span><span className="block text-[12.500px] text-[var(--mu)]">from {G[k].min}</span></button>
-          </motion.li>
-        ))}
-      </ul>
-      <AnimatePresence>
-        {game && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-x-0 -top-[50px] bottom-0 z-20 flex items-end bg-black/60" onClick={() => setGame(null)}>
-            <motion.div initial={{ y: 300 }} animate={{ y: 0 }} exit={{ y: 300 }} transition={{ duration: 0.45, ease }} className="w-full bg-[var(--bg)] p-[18px]" onClick={(e) => e.stopPropagation()}>
-              <div className="flex items-start justify-between"><p className="text-[26px] font-semibold leading-none tracking-[-0.045em]">{G[game].t}</p><button type="button" aria-label="Close" onClick={() => setGame(null)} className="-mr-2 -mt-2 grid h-11 w-11 place-items-center"><X className="h-5 w-5" /></button></div>
-              <dl className="mt-3 text-[14px]">{[['Bets from', G[game].min], ['Returns to players', '96.2%'], ['Balance', '$240.00']].map(([x, y]) => <div key={x} className="flex justify-between border-t border-[var(--ln)] py-2.5"><dt className="text-[var(--mu)]">{x}</dt><dd className="font-semibold">{y}</dd></div>)}</dl>
-              <Main className="mt-2" onClick={() => setGame(null)}>Start playing</Main>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  )
-}
-
-/* ── sportsbook ── */
-const NEXT = [{ a: 'Northfield', b: 'Old Mill', t: '20:45', o: [2.1, 3.1, 3.4] }, { a: 'Riverside', b: 'Highmoor', t: '21:00', o: [1.55, 4.2, 5.8] }]
-export function SportsScreen() {
-  const [odds, setOdds] = useState([1.72, 3.6, 4.8])
-  const [dir, setDir] = useState([0, 0, 0])
-  const [sec, setSec] = useState(67 * 60 + 12)
-  const [sport, setSport] = useState<'Football' | 'Tennis' | 'Basketball'>('Football')
-  const [pick, setPick] = useState<Record<string, number>>({ live: 0 })
-  const [placed, setPlaced] = useState(false)
+  const b = useContext(BrandScope), house = blendOf(b.acc).name, dark = house === 'Graphite', rest = dark ? 'White' : 'Black', restFill = dark ? '#efe7da' : '#141012', [clock, setClock] = useState(0), [round, setRound] = useState(0), [bet, setBet] = useState(0), [placed, setPlaced] = useState(false), [money0, setMoney] = useState(240)
+  const OPTS = [{ l: house, x: 2, hit: (n: number) => n > 0 && isRed(n), c: 'var(--acc)' }, { l: rest, x: 2, hit: (n: number) => n > 0 && !isRed(n), c: restFill }, { l: '26', x: 36, hit: (n: number) => n === 26, c: restFill }]
+  const phase = clock < OPEN ? 'open' : clock < OPEN + SPIN ? 'spin' : 'show', next = SPINS[(round + 1) % SPINS.length], now = phase === 'show' ? next : SPINS[round % SPINS.length], won = OPTS[bet].hit(next)
+  const started = useRef(0)
   const ref = useTick(1000, () => {
-    setSec((s) => s + 1)
-    if (sec % 3 === 0) {
-      const i = Math.floor(Math.random() * 3), up = Math.random() > 0.5
-      setOdds((o) => o.map((v, k) => (k === i ? Math.max(1.2, +(v + (up ? 0.03 : -0.03)).toFixed(2)) : v)))
-      setDir([0, 1, 2].map((k) => (k === i ? (up ? 1 : -1) : 0)))
-    }
+    if (clock + 1 === OPEN) started.current = performance.now()
+    if (clock + 1 === OPEN + SPIN && placed && won) setMoney((m) => m + 5 * OPTS[bet].x)
+    if (clock + 1 >= OPEN + SPIN + SHOW) { setClock(0); setRound((r) => r + 1); setPlaced(false) } else setClock(clock + 1)
   })
-  const total = Object.entries(pick).reduce((n, [k, i]) => n * (k === 'live' ? odds[i] : NEXT[+k].o[i]), 1)
-  const n = Object.keys(pick).length
-  const toggle = (k: string, i: number) => { setPlaced(false); setPick((p) => { const q = { ...p }; if (q[k] === i) delete q[k]; else q[k] = i; return q }) }
-  const cell = (k: string, i: number, l: string, v: number, label: string) => {
-    const on = pick[k] === i
-    return (
-      <button key={i} type="button" aria-pressed={on} aria-label={`${label} at ${v.toFixed(2)}`} onClick={() => toggle(k, i)} className={clsx('flex flex-1 items-center justify-between px-3 tabular-nums transition-colors duration-300', k === 'live' ? 'h-[46px]' : 'h-10', i && 'border-l', k === 'live' ? 'border-white/25' : 'border-[var(--ln)]', on && '[background:var(--fill)] text-[var(--on)]')}>
-        <span className="text-[12.500px] opacity-75">{l}</span>
-        <span className="flex items-center gap-0.5 text-[14.500px] font-semibold">{k === 'live' && dir[i] !== 0 && !on && (dir[i] > 0 ? <ArrowUpRight className="h-3 w-3 text-[#59e6a5]" strokeWidth={3} /> : <ArrowDownRight className="h-3 w-3 text-[#ff8f86]" strokeWidth={3} />)}{v.toFixed(2)}</span>
-      </button>
-    )
-  }
+  const name = (n: number) => `${n}, ${isRed(n) ? house.toLowerCase() : rest.toLowerCase()}`
   return (
-    <div ref={ref} className="relative h-full">
-      <div data-over="" className="absolute inset-x-0 -top-[50px] h-[330px]"><img src="/art/match.webp" alt="" className="h-full w-full object-cover object-[60%_62%]" draggable={false} /><span className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.15)_30%,rgba(0,0,0,.35)_55%,rgba(0,0,0,.9))]" /></div>
-      <AppBar over />
-      <div className="relative flex h-[238px] flex-col justify-end px-[18px] pb-4 text-white">
-        <p className="flex items-center gap-2 text-[13.500px] font-medium tabular-nums"><span className="h-2 w-2 rounded-full bg-[#ff4d42]" />{Math.floor(sec / 60)}:{String(sec % 60).padStart(2, '0')}, second half</p>
-        {[['Harbour', 2], ['Eastgate', 1]].map(([t, g]) => <p key={t} className="mt-1.5 flex items-center gap-2.5 text-[27px] font-semibold leading-[1.05] tracking-[-0.045em]"><Crest team={t as string} className="h-[25px] w-[25px]" />{t}<span className="ml-auto tabular-nums">{g}</span></p>)}
-        <div className="mt-3.5 flex overflow-hidden rounded-[var(--rs)] border border-white/25 bg-black/45">{['1', 'X', '2'].map((l, i) => cell('live', i, l, odds[i], ['Harbour', 'Draw', 'Eastgate'][i]))}</div>
-      </div>
-      <Tabs items={['Football', 'Tennis', 'Basketball'] as const} on={sport} set={setSport} className="px-[18px]" />
-      <div className="px-[18px]">
-        {NEXT.map((g, k) => (
-          <div key={g.a} className="border-b border-[var(--ln)] py-3">
-            <div className="flex items-center justify-between text-[14.500px] font-semibold tracking-[-0.02em]"><span>{g.a} v {g.b}</span><span className="text-[13px] font-medium text-[var(--mu)]">{g.t}</span></div>
-            <div className="mt-2 flex overflow-hidden rounded-[var(--rs)] border border-[var(--ln)]">{['1', 'X', '2'].map((l, i) => cell(String(k), i, l, g.o[i], [g.a, 'Draw', g.b][i]))}</div>
-          </div>
-        ))}
-      </div>
-      <AnimatePresence>
-        {n > 0 && (
-          <motion.div initial={{ y: 100 }} animate={{ y: 0 }} exit={{ y: 100 }} transition={{ duration: 0.45, ease }} className="absolute inset-x-0 bottom-0 z-10 flex items-center gap-3 border-t border-[var(--ln)] bg-[var(--bg)] px-[18px] pb-7 pt-3">
-            <span className="flex-1 text-[13px] leading-tight text-[var(--mu)]">{placed ? 'Bet placed' : `${n} pick${n > 1 ? 's' : ''}, $20 returns`}<span className="mt-0.5 block text-[21px] font-semibold tracking-[-0.04em] text-[var(--tx)] tabular-nums">{money(20 * total)}</span></span>
-            <button type="button" onClick={() => setPlaced((x) => !x)} className="h-[46px] rounded-[var(--r)] [background:var(--fill)] px-6 text-[15px] font-semibold text-[var(--on)]">{placed ? 'Undo' : 'Place bet'}</button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <div ref={ref} className="h-full">
+      <House balance={money0} slip={<>
+        <Line a={<>$5 on {bet === 2 ? '26' : OPTS[bet].l.toLowerCase()}</>} b={<>returns <Sum>{money(5 * OPTS[bet].x)}</Sum></>} />
+        <div className="mt-2.5 flex gap-1.5" role="group" aria-label="Choose a bet">{OPTS.map((o, i) => (
+          <Choice key={i} on={bet === i} label={`${o.l}, pays ${o.x} times`} set={() => { if (!placed) setBet(i) }}>
+            <span className="flex items-center gap-1 text-[13px] font-semibold leading-tight tracking-[-0.025em]"><span className="h-[10px] w-[10px] shrink-0 rounded-[3px] shadow-[inset_0_0_0_1px_rgba(255,255,255,.35)]" style={{ background: o.c }} /><span className="truncate">{o.l}</span></span><span className="mt-0.5 text-[12.500px] leading-tight text-[var(--mu)]">Pays {o.x}×</span>
+          </Choice>))}</div>
+        <Main className="mt-2.5 !h-[48px]" disabled={phase !== 'open' && !placed} onClick={() => { if (phase === 'open' && !placed) { setPlaced(true); setMoney((m) => m - 5) } }}>{placed ? (phase === 'show' ? (won ? `You won ${money(5 * OPTS[bet].x)}` : 'Not this time') : 'Bet placed') : phase === 'open' ? 'Place bet' : 'Next round soon'}</Main>
+      </>}>
+        <Made what="wheel" w={440} h={360} className="top-[134px]" draw={(m, c, p, w, h, t, calm) => {
+          const spin = calm ? 0.35 : t / 5200, home = m.pocket(phase === 'open' ? now : next) + spin, u = phase === 'spin' && !calm ? Math.min(1, (performance.now() - started.current) / (SPIN * 1000 - 500)) : 1, d = Math.min(1, Math.max(0, (u - 0.62) / 0.34))
+          m.drawWheel(c, b, p, w, h, { spin, at: home - 21 * (1 - u) ** 2, out: phase === 'spin' ? 1 - d * d * (3 - 2 * d) : 0, hop: d > 0 && d < 1 ? Math.abs(Math.sin(d * 9)) * 0.05 * (1 - d) : 0 })
+        }} />
+        <div className="absolute inset-x-4 top-[102px] flex items-end justify-between"><p style={{ ...typeOf(b, 27), lineHeight: 1 }}>{phase === 'show' ? name(next) : 'Roulette'}</p><p className="text-[14px] font-medium tabular-nums">{phase === 'open' ? `Closes in ${OPEN - clock}s` : phase === 'spin' ? 'No more bets' : 'Result'}</p></div>
+      </House>
     </div>
   )
 }
 
-/* ── prediction market ── */
-const walk = (seed: number, from: number, to: number, n = 48) => {
-  let s = seed
-  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647)
-  let w = 0
-  const pts = Array.from({ length: n }, (_, i) => { w = w * 0.82 + (r() - 0.5) * 5.500; return from + (to - from) * (i / (n - 1)) ** 0.85 + w * (1 - i / (n - 1)) })
-  pts[n - 1] = to
-  return pts
-}
-const RANGE: Record<string, number[]> = { '1D': walk(71, 58, 62), '1W': walk(193, 51, 62), '1M': walk(1187, 38, 62), All: walk(4021, 24, 62) }
-export function MarketScreen() {
-  const [yes, setYes] = useState(true)
-  const [amt, setAmt] = useState(25)
-  const [bought, setBought] = useState(false)
-  const [range, setRange] = useState('1M')
-  const [at, setAt] = useState<number | null>(null)
-  const pts = RANGE[range], lo = Math.min(...pts) - 4, hi = Math.max(...pts) + 4
-  const X = (i: number) => (i / (pts.length - 1)) * 266, Y = (v: number) => 112 - ((v - lo) / (hi - lo)) * 108
-  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(p).toFixed(1)}`).join('')
-  const i = at ?? pts.length - 1, v = Math.round(pts[i]), price = yes ? 0.62 : 0.38
+/* ── sportsbook: their ground ── */
+/* where the ball has been, in metres from the top left of a 105 by 68 pitch */
+const PLAY: [number, number][] = [[46, 30], [58, 20], [70, 26], [66, 40], [74, 46], [62, 50], [50, 44], [38, 40], [34, 26], [44, 18], [56, 28], [68, 34]]
+const Pitch = () => (
+  <svg viewBox="0 0 105 68" className="absolute inset-0 h-full w-full" fill="none" stroke="#fff" strokeWidth=".5" opacity=".82" aria-hidden="true">
+    <path d="M1 1h103v66H1zM52.500 1v66M1 13.800h16.500v40.400H1M104 13.800H87.500v40.400H104M1 24.800h5.500v18.400H1M104 24.800h-5.500v18.400h5.500M17.500 26.700a9.150 9.150 0 0 1 0 14.600M87.500 26.700a9.150 9.150 0 0 0 0 14.600" /><circle cx="52.500" cy="34" r="11.500" />
+  </svg>
+)
+type Pick = { t: string; v: number }
+export function SportsScreen() {
+  const b = useContext(BrandScope), tone = ladder(b.acc), [sec, setSec] = useState(67 * 60 + 12), [n, setN] = useState(3), [pick, setPick] = useState(0), [placed, setPlaced] = useState(false)
+  const ref = useTick(1000, () => { setSec((s) => (s > 5000 ? 4032 : s + 1)); if (sec % 2 === 0) setN((v) => (v + 1) % PLAY.length) })
+  const OPTS: Pick[] = [{ t: 'Harbour', v: 1.35 }, { t: 'Draw', v: 5 }, { t: 'Eastgate', v: 9 }], o = OPTS[pick], back = 20 * o.v, [x, y] = PLAY[n], from = PLAY[(n + PLAY.length - 1) % PLAY.length], dx = x - from[0], dy = y - from[1]
   return (
-    <div className="flex h-full flex-col">
-      <AppBar />
-      <div className="flex min-h-0 flex-1 flex-col px-[18px] pb-6 pt-1.5">
-        <p className="mt-2 text-[25px] font-semibold leading-[1.06] tracking-[-0.045em]">Will the new metro line open by June?</p>
-        <div className="mt-3 flex items-end gap-2.5">
-          <p className="text-[46px] font-semibold leading-[.85] tracking-[-0.065em] tabular-nums">{v}%</p>
-          <p className="text-[12.500px] font-semibold text-[var(--up)]">{at === null ? `Up ${Math.round(62 - pts[0])} points` : 'chance of yes'}</p>
-        </div>
-        <div className="relative mt-2 min-h-[76px] flex-1 touch-pan-y" onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); setAt(Math.max(0, Math.min(pts.length - 1, Math.round(((e.clientX - r.left) / r.width) * (pts.length - 1))))) }} onPointerLeave={() => setAt(null)}>
-          <svg viewBox="0 0 266 116" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" role="img" aria-label={`Example price history, now ${62}%`}>
-            <defs><linearGradient id="mkf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--acc)" stopOpacity=".24" /><stop offset="1" stopColor="var(--acc)" stopOpacity="0" /></linearGradient></defs>
-            {[0.25, 0.5, 0.75].map((k) => <path key={k} d={`M0 ${116 * k}H266`} stroke="var(--ln)" strokeDasharray="2 4" vectorEffect="non-scaling-stroke" />)}
-            <path d={`${path}L266 116L0 116Z`} fill="url(#mkf)" />
-            <path d={path} fill="none" stroke="var(--at)" strokeWidth="2.200" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-            {at !== null && <path d={`M${X(i)} 0V116`} stroke="var(--mu)" vectorEffect="non-scaling-stroke" />}
-          </svg>
-          <span className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-[2.500px] border-[var(--bg)] bg-[var(--at)] shadow-[0_0_0_5px_color-mix(in_srgb,var(--acc)_22%,transparent)]" style={{ left: `${(X(i) / 266) * 100}%`, top: `${(Y(pts[i]) / 116) * 100}%` }} />
-        </div>
-        <Tabs items={Object.keys(RANGE)} on={range} set={setRange} className="mt-1 justify-between !gap-0 [&>button]:px-2" />
-        <div className="mt-3.5">
-          <div className="grid grid-cols-2 gap-1.5">
-            {([[true, 'Yes', 62], [false, 'No', 38]] as const).map(([b, l, c]) => (
-              <button key={l} type="button" aria-pressed={yes === b} onClick={() => { setYes(b); setBought(false) }} className={clsx('flex h-[46px] items-center justify-between rounded-[var(--rs)] border px-3.5 text-[15px] font-semibold transition-colors', yes === b ? 'border-[var(--tx)]' : 'border-[var(--ln)] text-[var(--mu)]')}><span>{l}</span><span className="tabular-nums">{c}¢</span></button>
-            ))}
+    <div ref={ref} className="h-full">
+      <House glow="50% 50%" slip={<>
+        <Line a={<>$20 on {pick === 1 ? 'the draw' : `${o.t} to win`}</>} b={<>returns <Sum>{money(back)}</Sum></>} />
+        <div className="mt-2.5 flex gap-1.5" role="group" aria-label="Match result">{OPTS.map((q, i) => <Choice key={q.t} on={pick === i} label={`${q.t} at ${q.v.toFixed(2)}`} set={() => { setPick(i); setPlaced(false) }}><span className="truncate text-[12.500px] leading-tight text-[var(--mu)]">{q.t}</span><span className="mt-0.5 text-[18px] font-bold leading-none tracking-[-0.03em] tabular-nums">{q.v.toFixed(2)}</span></Choice>)}</div>
+        <Main className="mt-2.5 !h-[48px]" onClick={() => setPlaced((v) => !v)}>{placed ? 'Bet placed' : 'Place bet'}</Main>
+      </>}>
+        {/* the ground, seen from the stand: mown in the house colour, the logo in the middle of it */}
+        <div className="absolute left-1/2 top-[196px] h-[340px] w-[525px] origin-top -translate-x-1/2 [transform:translateX(-50%)_perspective(620px)_rotateX(56deg)]" >
+          <div className="absolute inset-[-14px] rounded-[4px]" style={{ background: tone[2] }} />
+          <div className="absolute inset-0 overflow-hidden" style={{ background: `repeating-linear-gradient(90deg, ${tone[3]} 0 43.75px, color-mix(in oklab, ${tone[3]} 72%, ${tone[2]}) 43.75px 87.5px)` }}>
+            <span className="absolute inset-0 bg-[url(/things/grain.png)] opacity-60 mix-blend-soft-light" />
+            <BrandMark brand={b} ink="#fff" className="absolute left-1/2 top-1/2 h-[84px] w-[84px] -translate-x-1/2 -translate-y-1/2 opacity-90" />
+            <Pitch />
+            <motion.span className="absolute h-[3px] origin-right rounded-full bg-gradient-to-r from-transparent to-white" animate={{ left: x * 5 - Math.hypot(dx, dy) * 5, top: y * 5 - 1.5, width: Math.hypot(dx, dy) * 5, rotate: (Math.atan2(dy, dx) * 180) / Math.PI }} transition={{ duration: 0.001 }} key={n} initial={{ opacity: 0 }} style={{ opacity: 0.8 }} />
+            <motion.span className="absolute h-[15px] w-[15px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-[3px_6px_7px_rgba(0,0,0,.5),inset_-2px_-3px_4px_rgba(0,0,0,.25)]" initial={false} animate={{ left: x * 5, top: y * 5 }} transition={{ duration: 0.8, ease: [0.2, 0.7, 0.3, 1] }} />
           </div>
-          <div className="mt-2 flex items-center justify-between gap-1.5">
-            <span className="text-[24px] font-semibold tracking-[-0.04em] tabular-nums">${amt}</span>
-            <span className="flex gap-1">{[10, 25, 100].map((a) => <button key={a} type="button" aria-pressed={amt === a} onClick={() => { setAmt(a); setBought(false) }} className={clsx('h-9 rounded-[var(--rs)] px-3 text-[13px] font-semibold', amt === a ? 'bg-[var(--sf2)]' : 'text-[var(--mu)]')}>${a}</button>)}</span>
-          </div>
-          <Main className="mt-2" onClick={() => setBought((b) => !b)}>{bought ? 'Position open' : `Buy ${yes ? 'yes' : 'no'}, pays ${money(amt / price)}`}</Main>
         </div>
-        <p className="mt-2.5 flex items-center justify-between text-[12px] text-[var(--mu)]"><span>Closes 30 Jun</span><span>Settled by the city notice</span></p>
-      </div>
+        <div className="pointer-events-none absolute inset-x-0 bottom-[160px] h-[120px]" style={{ background: `linear-gradient(transparent, color-mix(in srgb, ${tone[1]} 62%, transparent))` }} />
+        {/* the board along the far side */}
+        <div className="absolute inset-x-0 top-[179px] flex h-[19px] items-center overflow-hidden" style={{ background: tone[0] }}><span className="board flex shrink-0 items-center">{Array.from({ length: 8 }, (_, i) => <span key={i} className="flex shrink-0 items-center gap-1.5 whitespace-nowrap pr-7"><BrandMark brand={b} ink="#fff" className="h-[9px] w-[9px]" /><span style={typeOf(b, 10)}>{b.name}</span></span>)}</span></div>
+        <div className="absolute inset-x-4 top-[98px] flex h-[72px] items-center justify-between">
+          {(['Harbour', 'Eastgate'] as const).map((t, i) => <span key={t} className={clsx('flex w-[64px] flex-col items-center gap-1 text-[13px] font-semibold', i && 'order-3')}><Crest team={t} className="h-[36px] w-[33px]" />{t}</span>)}
+          <span className="order-2 text-center"><span className="block tabular-nums" style={{ ...typeOf(b, 46), lineHeight: 0.95 }}>2–1</span><span className="mt-1 block text-[13px] font-semibold tabular-nums">{Math.floor(sec / 60)}:{String(sec % 60).padStart(2, '0')}</span></span>
+        </div>
+      </House>
     </div>
+  )
+}
+
+/* ── prediction market: their coin ── */
+export function MarketScreen() {
+  const b = useContext(BrandScope), [yes, setYes] = useState(true), [bought, setBought] = useState(false), turn = useRef(0), c0 = yes ? 62 : 38
+  return (
+    <House glow="50% 52%" slip={<>
+      <Line a={<>$25 on {yes ? 'Yes' : 'No'}</>} b={<>pays <Sum>{money(2500 / c0)}</Sum> if right</>} />
+      <div className="mt-2.5 flex gap-1.5" role="group" aria-label="Choose an outcome">{([[true, 'Yes', 62], [false, 'No', 38]] as const).map(([k, l, c]) => <Choice key={l} on={yes === k} label={`${l}, ${c} cents`} set={() => { setYes(k); setBought(false) }}><span className="flex items-baseline justify-between"><span className="text-[16px] font-semibold">{l}</span><span className="text-[20px] font-bold tracking-[-0.03em] tabular-nums">{c}¢</span></span></Choice>)}</div>
+      <Main className="mt-2.5 !h-[48px]" onClick={() => setBought((v) => !v)}>{bought ? 'Position open' : `Buy ${yes ? 'Yes' : 'No'}`}</Main>
+    </>}>
+      <Made what="coin" w={304} h={304} className="top-[180px]" draw={(m, c, p, w, h, t, calm) => {
+        const to = yes ? 0 : Math.PI; turn.current += (to - turn.current) * (calm ? 1 : 0.13)
+        m.drawCoin(c, b, p, w, h, -0.16 + (calm ? 0 : Math.sin(t / 2300) * 0.05), turn.current - 0.3 + (calm ? 0 : Math.sin(t / 3100) * 0.24))
+      }} />
+      <div className="absolute inset-x-4 top-[100px] flex items-start justify-between gap-4"><p className="text-balance text-[18px] font-semibold leading-[1.18] tracking-[-0.03em]">Will the new metro line open by 30 June?</p><p className="shrink-0 text-right"><span className="block tabular-nums" style={{ ...typeOf(b, 36), lineHeight: 1 }}>{c0}%</span><span className="mt-0.5 block text-[13px] font-medium">chance of {yes ? 'Yes' : 'No'}</span></p></div>
+    </House>
   )
 }
 
 /* ── packs ── */
-const PULLS = [{ n: 'Mist Heron', t: 'Rare', v: 22, a: 'mist-heron', c: '#b9cfe0' }, { n: 'Sun Lion', t: 'Grail', v: 180, a: 'sun-lion', c: '#f2c14e' }, { n: 'Moss Tortoise', t: 'Common', v: 4, a: 'moss-tortoise', c: '#a9b89a' }]
-export function PackScreen() {
-  const [open, setOpen] = useState(true)
+const PULLS = [{ n: 'Mist Heron', t: 'Rare', v: 22, a: 'mist-heron', c: '#b9cfe0' }, { n: 'Sun Lion', t: 'Rarest', v: 180, a: 'sun-lion', c: '#f2c14e' }, { n: 'Moss Tortoise', t: 'Common', v: 4, a: 'moss-tortoise', c: '#a9b89a' }]
+export function PackScreen({ sealed }: { sealed?: boolean }) {
+  const [open, setOpen] = useState(!sealed)
   const [act, setAct] = useState('Vault')
   const [top, setTop] = useState(1)
   const { p, on } = useFollow()
@@ -186,7 +151,7 @@ export function PackScreen() {
     <div className="flex h-full flex-col" {...on}>
       <AppBar />
       <div className="flex min-h-0 flex-1 flex-col px-[18px] pb-6">
-        <div className="pt-1.5 text-center"><p className="text-[25px] font-semibold tracking-[-0.045em]">{open ? c.n : 'Founders pack'}</p><p className="mt-0.5 text-[13px] text-[var(--mu)]">{open ? <>{c.t}, worth <span className="font-semibold text-[var(--tx)]">{money(c.v, 0)}</span></> : '3 cards, 1 in 40 packs holds a grail'}</p></div>
+        <div className="pt-1.5 text-center"><p className="text-[25px] font-semibold tracking-[-0.045em]">{open ? c.n : 'Founders pack'}</p><p className="mt-0.5 text-[13px] text-[var(--mu)]">{open ? <>{c.t}, worth <span className="font-semibold text-[var(--tx)]">{money(c.v, 0)}</span></> : '$20, 1 in 40 packs holds the rarest card'}</p></div>
         <div className="relative my-auto h-[276px] shrink-0 [perspective:1000px]">
           <span className="absolute left-1/2 top-1/2 h-[230px] w-[230px] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-45 blur-[46px] transition-colors duration-700" style={{ background: open ? c.c : 'var(--acc)' }} />
           {PULLS.map((x, i) => {
@@ -199,7 +164,7 @@ export function PackScreen() {
                   </span>
                   <span className="flex items-center justify-between px-1 pb-0.5 pt-[7px] text-[12px] font-bold leading-none text-[#17120d]"><span>{x.n}</span><span className="tabular-nums">{['014', '001', '088'][i]}/120</span></span>
                 </span>
-                <span className="absolute inset-0 grid place-items-center overflow-hidden rounded-[13px] bg-[url(/brand/shell-coil.webp)] bg-cover bg-center shadow-[0_24px_40px_-16px_rgba(0,0,0,.75),inset_0_0_0_6px_rgba(255,255,255,.9)] [backface-visibility:hidden] [transform:rotateY(180deg)]" />
+                <span className="absolute inset-0 grid place-items-center overflow-hidden rounded-[13px] [background:var(--fill)] shadow-[0_24px_40px_-16px_rgba(0,0,0,.75),inset_0_0_0_6px_rgba(255,255,255,.9)] [backface-visibility:hidden] [transform:rotateY(180deg)]" />
               </button>
             )
           })}
@@ -279,8 +244,4 @@ export function LotteryScreen() {
       </div>
     </div>
   )
-}
-
-export const SCREENS: Record<string, () => JSX.Element> = {
-  'prediction-markets': MarketScreen, 'online-casino': CasinoScreen, sportsbook: SportsScreen, 'pack-ripping': PackScreen, poker: PokerScreen, lottery: LotteryScreen,
 }

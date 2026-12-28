@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|graphics/|video/|logos/|.*\\..*).*)",
+      "source": "/((?!api/|assets/|graphics/|video/|logos/|photo/|.*\\..*).*)",
       "destination": "/index.html"
     }
   ],
@@ -33,7 +33,7 @@
       ]
     },
     {
-      "source": "/(fonts|models|graphics|brand|art|logos)/(.*)",
+      "source": "/(fonts|models|graphics|brand|art|logos|photo|steps)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

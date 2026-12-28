@@ -1,5 +1,4 @@
 import { useRef, type PointerEvent, type ReactNode } from 'react'
-import Head from '../components/ui/Head'
 import { motion, useInView, useMotionTemplate, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react'
 
 /**
@@ -7,10 +6,10 @@ import { motion, useInView, useMotionTemplate, useReducedMotion, useScroll, useS
  * object finishes it: the chip is the second O, the loupe reads the E, the lamp hangs in the U, the key turns in the O.
  */
 const STEPS = [
-  { t: 'Choose', d: 'Pick your products and the countries you want to serve.', P: Choose },
-  { t: 'Check', d: 'We map the licence and payment needs for each market with you.', P: Check },
-  { t: 'Set up', d: 'Your brand, domain, limits and cashier go in, on a private site.', P: SetUp },
-  { t: 'Open', d: 'Your team tests it, approves it, and the doors open.', P: Open },
+  { t: 'Choose', by: 'You', d: 'You pick the products and countries. The demo can help you decide.', P: Choose },
+  { t: 'Check', by: 'You, with Turbo', d: 'You find out which licence each country needs. Ask Turbo which payments and suppliers it offers there.', P: Check },
+  { t: 'Set up', by: 'Turbo, with you', d: 'Turbo adds your brand to the software. You set the rules.', P: SetUp },
+  { t: 'Open', by: 'You', d: 'Your team tests everything. You open once the licence and payments are in place.', P: Open },
 ]
 const spring = { stiffness: 70, damping: 14 }
 
@@ -18,21 +17,28 @@ export default function Launch() {
   const ref = useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
   return (
-    <section id="launch" className="overflow-hidden pt-[clamp(5rem,10vw,9.500rem)]">
-      <div className="wrap"><Head title="Four steps from idea to open doors."><strong>You make the decisions.</strong> We do the building, and nothing opens until your team says so.</Head></div>
-      <div ref={ref} className="mt-12 lg:mt-16">
-        <ol className="relative flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] md:grid md:grid-cols-2 xl:grid-cols-4">
+    <section id="launch" className="overflow-hidden pt-4">
+      <div className="wrap lg:flex lg:items-end lg:justify-between lg:gap-10">
+        <h2 className="t-section max-lg:text-center">How a launch works</h2>
+        <p className="mt-3 max-w-[23rem] text-pretty text-[17px] leading-[1.45] tracking-[-0.012em] text-soft max-lg:mx-auto max-lg:text-center lg:mt-0">Four stages take you from the first call to opening.</p>
+      </div>
+      {/* one strip of four coupons: the poster, and under it the part you keep */}
+      <div ref={ref} className="mt-8 lg:mt-10">
+        <ol className="relative grid grid-cols-2 lg:grid-cols-4">
           {STEPS.map((s, i) => (
-            <li key={s.t} className="flex w-[82vw] flex-col shrink-0 snap-center sm:w-[420px] md:w-auto">
+            <li key={s.t} className="relative flex min-w-0 flex-col">
               <s.P scroll={scrollYProgress} />
-              <div className="flex flex-1 gap-4 border-r border-[#cdbcae] px-5 py-7 lg:px-7 lg:py-9">
-                <span className="font-brand text-[34px] leading-[.85] text-[#d94f0a]" aria-hidden="true">{i + 1}</span>
-                <div><h3 className="sr-only">Step {i + 1}: {s.t}</h3><p className="max-w-[26ch] text-[18.500px] font-medium leading-[1.38] tracking-[-0.018em] text-[#2e2520]">{s.d}</p></div>
+              <div className="relative flex-1">
+                <div className="stub h-full bg-[#efe4d4] px-4 pb-7 pt-6 sm:px-6 lg:pb-9 lg:pt-7 xl:px-8">
+                  <h3 className="sr-only">Step {i + 1}: {s.t}</h3>
+                  <p className="flex items-center gap-3"><span className="font-brand text-[34px] leading-[.85]" aria-hidden="true">{i + 1}</span><span className="text-[17px] font-semibold leading-tight tracking-[-0.02em]"><span className="sr-only">Done by: </span>{s.by}</span></p>
+                  <p className="mt-3 max-w-[27ch] text-pretty text-[16px] leading-[1.45] tracking-[-0.012em] text-[#41342d]">{s.d}</p>
+                </div>
+                {i < 3 && <span className={`perf absolute inset-y-0 right-[-2px] z-20 w-1 text-[#b7a593] ${i === 1 ? 'max-lg:hidden' : ''}`} aria-hidden="true" />}
               </div>
             </li>
           ))}
         </ol>
-        <div className="border-t border-[#cdbcae]" />
       </div>
     </section>
   )
@@ -72,7 +78,7 @@ function Check({ scroll }: Props) {
 
 function SetUp(_: Props) {
   const calm = useReducedMotion(), ref = useRef<HTMLDivElement>(null)
-  const lit = useInView(ref, { amount: 0.5 })
+  const lit = useInView(ref, { amount: 0.15, once: true })
   const rotate = useSpring(0, { stiffness: 26, damping: 2.6 })
   return (
     <Sheet src="p-setupoff" move={(a) => !calm && rotate.set((a - 0.5) * -11)} leave={() => rotate.set(0)}>

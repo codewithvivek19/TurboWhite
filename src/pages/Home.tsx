@@ -1,25 +1,25 @@
-import { useEffect } from 'react'
 import HomeHero from '../sections/HomeHero'
+import Lines from '../sections/Lines'
 import ProductGrid from '../sections/ProductGrid'
-import Split from '../sections/Split'
 import Layers from '../sections/Layers'
 import BackOffice from '../sections/BackOffice'
 import { Agents } from '../sections/Launch'
 import Launch from '../sections/Posters'
-import { Cta, Faq } from '../sections/Closing'
+import { Cta, Questions } from '../sections/Closing'
+import { useMeta } from '../lib/meta'
 
 export default function Home() {
-  useEffect(() => { document.title = 'Turbo White Label · Launch your own casino, sportsbook or prediction market' }, [])
+  useMeta('Turbo White Label: software for casinos, sportsbooks and prediction markets', 'White-label software for casinos, sportsbooks and prediction markets. See the products, what Turbo provides, what you decide and how a launch works.')
   return (
     <>
       <HomeHero />
+      <Lines />
       <ProductGrid />
-      <Split />
       <Layers />
       <BackOffice />
-      <Launch />
       <Agents />
-      <Faq />
+      <Launch />
+      <Questions />
       <Cta />
     </>
   )

@@ -15,13 +15,13 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 export const SCREEN = { w: 300, h: 649 }, BACK = { w: 284, h: 430 }
 const DIST = 3.3
 export type Layers = { canvas: HTMLCanvasElement; screen: HTMLElement; back: HTMLElement; shadow: HTMLElement }
-export type View = { w: number; h: number; size: number; rx: number; ry: number; rz: number; dpr: number }
+export type View = { w: number; h: number; size: number; rx: number; ry: number; rz: number; dpr: number; day?: boolean }
 
 const deg = Math.PI / 180
 
 /* Softboxes with a real falloff. A hard-edged light leaves a hard-edged patch on polished metal, which is what makes a render look cheap. */
-function studio(r: WebGLRenderer) {
-  const s = new Scene(); s.background = new Color('#0d0c0c')
+function studio(r: WebGLRenderer, day = false) {
+  const s = new Scene(); s.background = new Color(day ? '#3a332e' : '#0d0c0c')
   const box = (x: number, y: number, z: number, w: number, h: number, c: string, i: number, soft = 1) => {
     const mat = new ShaderMaterial({
       side: DoubleSide, transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor,
@@ -32,12 +32,17 @@ function studio(r: WebGLRenderer) {
     const m = new Mesh(new PlaneGeometry(w, h), mat)
     m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m)
   }
-  box(-7, 2, 2.5, 3, 15, '#ffffff', 14, 1.9)      /* key strip, left */
-  box(7, 1, 1.6, 2, 15, '#ffdcbc', 13, 1.9)        /* rim strip, right, a little warm */
+  if (day) {
+    /* one tall window upper left, a white wall opposite, paper all round */
+    box(-7, 4, 3, 6, 11, '#ffffff', 5.5, 1.3); box(7, 0, 2, 5, 12, '#fff0e0', 2.2, 1.4); box(0, 8, 1, 14, 5, '#ffffff', 3.4, 1.3); box(0, -8, 1, 14, 5, '#ffe2c4', 1.4, 1.3); box(-7, 0, -3, 5, 14, '#ffe6cc', 2.4, 1.4); box(7, 0, -3, 5, 14, '#ffdcb8', 1.6, 1.4)
+  } else {
+  box(-7, 2, 2.5, 3, 15, '#ffe2c8', 8, 1.9)      /* key strip, left */
+  box(7, 1, 1.6, 2, 15, '#ff9a4d', 11, 1.9)        /* rim strip, right: the sun coming round the edge */
   box(0, 8, -0.5, 16, 5, '#ffffff', 4.6, 1.3)       /* overhead */
-  box(7, 0.5, -4.5, 4, 15, '#fff1e4', 3.4, 1.5); box(-7, 0.5, -4.5, 4, 15, '#ffffff', 3.4, 1.5); box(0, 7, -5, 14, 4, '#ffffff', 3, 1.4) /* behind: these are what the side rails see */
-  box(0, -8, -1, 14, 4, '#ff8a45', 1.7, 1.5)        /* the shell's colour coming up off the floor */
+  box(7, 0.5, -4.5, 4, 15, '#ff7a24', 7, 1.5); box(-7, 0.5, -4.5, 4, 15, '#ff7a24', 7, 1.5); box(0, 7, -5, 14, 4, '#ffffff', 3, 1.4) /* behind: these are what the side rails see */
+  box(0, -8, -1, 14, 4, '#ff7a24', 3.4, 1.5)        /* and off the wet floor */
   box(0, 1, -9, 12, 9, '#ffffff', 2.2, 1.2); box(0, 5, 9, 12, 5, '#ffffff', 0.55, 1.6)
+  }
   const p = new PMREMGenerator(r), t = p.fromScene(s, 0.02).texture
   p.dispose(); return t
 }
@@ -46,11 +51,11 @@ async function build() {
   const gl = document.createElement('canvas')
   const r = new WebGLRenderer({ canvas: gl, antialias: true, alpha: true, powerPreference: 'high-performance' })
   r.toneMapping = ACESFilmicToneMapping; r.toneMappingExposure = 1.12; r.setClearColor(0, 0)
-  const scene = new Scene(); scene.environment = studio(r)
+  const scene = new Scene(); const night = studio(r), day = studio(r, true); scene.environment = night
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder)
   const { scene: model } = await loader.loadAsync('/models/iphone-17-pro.glb')
 
-  const alu = new MeshStandardMaterial({ color: '#47464a', metalness: 1, roughness: 0.22 }), frost = new MeshStandardMaterial({ color: '#2b2b2e', metalness: 0.3, roughness: 0.46 })
+  const alu = new MeshStandardMaterial({ color: '#47464a', metalness: 1, roughness: 0.36 }), frost = new MeshStandardMaterial({ color: '#2b2b2e', metalness: 0.3, roughness: 0.46 })
   const std = (color: string, metalness: number, roughness: number) => new MeshStandardMaterial({ color, metalness, roughness })
   const black = std('#050506', 0.1, 0.28), hole = new MeshBasicMaterial({ color: '#000', side: DoubleSide, blending: NoBlending, transparent: true, opacity: 0, toneMapped: false })
   /* the front glass: black ink printed behind its border, as on the real thing, then clear over the display with only a sheen on top */
@@ -84,7 +89,7 @@ async function build() {
     o.material = MAT[name] ?? black; o.renderOrder = name === 'OLED' ? 1 : name === 'Glass' ? 3 : name === 'OLED_off' ? 2 : 0
   })
   at.OLED.getCenter(glass.uniforms.mid.value); at.OLED.getSize(glass.uniforms.halfs.value).multiplyScalar(0.5).subScalar(0.0006)
-  return { r, gl, scene, rig, cam: new PerspectiveCamera(), oled: at.OLED, rear: at.Frosted_glass }
+  return { r, gl, scene, night, day, rig, cam: new PerspectiveCamera(), oled: at.OLED, rear: at.Frosted_glass }
 }
 let kit: ReturnType<typeof build> | null = null
 export const loadPhone = () => (kit ??= build())
@@ -100,6 +105,7 @@ export function drawPhone(k: Kit, el: Layers, v: View) {
   const tall = v.h / v.size
   cam.fov = (2 * Math.atan(tall / 2 / DIST)) / deg; cam.aspect = v.w / v.h; cam.near = 1; cam.far = 8; cam.position.set(0, 0, DIST); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true)
   rig.setRotationFromEuler(new Euler(-v.rx * deg, v.ry * deg, -v.rz * deg)); rig.updateMatrixWorld(true)
+  k.scene.environment = v.day ? k.day : k.night
   r.setViewport(0, 0, W, H); r.setScissor(0, 0, W, H); r.setScissorTest(true); r.clear(); r.render(k.scene, cam)
   if (el.canvas.width !== W || el.canvas.height !== H) { el.canvas.width = W; el.canvas.height = H }
   const c = el.canvas.getContext('2d')!
@@ -116,6 +122,6 @@ export function drawPhone(k: Kit, el: Layers, v: View) {
   const front = n.dot(toCam.normalize()) > 0
   el.screen.style.visibility = front ? 'visible' : 'hidden'; el.back.style.visibility = front ? 'hidden' : 'visible'
   /* the shadow lies on a surface just behind the phone */
-  const w = 0.49, d = front ? -0.16 : 0.16
+  const w = 0.49, d = (v.day ? 0.034 : 0.16) * (front ? -1 : 1)
   el.shadow.style.transform = css(M.copy(V).multiply(S.set(w / 100, 0, 0, -w / 2 + 0.02, 0, -1 / 200, 0, 0.46, 0, 0, 1, d, 0, 0, 0, 1)))
 }

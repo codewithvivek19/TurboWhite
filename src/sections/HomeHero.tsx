@@ -1,82 +1,61 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import clsx from 'clsx'
+import { motion, useTransform } from 'motion/react'
 import { Spade, TrendingUp, Trophy } from 'lucide-react'
 import { contactHref } from '../content'
 import Btn from '../components/ui/Btn'
-import ShellCanvas from '../components/brand/ShellCanvas'
+import Stage, { Lift, useRise } from '../components/brand/Stage'
+import Floats from '../components/brand/Floats'
 import Device from '../components/demo/Device'
 import { CasinoScreen, MarketScreen, SportsScreen } from '../components/demo/Screens'
 import { BRANDS } from '../components/demo/kit'
-import { ladder, nameBrand, OWN_MARKS, setBrand, useBrand, type Brand } from '../lib/brand'
+import { useBrand, worn } from '../lib/brand'
 import { useMedia } from '../lib/media'
-import BrandPanel from './BrandPanel'
 
 const TABS = [
-  { slug: 'online-casino', label: 'Casino', I: Spade, S: CasinoScreen },
-  { slug: 'sportsbook', label: 'Sports', I: Trophy, S: SportsScreen },
-  { slug: 'prediction-markets', label: 'Markets', I: TrendingUp, S: MarketScreen },
+  { label: 'Casino', I: Spade, S: CasinoScreen },
+  { label: 'Sports', I: Trophy, S: SportsScreen },
+  { label: 'Markets', I: TrendingUp, S: MarketScreen },
 ]
+const fit = () => (innerHeight < 500 && innerWidth < 1024 ? 460 : innerWidth < 640 ? Math.min(540, innerWidth * 1.36) : innerWidth < 1024 ? 620 : 690)
 
-/** Says what Turbo is, then proves it: type a name and the product becomes yours. */
+/**
+ * One line on what Turbo is, then the thing itself. A low sun comes up out of focus, the phone climbs into its light and its screen wakes, and
+ * the camera draws back past the objects of the games until the phone is sharp. Scrolling only pushes the camera in again.
+ */
 export default function HomeHero() {
-  const own = useBrand()
-  const touched = own.on
-  const [i, setI] = useState(3)
-  const [tab, setTab] = useState(0), at = useRef(3)
-  const [cut, setCut] = useState({ n: 0, to: 3 }), wide = !useMedia('(max-width: 1023px)'), roomy = useMedia('(min-width: 1280px)')
-  /* untouched, the phone stays put and opens another operator's app */
-  useEffect(() => {
-    if (touched || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    let swap = 0
-    const id = setInterval(() => { if (document.hidden || window.scrollY > window.innerHeight) return; const to = (at.current % (BRANDS.length - 1)) + 1; at.current = to; setCut((c) => ({ n: c.n + 1, to })); swap = window.setTimeout(() => setI(to), 640) }, 6000)
-    return () => { clearInterval(id); clearTimeout(swap) }
-  }, [touched])
-  const brand: Brand = touched ? { ...own, name: own.name || 'Your brand' } : BRANDS[i]
-  const edit = (b: Partial<Brand>) => {
-    if (b.name !== undefined) nameBrand(b.name)
-    else setBrand(touched ? b : { acc: brand.acc, mark: OWN_MARKS[0], dark: brand.dark, ...b })
-  }
-  /* the splash outlives the moment the new look lands, so keep hold of it until it has lifted */
-  const last = useRef<{ n: number; brand: Brand }>()
-  if (own.next) last.current = { n: 1000 + own.turn, brand: own.next }
-  else if (!touched) last.current = undefined
-  const Screen = TABS[tab].S, worn = touched ? ladder(own.next?.acc ?? own.acc) : undefined
-  const panel = (id: string) => <BrandPanel id={id} brand={brand} typed={own.name} edit={edit} />
+  const own = useBrand(), brand = { ...(worn(own) ?? BRANDS[4]), dark: true }, { rise, go, begin } = useRise()
+  const [tab, setTab] = useState(0), [size, setSize] = useState(fit), small = useMedia('(max-width: 1023px)')
+  useEffect(() => { const f = () => setSize(fit()); addEventListener('resize', f); return () => removeEventListener('resize', f) }, [])
+  const level = useTransform(() => rise.get() * (small ? 0.84 : 0.74) + go.get() * (small ? 0.16 : 0.26)), off = useTransform(rise, [0.12, 0.4], [1, 0])
+  const Screen = TABS[tab].S
 
   return (
-    <section className="relative overflow-hidden lg:min-h-[min(1120px,100svh)]">
-      <ShellCanvas
-        tones={worn}
-        className="absolute inset-0 h-full w-full"
-        wide={{ center: [0.79, 0.46], scale: 0.7, fade: [1, 0.06, 0.69], edge: 0.1, light: [-0.4, 0.7] }}
-        narrow={{ center: [0.5, 0.36], scale: 0.85, fade: [0, -1, 0.5], edge: 0.1, light: [-0.4, 0.7] }}
-      />
-      <div className="wrap relative grid grid-cols-[minmax(0,1fr)] gap-x-8 pb-16 pt-[116px] lg:min-h-[min(1120px,100svh)] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-center lg:pb-8 lg:pt-[108px]">
-        <div>
-          <h1 className="t-hero rise max-w-[18ch]">Launch your own casino, sportsbook or prediction market.</h1>
-          <p className="copy-lg mt-6 max-w-[34rem]">
-            <strong>Turbo is white-label gaming software.</strong> You bring the brand and the players. We supply the games, odds, wallet, payments, identity checks and back office.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-2.5 sm:gap-3">
-            <Btn to={contactHref} size="lg">Book a demo</Btn>
-            <Btn to="#products" variant="line" size="lg" arrow={false}>See the products</Btn>
-          </div>
-          <div className="mt-9 hidden max-w-[37rem] lg:block">{panel('wide')}</div>
+    <section className="relative isolate overflow-hidden bg-[#0b0605] text-bone">
+      <Stage rise={rise} go={go}>
+        <div className="wrap relative z-20 pt-[108px] text-center [@media(max-height:500px)]:pt-[84px] lg:pt-[112px]">
+          <h1 className="t-hero mx-auto max-w-[14ch] [@media(max-height:500px)]:max-w-none lg:max-w-none">Launch your own <br className="max-lg:hidden" />gaming brand.</h1>
+          <p className="mx-auto mt-4 max-w-[31rem] text-balance text-[17px] font-medium leading-[1.45] tracking-[-0.012em] text-bone lg:text-[17px]">White-label software for casinos, sportsbooks and prediction markets. Players see your brand.</p>
+          <Btn to={contactHref} size="lg" variant="light" className="mt-6 [@media(max-height:500px)]:mt-4">Book a demo</Btn>
         </div>
 
-        <div className="relative mt-14 flex flex-col items-center gap-6 lg:mt-0 lg:items-end lg:pr-1 xl:pr-12">
-          <Device pose={wide ? { x: 4, y: -21, z: 5 } : { x: 4, y: -15, z: 3 }} size={roomy ? 728 : 640} brand={brand} turn splash={touched ? (own.turn && own.next ? { n: 1000 + own.turn, brand: own.next } : last.current) : { n: cut.n, brand: BRANDS[cut.to] }} from={60} lean={8} nav={
-                <div className="relative z-10 grid grid-cols-3 border-t border-[var(--ln)] bg-[var(--bg)] px-5 pb-[22px] pt-2" role="group" aria-label="Choose a product to preview">
-                  {TABS.map((t, n) => (
-                    <button key={t.slug} type="button" aria-pressed={tab === n} onClick={() => setTab(n)} className={clsx('flex h-[46px] flex-col items-center justify-center gap-1 text-[12px] font-semibold tracking-[-0.005em] transition-colors', tab === n ? 'text-[var(--at)]' : 'text-[var(--mu)]')}>
-                      <t.I className="h-[21px] w-[21px]" strokeWidth={2} fill={tab === n && t.I !== TrendingUp ? 'currentColor' : 'none'} />{t.label}
-                    </button>
-                  ))}
-                </div>
-              }><Screen /></Device>
-          <div className="w-full max-w-[26rem] sm:max-w-[35rem] lg:hidden">{panel('narrow')}</div>
+        <div className="relative mt-10 flex justify-center pb-24 [@media(max-height:500px)]:mt-5 lg:mt-9 lg:pb-28">
+          <Floats key={String(small)} rise={rise} go={go} small={small} />
+          <Lift rise={rise} go={go}>
+            <Device pose={small ? { x: 44, y: -24, z: -11 } : { x: 50, y: -34, z: -15 }} level={level} onReady={begin} size={size} brand={brand} turn lean={5} sway={0} nav={<>
+              <div className="relative z-10 grid grid-cols-3 border-t border-[var(--ln)] bg-[var(--bg)] px-5 pb-[22px] pt-2" role="group" aria-label="Choose an example screen">
+                {TABS.map((t, n) => (
+                  <button key={t.label} type="button" aria-pressed={tab === n} onClick={() => setTab(n)} className={clsx('flex h-[46px] flex-col items-center justify-center gap-1 text-[12px] font-semibold tracking-[-0.005em] transition-colors', tab === n ? 'text-[var(--at)]' : 'text-[var(--mu)]')}>
+                    <t.I className="h-[21px] w-[21px]" strokeWidth={2} fill={tab === n && t.I !== TrendingUp ? 'currentColor' : 'none'} />{t.label}
+                  </button>
+                ))}
+              </div>
+              <motion.span className="pointer-events-none absolute inset-0 z-50 bg-black" style={{ opacity: off }} aria-hidden="true" />
+            </>}><Screen /></Device>
+          </Lift>
         </div>
-      </div>
+      </Stage>
+      <div className="lip" aria-hidden="true" />
     </section>
   )
 }

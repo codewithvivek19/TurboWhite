@@ -1,62 +1,47 @@
-import { createContext, useContext, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import clsx from 'clsx'
 import { ChevronDown } from 'lucide-react'
-
-/** Everything anyone does in the back office lands in one record. */
-export const Log = createContext<(what: string) => void>(() => {})
-export const useLog = () => useContext(Log)
 
 export const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`
 export const LINE = 'border-[var(--ln2)]'
 
-export const Face = ({ n, c, className = 'h-8 w-8 text-[12px]' }: { n: string; c: string; className?: string }) => (
-  <span className={clsx('grid shrink-0 place-items-center rounded-full font-semibold text-white', className)} style={{ background: c }} aria-hidden="true">{n}</span>
-)
-const TONE = { wait: ['#ffbf7a', '#f39a2e'], ok: ['#6fdcae', '#16a36a'], no: ['#ff9a8a', '#dc3b2c'] }
-/** State as a word with a mark beside it: never colour alone. */
-export const State = ({ children, tone = 'wait' }: { children: ReactNode; tone?: keyof typeof TONE }) => (
-  <span className="inline-flex items-center gap-2 whitespace-nowrap text-[15.500px] font-semibold" style={{ color: TONE[tone][0] }}><span className={clsx('h-2 w-2', tone === 'ok' ? 'rounded-full' : tone === 'no' ? 'rotate-45' : '')} style={{ background: TONE[tone][1] }} />{children}</span>
-)
-export const Title = ({ t, state, children }: { t: string; state?: ReactNode; children?: ReactNode }) => (
-  <div className={clsx('flex min-h-[84px] flex-wrap items-center gap-x-4 gap-y-3 border-b px-4 py-5 sm:px-7', LINE)}>
-    <h3 className="text-[26px] font-semibold leading-tight tracking-[-0.035em]">{t}</h3>{state}<span className="flex gap-2 max-sm:w-full sm:ml-auto">{children}</span>
+/** One job: what you can see and set on the left, the decision right under it, and what it leads to on the right. */
+export const Task = ({ title, sees, sets, about, children, view, label, result, actions }: { title: string; sees: string; sets: string; about?: ReactNode; children: ReactNode; view: ReactNode; label: string; result: ReactNode; actions: ReactNode }) => (
+  <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+    <div className="flex flex-col p-5 pb-7 sm:p-7 lg:min-h-[540px] lg:p-8">
+      <h3 className="sr-only">{title}</h3>
+      <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+        {[['You see', sees], ['You set', sets]].map(([a, b]) => <div key={a}><dt className="text-[14px] text-[var(--c2)]">{a}</dt><dd className="mt-1 text-pretty text-[16px] leading-[1.4] tracking-[-0.01em]">{b}</dd></div>)}
+      </dl>
+      {about && <p className={clsx('mt-6 border-t pt-6 text-pretty text-[16px] leading-[1.42] tracking-[-0.012em] lg:text-[18px]', LINE)}>{about}</p>}
+      <div className={clsx('space-y-6', about ? 'mt-6' : 'mt-7')}>{children}</div>
+      <div className="mt-auto pt-6">
+        <p className="min-h-[24px] text-pretty text-[16px] leading-[1.4] tracking-[-0.01em]" aria-live="polite">{result}</p>
+        <div className="mt-4 flex flex-wrap gap-3">{actions}</div>
+      </div>
+    </div>
+    <div className={clsx('flex flex-col border-t bg-[var(--s0)] p-5 sm:p-7 lg:border-l lg:border-t-0 lg:p-8', LINE)}>
+      <p className="text-[14px] text-[var(--c2)]">{label}</p>
+      <div className="flex flex-1 flex-col pt-4">{view}</div>
+    </div>
   </div>
 )
-export const Pane = ({ children, className }: { children: ReactNode; className?: string }) => <div className={clsx('min-w-0 p-4 sm:p-7', className)}>{children}</div>
 export const Lab = ({ children, v }: { children: ReactNode; v?: ReactNode }) => (
-  <span className="flex items-baseline justify-between gap-3 text-[15.500px] font-medium text-[var(--c2)]">{children}{v !== undefined && <span className="text-[16px] font-bold tabular-nums text-[var(--c1)]">{v}</span>}</span>
+  <span className="flex items-baseline justify-between gap-3 text-[16px] font-medium text-[var(--c2)]">{children}{v !== undefined && <span className="text-[22px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-[var(--c1)]">{v}</span>}</span>
 )
-export const B = ({ children, ghost, className, ...r }: { ghost?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) => (
-  <button type="button" {...r} className={clsx('h-11 whitespace-nowrap rounded-[8px] px-4 text-[15px] font-semibold transition-[background-color,transform,filter] duration-200 active:scale-[.98] disabled:opacity-45 max-sm:flex-1', ghost ? 'bg-[var(--s2)] hover:bg-[var(--s3)]' : '[background:var(--fill)] text-[var(--on)] shadow-[inset_0_0_0_1px_rgba(255,255,255,.14)] hover:brightness-[1.06]', className)}>{children}</button>
+export const B = ({ children, ghost, className, ...r }: { ghost?: boolean; 'data-b'?: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) => (
+  <button type="button" {...r} className={clsx('min-h-[46px] rounded-[12px] px-6 py-2 leading-tight text-[16px] font-semibold tracking-[-0.012em] transition-[background-color,filter] duration-150 focus-visible:!outline-bone disabled:opacity-45 flex-1 max-sm:px-3 max-[359px]:basis-full', ghost ? 'bg-[var(--s2)] shadow-[inset_0_0_0_1px_var(--ln2)] hover:bg-[var(--s3)]' : '[background:var(--fill)] text-[var(--on)] shadow-[inset_0_0_0_1px_rgba(255,255,255,.14)] hover:brightness-[1.08]', className)}>{children}</button>
 )
-export const field = 'mt-1.5 h-11 w-full rounded-[8px] border border-[var(--ln2)] bg-[var(--s0)] px-3 text-[15.500px] font-medium text-[var(--c1)] transition-colors hover:border-[var(--s4)]'
-export const Pick = ({ label, items }: { label: string; items: string[] }) => (
-  <label className="block"><Lab>{label}</Lab><span className="relative block"><select className={clsx(field, 'appearance-none truncate !pr-9')}>{items.map((x) => <option key={x}>{x}</option>)}</select><ChevronDown className="pointer-events-none absolute right-3 top-[19px] h-4 w-4 text-[var(--c2)]" /></span></label>
+export const field = 'mt-2 h-14 w-full rounded-[12px] border border-[rgba(255,238,224,.22)] bg-[#16100e] px-4 text-[16px] font-medium text-[var(--c1)] transition-colors hover:border-[rgba(255,238,224,.4)] focus-visible:!outline-bone'
+export const Pick = ({ label, items, value, set }: { label: string; items: string[]; value: string; set: (v: string) => void }) => (
+  <label className="block min-w-0"><Lab>{label}</Lab><span className="relative block"><select value={value} onChange={(e) => set(e.target.value)} className={clsx(field, 'appearance-none truncate !pr-11')}>{items.map((x) => <option key={x}>{x}</option>)}</select><ChevronDown className="pointer-events-none absolute right-4 top-[27px] h-5 w-5 text-[var(--c2)]" aria-hidden="true" /></span></label>
 )
-/** A slider that reports once when it is let go, so the record holds decisions and not every step on the way. */
-export const Slide = ({ label, v, done, ...r }: { label: string; v: ReactNode; done?: (n: number) => void } & React.InputHTMLAttributes<HTMLInputElement>) => {
-  const say = (e: { currentTarget: HTMLInputElement }) => done?.(+e.currentTarget.value)
-  return <label className="block"><Lab v={v}>{label}</Lab><input type="range" {...r} onPointerUp={say} onKeyUp={say} className="slider mt-1 w-full" /></label>
-}
+export const Slide = ({ label, v, ...r }: { label: string; v: ReactNode } & React.InputHTMLAttributes<HTMLInputElement>) => (
+  <label className="block"><Lab v={v}>{label}</Lab><input type="range" {...r} className="slider mt-2 w-full focus-visible:!outline-bone" /></label>
+)
 export const Toggle = ({ on, set, t, d }: { on: boolean; set: () => void; t: string; d: string }) => (
-  <button type="button" role="switch" aria-checked={on} onClick={set} className="flex w-full items-center justify-between gap-4 py-4 text-left">
-    <span><span className="block text-[15.500px] font-semibold leading-tight">{t}</span><span className="mt-0.5 block text-[15.500px] text-[var(--c2)]">{d}</span></span>
-    <span className={clsx('relative h-[28px] w-[48px] shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgba(255,255,255,.1)] transition-colors duration-300', on ? '[background:var(--fill)]' : 'bg-[var(--s4)]')}><span className={clsx('absolute left-[3px] top-[3px] h-[22px] w-[22px] rounded-full bg-white shadow-[0_2px_4px_rgba(40,20,0,.3)] transition-transform duration-300', on && 'translate-x-5')} /></span>
+  <button type="button" role="switch" aria-checked={on} onClick={set} className="flex min-h-[60px] w-full items-center justify-between gap-5 rounded-[12px] border border-[rgba(255,238,224,.22)] bg-[#16100e] px-4 py-3 text-left focus-visible:!outline-bone sm:px-5">
+    <span><span className="block text-[16px] font-semibold leading-tight">{t}</span><span className="mt-1 block text-[14px] text-[var(--c2)]">{d}</span></span>
+    <span className={clsx('relative h-8 w-14 shrink-0 rounded-full shadow-[inset_0_0_0_1px_rgba(255,255,255,.2)] transition-colors duration-150', on ? '[background:var(--fill)]' : 'bg-[var(--s4)]')}><span className={clsx('absolute left-1 top-1 h-6 w-6 rounded-full bg-white transition-transform duration-150', on && 'translate-x-6')} /></span>
   </button>
 )
-
-/** A row of figures, each with its last twelve readings behind it. */
-export type Stat = [string, string, number[]?]
-export function Stats({ items }: { items: Stat[] }) {
-  return (
-    <dl className={clsx('grid grid-cols-2 border-b sm:grid-cols-4', LINE)}>
-      {items.map(([t, v, s], i) => (
-        <div key={t} className={clsx('relative overflow-hidden px-4 py-5 sm:px-7', LINE, i % 2 && 'border-l', i === 2 && 'sm:border-l', i > 1 && 'max-sm:border-t')}>
-          <dt className="text-[15px] font-medium leading-tight text-[var(--c2)]">{t}</dt>
-          <dd className="mt-2 text-[25px] font-semibold leading-none tracking-[-0.04em] tabular-nums">{v}</dd>
-          {s && v.length < 7 && <span className="absolute bottom-5 right-5 hidden h-6 items-end gap-[2px] xl:flex" aria-hidden="true">{s.map((h, k) => <span key={k} className="w-[3px]" style={{ height: `${h * 100}%`, background: k === s.length - 1 ? 'var(--at)' : 'var(--s4)' }} />)}</span>}
-        </div>
-      ))}
-    </dl>
-  )
-}

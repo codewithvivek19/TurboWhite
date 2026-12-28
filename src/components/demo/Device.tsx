@@ -1,40 +1,54 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { useReducedMotion, useScroll, useSpring } from 'motion/react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useReducedMotion, useScroll, useSpring, type MotionValue } from 'motion/react'
 import clsx from 'clsx'
 import { ladder, skin, type Brand } from '../../lib/brand'
 import Blend from '../brand/Blend'
 import { BRANDS, BrandMark, BrandScope, themeVars, Wordmark } from './kit'
 import { STILL, useMedia } from '../../lib/media'
-import { ready } from '../Preloader'
+import { placeScreen } from './place'
 import type { Layers } from './phone3d'
 
 export type Pose = { x: number; y: number; z: number }
 const soft = { stiffness: 55, damping: 15, mass: 0.9 }
 
 /**
- * A graphite iPhone holding a live app. Only the app wears the operator's brand. It swings in when first
- * seen and leans toward the pointer; with `turn` it can be dragged round to the operator's logo.
- * On touch screens it is drawn once, rises into place and holds still. `splash` opens the next app.
+ * A graphite iPhone holding a live app. Only the app wears the operator's brand. It is simply there: the app is in
+ * place before the phone's own model has loaded. With a mouse it leans a little toward the pointer; with `turn` it can
+ * be dragged round to the operator's logo. On touch screens it holds still. `splash` opens the next app.
+ * `level` goes from 0 (as posed) to 1 (upright, facing you), so a page can direct its entrance; `onReady` says when it can begin.
+ * `day` lights it from a window, for a phone lying on a table instead of standing on the dark stage.
  * Without WebGL it falls back to a plain framed screen, so the app is never lost.
  */
-export default function Device({ pose, brand = BRANDS[0], children, nav, className, size = 648, lean = 8, sway = 10, turn: turns, splash, from = 70 }: {
-  pose: Pose; brand?: Brand; children: ReactNode; nav?: ReactNode; className?: string; size?: number; lean?: number; sway?: number; turn?: boolean; splash?: { n: number; brand: Brand }; from?: number
+export default function Device({ pose, brand = BRANDS[0], children, nav, className, size = 648, lean = 8, sway = 10, turn: turns, splash, level, onReady, day }: {
+  pose: Pose; brand?: Brand; children: ReactNode; nav?: ReactNode; className?: string; size?: number; lean?: number; sway?: number; turn?: boolean; splash?: { n: number; brand: Brand }; level?: MotionValue<number>; onReady?: () => void; day?: boolean
 }) {
   const ref = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), screen = useRef<HTMLDivElement>(null), back = useRef<HTMLDivElement>(null), shadow = useRef<HTMLDivElement>(null)
-  const still = useMedia(STILL), calm = useReducedMotion() || still, turn = turns && !still
-  const rx = useSpring(calm ? pose.x : pose.x + 16, soft), ry = useSpring(calm ? pose.y : pose.y - from, soft)
+  const still = useMedia(STILL), less = useReducedMotion(), calm = less || (still && !level), turn = turns && !still
+  const rx = useSpring(pose.x, soft), ry = useSpring(pose.y, soft), rz = useSpring(pose.z, soft)
   const rest = useRef(pose.y), ptr = useRef({ x: 0, y: 0 }), drag = useRef<{ x: number; at: number; on: boolean } | null>(null), seen = useRef(false)
   const [state, setState] = useState<'wait' | 'solid' | 'flat'>('wait')
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
-    const aim = useRef(() => {})
+  const aim = useRef(() => {}), ready = useRef(onReady)
+  ready.current = onReady
   aim.current = () => {
     if (!seen.current || drag.current?.on) return
     const s = calm ? 0 : (scrollYProgress.get() - 0.5) * sway
-    ry.set(rest.current + ptr.current.x * lean + s); rx.set(pose.x - ptr.current.y * lean * 0.7)
+    const k = calm || !level ? 0 : level.get()
+    ry.set(rest.current - pose.y * k + ptr.current.x * lean + s); rx.set(pose.x * (1 - k) - ptr.current.y * lean * 0.7); rz.set(pose.z * (1 - k))
   }
 
   useEffect(() => { rest.current = pose.y; if (calm) { rx.jump(pose.x); ry.jump(pose.y) } else aim.current() }, [pose.x, pose.y, calm, rx, ry])
   useEffect(() => scrollYProgress.on('change', () => aim.current()), [scrollYProgress])
+
+  useEffect(() => level?.on('change', () => aim.current()), [level])
+
+  /* before the first paint, so the app is never seen anywhere but in the phone */
+  useLayoutEffect(() => {
+    if (state === 'solid') return
+    const put = () => placeScreen(screen.current!, ref.current!.firstElementChild as HTMLElement, { size, ...(state === 'flat' && level ? { rx: 0, ry: 0, rz: 0 } : { rx: pose.x, ry: pose.y, rz: pose.z }) })
+    put(); addEventListener('resize', put)
+    return () => removeEventListener('resize', put)
+  }, [state, size, level, pose.x, pose.y, pose.z])
 
   useEffect(() => {
     const el = ref.current!
@@ -42,10 +56,10 @@ export default function Device({ pose, brand = BRANDS[0], children, nav, classNa
     let draw: (() => void) | null = null
     const frame = () => { raf = 0; if (!dirty || !shown || !draw) return; dirty = false; draw() }
     const ask = () => { dirty = true; if (!raf && shown && draw) raf = requestAnimationFrame(frame) }
-    const off = [rx.on('change', ask), ry.on('change', ask)]
+    const off = [rx.on('change', ask), ry.on('change', ask), rz.on('change', ask)]
     const io = new IntersectionObserver(([e]) => { shown = e.isIntersecting; if (shown) ask() }, { rootMargin: '80px' })
     io.observe(el)
-    const enter = new IntersectionObserver(([e]) => { if (e.isIntersecting && draw && !seen.current) ready(() => { if (dead) return; seen.current = true; el.dataset.in = ''; aim.current() }) }, { threshold: 0.15 })
+    const enter = new IntersectionObserver(([e]) => { if ((e.isIntersecting || level) && draw && !seen.current) { seen.current = true; aim.current() } }, { threshold: 0.15 })
     /* the model is fetched a screen ahead of where it is needed */
     near = new IntersectionObserver(async ([e]) => {
       if (!e.isIntersecting) return
@@ -54,9 +68,9 @@ export default function Device({ pose, brand = BRANDS[0], children, nav, classNa
         const m = await import('./phone3d'), kit = await m.loadPhone()
         if (dead) return
         const layers: Layers = { canvas: canvas.current!, screen: screen.current!, back: back.current!, shadow: shadow.current! }
-        draw = () => m.drawPhone(kit, layers, { w: canvas.current!.clientWidth, h: canvas.current!.clientHeight, size, rx: rx.get(), ry: ry.get(), rz: pose.z, dpr: innerWidth < 768 ? Math.min(devicePixelRatio || 1, 2.5) : 2 /* drawn at 2x even on a 1x screen: the browser scales it down and the metal edges stay smooth */ })
-        draw(); setState('solid'); enter.observe(el)
-      } catch { if (!dead) setState('flat') }
+        draw = () => m.drawPhone(kit, layers, { w: canvas.current!.clientWidth, h: canvas.current!.clientHeight, size, rx: rx.get(), ry: ry.get(), rz: rz.get(), day, dpr: innerWidth < 768 ? Math.min(devicePixelRatio || 1, 2.5) : 2 /* drawn at 2x even on a 1x screen: the browser scales it down and the metal edges stay smooth */ })
+        draw(); setState('solid'); enter.observe(el); ready.current?.()
+      } catch { if (!dead) { setState('flat'); ready.current?.() } }
     }, { rootMargin: '900px' })
     near.observe(el)
     const move = (e: PointerEvent) => {
@@ -68,7 +82,7 @@ export default function Device({ pose, brand = BRANDS[0], children, nav, classNa
     if (!calm) window.addEventListener('pointermove', move, { passive: true })
     window.addEventListener('resize', ask)
     return () => { dead = true; cancelAnimationFrame(raf); off.forEach((f) => f()); io.disconnect(); enter.disconnect(); near?.disconnect(); window.removeEventListener('pointermove', move); window.removeEventListener('resize', ask) }
-  }, [calm, pose.x, pose.z, size, rx, ry])
+  }, [calm, pose.x, pose.z, size, rx, ry, rz, day])
 
   const hand = turn ? {
     onPointerDown: (e: React.PointerEvent) => { if (!(e.target as HTMLElement).closest('input')) drag.current = { x: e.clientX, at: ry.get(), on: false } },
@@ -103,9 +117,9 @@ export default function Device({ pose, brand = BRANDS[0], children, nav, classNa
                 <svg viewBox="0 0 27 12" className="h-[11px]"><rect x=".5" y=".5" width="22" height="11" rx="3.500" fill="none" stroke="currentColor" opacity=".45" /><rect x="2" y="2" width="17" height="8" rx="2.200" fill="currentColor" /><path d="M24 4v4c.9-.3 1.500-1.100 1.500-2S24.900 4.300 24 4Z" fill="currentColor" opacity=".5" /></svg>
               </span>
             </div>
-            <div className="relative min-h-0 flex-1 overflow-hidden pt-[50px]">{children}</div>
+            <div className="relative min-h-0 flex-1 overflow-clip pt-[50px]">{children}</div>
             {nav}
-            {!!splash?.n && <span key={splash.n} className="device-splash" style={{ background: ladder(splash.brand.acc)[2] }} aria-hidden="true"><Blend acc={splash.brand.acc} shape="coil" deep /><span className="relative flex flex-col items-center gap-5" style={{ color: '#fff' }}><BrandMark brand={splash.brand} ink="#fff" className="h-[84px] w-[84px]" /><Wordmark brand={splash.brand} px={30} className="max-w-[270px]" /></span></span>}
+            {!!splash?.n && <span key={splash.n} className="device-splash" style={{ background: ladder(splash.brand.acc)[2] }} aria-hidden="true"><Blend acc={splash.brand.acc} deep /><span className="relative flex flex-col items-center gap-5" style={{ color: '#fff' }}><BrandMark brand={splash.brand} ink="#fff" className="h-[84px] w-[84px]" /><Wordmark brand={splash.brand} px={30} className="max-w-[270px]" /></span></span>}
             <span className="pointer-events-none absolute bottom-[7px] left-1/2 z-30 h-[4.500px] w-[112px] -translate-x-1/2 rounded-full bg-[var(--tx)] opacity-80" />
           </div>
           <canvas ref={canvas} className="device-canvas" aria-hidden="true" />

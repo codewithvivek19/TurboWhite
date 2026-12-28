@@ -122,14 +122,17 @@ export const domain = (n: string) => `${n.toLowerCase().replace(/[^a-z0-9]+/g, '
 /** Each logo comes with its own lettering and corner radius, as a real brand kit would. */
 export const KIT: Record<Mark, { font: string; size: number; up?: boolean; track?: string; r: number }> = {
   letter: { font: "'Turbo Display'", size: 1, up: true, r: 6 },
-  cut: { font: "'Unbounded'", size: 0.8, track: '-0.04em', r: 999 },
+  cut: { font: "'Unbounded'", size: 0.8, track: '-0.04em', r: 12 },
   stripe: { font: "'Barlow Condensed'", size: 1.26, up: true, track: '0.01em', r: 0 },
   rosette: { font: "'Bricolage Grotesque'", size: 1.1, track: '-0.04em', r: 14 },
   duo: { font: "'Syne'", size: 1, track: '-0.03em', r: 4 },
   dots: { font: "'Schibsted Grotesk'", size: 1.06, track: '-0.045em', r: 10 },
-  halves: { font: "'Unbounded'", size: 0.8, track: '-0.04em', r: 999 },
+  halves: { font: "'Unbounded'", size: 0.8, track: '-0.04em', r: 12 },
   petals: { font: "'Barlow Condensed'", size: 1.26, up: true, track: '0.01em', r: 0 },
   rays: { font: "'Bricolage Grotesque'", size: 1.1, track: '-0.04em', r: 14 },
   slant: { font: "'Syne'", size: 1, track: '-0.03em', r: 3 },
-  rings: { font: "'Schibsted Grotesk'", size: 1.06, track: '-0.045em', r: 999 },
+  rings: { font: "'Schibsted Grotesk'", size: 1.06, track: '-0.045em', r: 12 },
 }
+
+/** The visitor's brand, once they have changed anything about it; a stand-in name until they type one. */
+export const worn = (b: Brand & { on?: boolean }): Brand | undefined => (b.on ? { ...b, name: b.name.trim() ? b.name : 'Your brand' } : undefined)

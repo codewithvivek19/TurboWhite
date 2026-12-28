@@ -1,56 +1,67 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import clsx from 'clsx'
-import { hasPage, productBySlug } from '../products'
-import { useBrand } from '../lib/brand'
+import { demo } from '../asks'
 import { Arrow } from '../components/ui/Btn'
-import Silk, { type SilkLook } from '../components/brand/Silk'
 import Head from '../components/ui/Head'
-import Glyph from '../components/brand/Glyph'
-import Device, { type Pose } from '../components/demo/Device'
-import { BRANDS, SCREENS } from '../components/demo/Screens'
 
 /**
- * Six products, six scenes made of light, each from the thing itself. The light gathers behind the phone and is still
- * under the words, so the phone is the first thing seen and the text the easiest to read.
+ * Six products and the two things that hold for all of them, one photograph each. The equipment in every picture is plain; the one coral thing
+ * is the part that belongs to the operator. The words always sit at the top left on the calm part of the picture. A product opens the demo form
+ * with itself already ticked.
  */
-type Card = { slug: string; span: string; tones: string[]; calm: number; kind: SilkLook['kind']; light?: boolean; tone: string; brand: number; pose: Pose; stack?: boolean; tight?: boolean }
-/* wide cards hold the phone beside the words, narrow ones stand it under them; every phone faces its own title */
-const CARDS: Card[] = [
-  { slug: 'prediction-markets', span: 'xl:col-span-7', tones: ['#e2661c','#ffa04c','#ffc88c','#ffe3bf','#fff8ee'], calm: 0.72, kind: 'market', tone: '#e2570b', brand: 2, pose: { x: 8, y: -27, z: 7 } },
-  { slug: 'online-casino', stack: true, span: 'xl:col-span-5', tones: ['#6e3512','#b56a2c','#e3a868','#f7dfc0','#fffaf0'], calm: 0.78, kind: 'casino', tone: '#e2570b', brand: 3, pose: { x: 9, y: 17, z: -4 } },
-  { slug: 'sportsbook', stack: true, span: 'xl:col-span-5', tones: ['#0e0908','#1b110d','#46190d','#a63d13','#ff9e4a'], calm: 0.16, kind: 'sport', light: true, tone: '#ff9440', brand: 1, pose: { x: 9, y: -17, z: 4 } },
-  { slug: 'pack-ripping', span: 'xl:col-span-7', tones: ['#3d0707','#7a120a','#b8260e','#ea5a20','#ffb068'], calm: 0.3, kind: 'packs', light: true, tone: '#ffc081', brand: 4, pose: { x: 10, y: 24, z: -9 } },
-  { slug: 'poker', tight: true, span: 'xl:col-span-6', tones: ['#16050b','#340c19','#6b1b30','#b8434e','#ffb496'], calm: 0.22, kind: 'cards', light: true, tone: '#ff9a7a', brand: 3, pose: { x: 20, y: -18, z: 8 } },
-  { slug: 'lottery', tight: true, span: 'xl:col-span-6', tones: ['#d57f14','#f4b445','#fad27c','#fdeab8','#fffbee'], calm: 0.74, kind: 'balls', tone: '#cf5a08', brand: 4, pose: { x: 4, y: -32, z: 2 } },
-]
+type Card = { /** what a player would be looking at just then, on the stub under the picture */ stub?: ReactNode; id: string; t: string; d: string; /** how much of the row it takes, out of twelve */ span: 4 | 5 | 7 | 12; /** what colour the words are */ ink?: boolean; shade?: string; pos?: string; to: string; link: string }
+const product = (id: string, t: string, d: string, ask: string, x: Partial<Card> = {}): Card => ({ id, t, d, span: 4, to: demo({ product: id }), link: `Ask about ${ask}`, stub: STUB[id], ...x })
 
-export function ProductCard({ slug, span, tones, calm, kind, light, tone, brand, pose, stack, tight }: Card) {
-  const own = useBrand(), p = productBySlug(slug)!, S = SCREENS[slug], open = hasPage(slug)
+const Say = ({ a, b }: { a: string; b: string }) => <span className="min-w-0"><span className="block truncate text-[16px] font-semibold leading-tight tracking-[-0.02em]">{a}</span><span className="block truncate text-[14px] leading-tight text-soft">{b}</span></span>
+const Num = ({ n, c }: { n: number; c: string }) => <span className={clsx('grid h-7 min-w-[26px] place-items-center rounded-[5px] text-[13px] font-bold', c)}>{n}</span>
+/* the price climbing from 38 to 62, one column a step */
+const CLIMB = [3, 3, 4, 3, 4, 4, 5, 4, 5, 5, 6, 5, 6, 7, 6, 7, 7, 8]
+const STUB: Record<string, ReactNode> = {
+  'online-casino': <><Say a="Roulette" b="Bets close in 5 seconds" /><span className="flex gap-1">{[26, 3, 35].map((n) => <Num key={n} n={n} c={n === 3 ? 'bg-[#b3202b] text-white' : 'bg-coal text-white'} />)}</span></>,
+  sportsbook: <><Say a="Harbour to win" b="$20 at 1.35" /><span className="text-right"><span className="block text-[21px] font-bold leading-none tracking-[-0.04em]">$27.00</span><span className="text-[14px] leading-tight text-soft">if they do</span></span></>,
+  'prediction-markets': <><Say a="Rain on Friday?" b="Yes, 62¢" /><span className="flex h-9 items-end gap-[3px]" aria-hidden="true">{CLIMB.map((h, i) => <span key={i} className="flex flex-col-reverse gap-px">{Array.from({ length: h }, (_, k) => <span key={k} className="h-[3.5px] w-[5px]" style={{ background: k === h - 1 ? '#f07004' : '#d9b18d' }} />)}</span>)}</span></>,
+  lottery: <><Say a="4 of 6 so far" b="Your line" /><span className="flex gap-1">{[3, 8, 17, 29, 36, 41].map((n) => <Num key={n} n={n} c={n === 8 || n === 41 ? 'text-soft' : 'bg-[#f07004] text-coal'} />)}</span></>,
+  'pack-ripping': <><Say a="High roller" b="1 in 40 per card" /><span className="text-[14px] font-medium text-[#8a4a12]">Rarest card</span></>,
+  poker: <><Say a="Table 4" b="Two seats open" /><span className="text-right"><span className="block text-[21px] font-bold leading-none tracking-[-0.04em]">$1 / $2</span><span className="text-[14px] leading-tight text-soft">blinds</span></span></>,
+}
+
+const CARDS: Card[] = [
+  product('online-casino', 'Open an online casino', 'Players pick a game and play against the house.', 'casinos', { span: 7, ink: true, pos: '50% 100%' }),
+  product('sportsbook', 'Open a sportsbook', 'Players bet on sports events. The odds show the return.', 'sportsbooks', { span: 5, shade: '24,52,96' }),
+  product('prediction-markets', 'Run prediction markets', 'Players buy Yes or No on a real event.', 'prediction markets', { ink: true }),
+  product('lottery', 'Run a lottery', 'Players pick numbers, buy a ticket and watch the draw.', 'lotteries'),
+  product('pack-ripping', 'Sell packs to rip open', 'Players buy a pack and tear it open on screen.', 'pack ripping', { to: '/pack-ripping', link: 'Open an example pack', ink: true }),
+  product('poker', 'Host poker tables', 'Players sit at a table and play each other.', 'poker', { span: 12, ink: true, pos: '60% 50%' }),
+  { id: 'your-brand', t: 'Your name on all of it', d: 'The same app, in two brands.', to: '#cta', link: 'Try your name', span: 5, ink: true },
+  { id: 'your-team', t: 'Your team runs it', d: 'One back office for payments, markets and player limits.', span: 7, to: '#back-office', link: 'Try four example jobs' },
+]
+const SPAN = { 4: 'md:col-span-3 lg:col-span-4 lg:h-[480px]', 5: 'md:col-span-3 lg:col-span-5 lg:h-[540px]', 7: 'md:col-span-3 lg:col-span-7 lg:h-[540px]', 12: 'md:col-span-6 lg:col-span-12 md:!h-[380px] lg:!h-[400px]' }
+function Photo({ c }: { c: Card }) {
+  const go = c.to.startsWith('#') ? { as: 'a' as const, href: c.to } : { as: Link, to: c.to }, { as: A, ...to } = go as { as: 'a'; href: string }
   return (
-    <li className={clsx('panel group relative h-[640px] sm:h-[720px] xl:h-[680px]', span)}>
-      <Silk look={{ kind, tones, calm, center: [0.5, 0.34], scale: kind === 'casino' ? 0.72 : kind === 'cards' ? 0.9 : 1.05, lean: [0, 0.16], pool: [0.5, 0.36, 4], quiet: [0, -1, 0.31] }}
-        wide={stack ? undefined : { kind, tones, calm, center: [kind === 'cards' ? 0.62 : tight ? 0.72 : 0.71, 0.5], scale: kind === 'cards' ? 0.86 : 1, pool: [0.72, 0.52, 3.2], quiet: [0.7, -0.7, 0.27] }} />
-      <span className="glint" />
-      {open && <Link to={`/products/${slug}`} tabIndex={-1} aria-hidden="true" className="absolute inset-0 z-20" />}
-      <div className={clsx('relative z-10 flex flex-col items-start p-7 sm:p-9 xl:p-11', !stack && 'xl:absolute xl:left-0 xl:top-0 xl:h-full xl:w-[320px] xl:pr-0', light ? 'text-bone' : 'text-coal')}>
-        <Glyph slug={slug} className="h-14 w-14 -translate-x-1" tone={tone} />
-        <h3 className="t-card mt-5 xl:!text-[2.150rem]">{open ? <Link to={`/products/${slug}`}>{p.name}</Link> : p.name}</h3>
-        <p className={clsx('mt-3 max-w-[30ch] text-[18px] leading-[1.45] tracking-[-0.014em]', light ? 'text-bone/90' : 'text-[#43362e]', tight ? 'xl:max-w-[19ch]' : !stack && 'xl:max-w-[22ch]')}>{p.plain}</p>
-        {open && <span className="cutbtn sm relative z-30 mt-6 text-bone xl:mt-auto" style={{ '--bg': '#16100e', '--bg-h': '#33251f' } as never}>See how it works <Arrow className="h-4 w-4" /></span>}
+    <li id={c.id} className={clsx('photo panel group relative scroll-mt-24', c.ink ? 'text-coal' : 'text-bone', c.stub ? 'h-[430px] bg-[#efe4d4] sm:h-[520px] md:h-[500px]' : c.id === 'your-brand' ? 'h-[calc(142vw-24px)] max-h-[620px] bg-[#d5cec7] md:h-[520px]' : 'h-[450px] bg-[#1c2b21] sm:h-[620px] md:h-[520px]', SPAN[c.span], c.id === 'your-brand' && 'md:max-lg:order-1 md:max-lg:!h-[500px]', c.id === 'poker' && 'md:max-lg:order-2', c.id === 'your-team' && 'md:max-lg:order-3 md:max-lg:!col-span-6 md:max-lg:!h-[560px]')}>
+      <div className={clsx('absolute inset-x-0 top-0 overflow-hidden', c.stub ? 'bottom-[66px]' : 'bottom-0')} aria-hidden="true"><div className="photo-in absolute inset-0">
+        <picture><source media="(max-width: 767px)" srcSet={`/photo/${c.id}-s.webp`} /><img src={`/photo/${c.id}.webp`} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: c.pos ?? '50% 100%' }} draggable={false} /></picture>
+      </div></div>
+      {c.shade && <span className="absolute inset-x-0 top-0 h-[46%]" style={{ background: `linear-gradient(rgba(${c.shade},.74), rgba(${c.shade},.56) 55%, rgba(${c.shade},0))` }} aria-hidden="true" />}
+      <div className="relative z-10 p-5 sm:p-7 md:p-6 lg:p-7">
+        <h3 className="t-card">{c.t}</h3>
+        <p className={clsx('mt-1.5 max-w-[32ch] text-pretty text-[15px] font-medium leading-[1.45] tracking-[-0.01em]', c.span === 12 && 'lg:max-w-[24ch]')}>{c.d}</p>
+        <A {...to} className="more after:absolute after:-inset-[600px]">{c.link} <Arrow className="h-3.5 w-3.5" /></A>
       </div>
-      <div className={clsx('pointer-events-none absolute left-1/2 -translate-x-1/2 transition-transform duration-700 ease-[cubic-bezier(.22,1,.36,1)] group-hover:-translate-y-2', open ? 'top-[318px]' : 'top-[266px]', stack ? 'xl:top-[284px]' : clsx('xl:left-auto xl:top-[62px] xl:translate-x-0', tight ? 'xl:right-[22px]' : 'xl:right-[7%]'))} aria-hidden="true" {...({ inert: '' } as object)}>
-        <Device pose={pose} size={tight ? 650 : 700} brand={own.name ? own : BRANDS[brand]} lean={6} sway={8} from={36}><S /></Device>
-      </div>
+      {c.stub && <div className="absolute inset-x-0 bottom-0 [filter:drop-shadow(0_-1px_3px_rgba(10,4,0,.35))]"><div className="stub flex h-[72px] items-center justify-between gap-3 bg-[#efe4d4] px-5 pt-1.5 text-coal sm:px-7 md:px-6 lg:px-7">{c.stub}</div></div>}
     </li>
   )
 }
 
 export default function ProductGrid() {
   return (
-    <section id="products" className="sec scroll-mt-16">
+    <section id="products" className="sec relative">
       <div className="wrap">
-        <Head title="Six products. Launch one or run them all."><strong>Each one carries your brand.</strong> Players keep one account and one balance across everything you switch on.</Head>
-        <ul className="mt-12 grid gap-3 md:grid-cols-2 lg:mt-16 lg:gap-4 xl:grid-cols-12">{CARDS.map((c) => <ProductCard key={c.slug} {...c} />)}</ul>
+        <Head title="Six products to launch">Start with one or ask about several. Players see your brand on each.</Head>
+        <ul className="mt-8 grid gap-4 md:grid-cols-6 lg:mt-10 lg:grid-cols-12 lg:gap-5">{CARDS.map((c) => <Photo key={c.id} c={c} />)}</ul>
+        <p className="mt-4 text-center text-[14px] text-[#5f534b]">Staged pictures and example screens, made for this site. Names and numbers are invented.</p>
       </div>
     </section>
   )

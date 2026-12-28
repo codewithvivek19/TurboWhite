@@ -12,23 +12,34 @@ export const prefersReducedMotion = () =>
 
 let lenis: Lenis | null = null
 export const getLenis = () => lenis
-/** clearance for the fixed nav (and the in-page index on product pages) */
-/** Sections with their own head room meet the top of the window; the rest stop just under the bar. */
+/** Every link lands with the section's heading clear of the bar, whatever padding the section has above it. */
+const CLEAR = 40
+export const barHeight = () => document.querySelector('header')?.getBoundingClientRect().height ?? 72
 export const anchorOffset = (el: Element) => {
-  const bar = window.innerWidth >= 1100 ? 98 : 78, pad = parseFloat(getComputedStyle(el).paddingTop)
-  /* a night section opens with its own dusk: land past it, on the words */
-  return pad > 200 ? pad - 140 : pad >= bar ? 0 : -bar
+  const h = el.matches('li') ? el : el.querySelector('h1, h2') ?? el
+  return h.getBoundingClientRect().top - el.getBoundingClientRect().top - barHeight() - (el.matches('li') ? 20 : CLEAR)
+}
+/** Goes to a section: glides, or is simply there when motion is reduced. */
+export const goTo = (el: HTMLElement) => {
+  const calm = prefersReducedMotion(), y = el.getBoundingClientRect().top + window.scrollY + anchorOffset(el)
+  if (lenis && !calm) lenis.scrollTo(y, { duration: 0.8 })
+  else window.scrollTo(0, y)
+  /* the keyboard goes with it, so the next Tab carries on from here */
+  if (!el.hasAttribute('tabindex')) el.tabIndex = -1
+  el.focus({ preventScroll: true })
+}
+
+/** Moves the page by this much at once, to hold something still while the page changes around it. */
+export const shift = (by: number) => {
+  if (Math.abs(by) < 1) return
+  if (lenis) { lenis.resize(); lenis.scrollTo(window.scrollY + by, { immediate: true, force: true }) } else window.scrollBy(0, by)
 }
 
 export function initSmoothScroll() {
-  lenis = new Lenis({
-    duration: 1.25,
-    easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-    smoothWheel: !prefersReducedMotion(),
-    wheelMultiplier: 0.9,
-  })
-  if (import.meta.env.DEV) (window as unknown as { __lenis: Lenis }).__lenis = lenis
-  lenis.on('scroll', (e: Lenis) => {
+  /* with motion reduced the browser scrolls by itself */
+  lenis = prefersReducedMotion() ? null : new Lenis({ duration: 0.9, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) })
+  if (lenis && import.meta.env.DEV) (window as unknown as { __lenis: Lenis }).__lenis = lenis
+  lenis?.on('scroll', (e: Lenis) => {
     scrollState.progress = e.progress || 0
     scrollState.velocity = e.velocity || 0
     scrollState.y = e.scroll
@@ -50,10 +61,10 @@ export function initSmoothScroll() {
     if (!a) return
     const id = a.getAttribute('href')!
     if (id.length < 2) return
-    const el = document.querySelector(id)
+    const el = document.getElementById(id.slice(1))
     if (!el) return
     e.preventDefault()
-    lenis?.scrollTo(el as HTMLElement, { offset: anchorOffset(el) })
+    goTo(el as HTMLElement)
   }
   document.addEventListener('click', onClick)
 

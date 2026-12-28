@@ -19,13 +19,14 @@ const TONE = {
   ghost: { bg: 'rgba(246,240,235,.14)', h: 'rgba(246,240,235,.24)', cls: 'text-bone' },
 } as const
 
-export default function Btn({ to, children, variant = 'primary', size = 'md', className, arrow = true }: {
-  to: string; children: ReactNode; variant?: keyof typeof TONE; size?: 'md' | 'lg'; className?: string; arrow?: boolean
+export default function Btn({ to, children, variant = 'primary', size = 'md', className, arrow = true, onClick }: {
+  /** where it goes, or leave it out and say what it does */ to?: string; onClick?: () => void; children: ReactNode; variant?: keyof typeof TONE; size?: 'md' | 'lg'; className?: string; arrow?: boolean
 }) {
   const t = TONE[variant]
   const cls = clsx('cutbtn', size === 'md' && 'sm', t.cls, className)
   const style = { '--bg': t.bg, '--bg-h': t.h } as CSSProperties
   const inner = <><span>{children}</span>{arrow && <Arrow />}</>
+  if (!to) return <button type="button" onClick={onClick} className={cls} style={style}>{inner}</button>
   if (/^(https?:|mailto:|#)/.test(to)) return <a href={to} className={cls} style={style}>{inner}</a>
   return <Link to={to} className={cls} style={style}>{inner}</Link>
 }

@@ -1,135 +1,179 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import clsx from 'clsx'
-import { Check } from 'lucide-react'
-import { products } from '../products'
-import { nameBrand, readable, useBrand } from '../lib/brand'
-import { lit } from '../lib/lit'
-import { getLenis } from '../lib/smooth'
-import { BrandMark } from '../components/demo/kit'
-import Blend from '../components/brand/Blend'
-import DotField from '../components/brand/DotField'
-import Glyph from '../components/brand/Glyph'
-import ShellCanvas from '../components/brand/ShellCanvas'
+import { Check, CircleAlert } from 'lucide-react'
+import { ASKS, type Ask } from '../asks'
+import { productBySlug, products } from '../products'
+import { nameBrand, useBrand } from '../lib/brand'
+import { useMeta } from '../lib/meta'
+import { barHeight } from '../lib/smooth'
 import Btn, { Arrow } from '../components/ui/Btn'
 
-const NEXT = [['We read it', 'A person, not a sequence of emails.'], ['We show you', 'The platform, with the products you picked.'], ['You get a plan', 'What launch would take in your markets.']]
-type Err = Partial<Record<'name' | 'email' | 'brand' | 'products', string>>
+const NEXT = [['You send the form', 'Your answers go to Turbo.'], ['You get a reply', 'It comes to the email address you give.'], ['You see a demo', 'Bring your questions about licences, cost and timing.']]
+const CHOICES = [...products.map((p) => ({ v: p.slug, t: p.name })), { v: 'not-sure', t: 'Not sure yet' }]
+const LONG = 1500
+type Key = 'brand' | 'name' | 'email' | 'products'
+type Err = Partial<Record<Key, string>>
+const ORDER: Key[] = ['brand', 'name', 'email', 'products']
 
-export default function DemoPage() {
-  const own = useBrand()
-  const [f, setF] = useState({ name: '', email: '', markets: '', note: '', site: '' })
-  const [picks, setPicks] = useState<string[]>([])
-  const [err, setErr] = useState<Err>({})
-  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle')
-  const form = useRef<HTMLFormElement>(null), box = useRef<HTMLDivElement>(null)
-  useEffect(() => { document.title = 'Book a demo · Turbo White Label' }, [])
-  const set = (k: keyof typeof f) => (v: string) => { setF((x) => ({ ...x, [k]: v })); setErr((e) => ({ ...e, [k]: undefined })) }
+/** A fresh form each time someone arrives, so “Book a demo” always means a form, even straight after sending one. */
+export default function DemoPage() { return <Demo key={useLocation().key} /> }
 
+function Demo() {
+  const own = useBrand(), [query] = useSearchParams()
+  /* a link from another page can bring its product and its question along */
+  const [f, setF] = useState(() => {
+    const ask = query.get('ask')
+    const note = ask && Object.prototype.hasOwnProperty.call(ASKS, ask) ? ASKS[ask as Ask] : ''
+    return { name: '', email: '', markets: '', note, site: '' }
+  })
+  const [picks, setPicks] = useState<string[]>(() => { const p = productBySlug(query.get('product') ?? ''); return p ? [p.slug] : [] })
+  const [err, setErr] = useState<Err>({}), [tries, setTries] = useState(0)
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle'), [copied, setCopied] = useState<boolean>()
+  const box = useRef<HTMLDivElement>(null), sum = useRef<HTMLDivElement>(null), fail = useRef<HTMLDivElement>(null)
+  useMeta('Book a demo: Turbo White Label', 'Tell us which products and countries you have in mind and ask your questions about licences, cost and timing.')
+
+  const clear = (k: string) => setErr((e) => { const n = { ...e }; delete n[k as Key]; return n })
+  const set = (k: keyof typeof f) => (v: string) => { setF((x) => ({ ...x, [k]: v })); clear(k) }
+  const bad = ORDER.filter((k) => err[k])
+  /* after a failed check the list of problems takes the focus, and each line of it goes to its field */
+  useEffect(() => { if (tries) sum.current?.focus() }, [tries])
+  useEffect(() => { if (state === 'failed') fail.current?.focus() }, [state])
   /* the answer replaces a long form, so bring it into view and hand it the focus */
   const arrive = useCallback((h: HTMLHeadingElement | null) => {
     if (!h || !box.current) return
     h.focus({ preventScroll: true })
-    const y = box.current.getBoundingClientRect().top + window.scrollY - 110, l = getLenis()
-    if (l) l.scrollTo(y); else window.scrollTo(0, y)
+    window.scrollTo(0, box.current.getBoundingClientRect().top + window.scrollY - barHeight() - 24)
   }, [])
 
+  const fresh = useRef(false)
+  useEffect(() => { if (!fresh.current || state !== 'idle') return; fresh.current = false; document.getElementById('f-brand')?.focus({ preventScroll: true }); window.scrollTo(0, box.current!.getBoundingClientRect().top + window.scrollY - barHeight() - 24) }, [state])
+
+  const chosen = CHOICES.filter((c) => picks.includes(c.v)).map((c) => c.t).join(', ')
+  const rows = [['Brand', own.name.trim()], ['Products', chosen], ['Countries', f.markets.trim()], ['Question', f.note.trim()]].filter(([, v]) => v)
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    const bad: Err = {}
-    if (!f.name.trim()) bad.name = 'Add your name.'
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) bad.email = f.email ? 'Check this address. It needs an @ and a domain.' : 'Add your work email.'
-    if (!own.name.trim()) bad.brand = 'Add your brand or company name.'
-    if (!picks.length) bad.products = 'Pick at least one product.'
-    setErr(bad)
-    const first = Object.keys(bad)[0]
-    if (first) { (form.current?.querySelector(`[data-f="${first}"]`) as HTMLElement | null)?.focus(); return }
-    setState('sending')
+    if (state === 'sending') return
+    const n: Err = {}, mail = f.email.trim()
+    if (!own.name.trim()) n.brand = 'Enter a brand or company name'
+    if (!f.name.trim()) n.name = 'Enter your name'
+    if (!mail) n.email = 'Enter your email address'
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) n.email = 'Enter a full email address, like name@example.com'
+    if (!picks.length) n.products = 'Choose a product, or “Not sure yet”'
+    setErr(n)
+    if (Object.keys(n).length) { setState('idle'); setTries((t) => t + 1); return }
+    setState('sending'); setCopied(undefined)
     try {
       const r = await fetch('/api/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...f, brand: own.name, products: picks }) })
       if (!r.ok) throw 0
       setState('sent')
     } catch { setState('failed') }
   }
+  const copy = async () => {
+    const text = ['Demo request for Turbo White Label', `Brand: ${own.name.trim()}`, `Name: ${f.name.trim()}`, `Email: ${f.email.trim()}`, `Products: ${chosen}`, `Countries: ${f.markets.trim() || 'not given'}`, `Question: ${f.note.trim() || 'none'}`].join('\n')
+    try { await navigator.clipboard.writeText(text); setCopied(true) } catch { setCopied(false) }
+  }
+  const again = () => { setF({ name: f.name, email: f.email, markets: '', note: '', site: '' }); setPicks([]); setTries(0); setErr({}); setState('idle'); fresh.current = true }
+
+  const steps = (
+    <div>
+      <h2 className="text-[18px] font-semibold tracking-[-0.02em]">What happens next</h2>
+      <ol className="mt-4 border-t border-coal">
+        {NEXT.map(([t, d], i) => <li key={t} className="flex gap-5 border-b border-coal/25 py-4"><span className="font-brand w-8 shrink-0 pt-0.5 text-[28px] leading-[.85]" aria-hidden="true">{i + 1}</span><span><span className="block text-[16px] font-semibold tracking-[-0.015em]">{t}</span><span className="text-[16px] text-[#453a34]">{d}</span></span></li>)}
+      </ol>
+    </div>
+  )
 
   return (
     <section className="relative overflow-hidden">
-      <ShellCanvas className="absolute inset-0 h-full w-full max-lg:[mask-image:linear-gradient(180deg,transparent_40%,#000_52%)]" wide={{ center: [0.1, -0.12], scale: 0.9, fade: [-0.35, -1, 0.86], light: [0.3, 0.8] }} narrow={{ center: [0.9, 0.04], scale: 0.5, fade: [0, -1, 0.5], light: [0.3, 0.8] }} />
-      <div className="wrap relative grid gap-12 pb-24 pt-[120px] lg:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] lg:gap-16 lg:pb-32 lg:pt-[150px]">
+      <div className="wrap relative grid grid-cols-[minmax(0,1fr)] gap-x-16 gap-y-8 pb-[164px] pt-[101px] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr] lg:pb-44 lg:pt-[136px]">
         <div>
-          <h1 className="t-hero max-w-none">See it with your name on it.</h1>
-          <p className="copy-lg mt-6 max-w-[30rem]"><strong>Tell us what you want to run and where.</strong> We’ll set up a walk through the platform around it.</p>
-          <ol className="mt-10 max-w-[30rem] border-t border-coal lg:bg-bone">
-            {NEXT.map(([t, d], i) => <li key={t} className="flex gap-5 border-b border-coal/25 px-1 py-4"><span className="font-brand w-8 shrink-0 text-[34px] leading-[.85] text-[#d94f0a]" aria-hidden="true">{i + 1}</span><span><span className="block text-[19px] font-bold tracking-[-0.025em]">{t}</span><span className="text-[17px] text-[#453a34]">{d}</span></span></li>)}
-          </ol>
+          <h1 className="t-page">Book a demo</h1>
+          <p className="copy-lg mt-5 max-w-[30rem]"><strong>For anyone starting a gaming brand or adding a product to one.</strong> An early idea is enough.</p>
         </div>
 
-        <div ref={box} className="drop-shadow-[0_30px_40px_rgba(90,40,10,.22)]"><div className="cutbox bg-coal p-px"><div className="cutbox bg-[#fffdfa]">
-          <AnimatePresence mode="wait" initial={false}>
-            {state === 'sent' ? (
-              <motion.div key="sent" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="relative isolate flex min-h-[620px] flex-col justify-between overflow-hidden p-8 sm:p-12">
-                <DotField color={own.acc} from="bottom" beat="sent" className="absolute inset-0 -z-10 h-full w-full" />
-                <div><BrandMark brand={own} ink={readable(own.acc, false)} className="h-20 w-20" />
-                  <h2 ref={arrive} tabIndex={-1} className="t-section mt-8 !outline-none">We’ve got it, {f.name.trim().split(' ')[0]}.</h2>
-                  <p className="copy-lg mt-5 max-w-[26rem]">Your request for {own.name} is with the team. We’ll reply to {f.email}.</p></div>
-                <Btn to="/" variant="ink" size="lg" className="mt-10 self-start">Back to home</Btn>
-              </motion.div>
-            ) : (
-              <motion.form key="form" ref={form} exit={{ opacity: 0 }} onSubmit={submit} noValidate>
-                <div className="relative isolate overflow-hidden border-b border-[#d6c7b9]">
-                  <Blend acc={own.acc} shape="right" clear={own.name.length > 10 ? 0.86 : 0.64} className="absolute inset-0 -z-10 h-full w-full" />
-                  <label className="flex min-h-[112px] cursor-text items-center gap-4 px-6 pl-8 sm:px-8 sm:pl-10">
-                    <BrandMark brand={{ ...own, name: own.name || 'Y' }} ink={readable(own.acc, false)} className="h-11 w-11" />
-                    <span className="min-w-0 flex-1"><span className="block text-[15.500px] font-semibold text-[#51453e]">Brand or company</span>
-                      <input data-f="brand" value={own.name} maxLength={40} autoComplete="organization" aria-invalid={!!err.brand} aria-describedby={err.brand ? 'e-brand' : undefined} onChange={(e) => { nameBrand(e.target.value); setErr((x) => ({ ...x, brand: undefined })) }} placeholder="Your brand" className="relative h-11 w-full bg-transparent text-[clamp(1.500rem,3vw,2rem)] font-bold tracking-[-0.04em] !outline-none placeholder:text-[#8d7d72]" /></span>
-                  </label>
-                  {err.brand && <Bad id="e-brand" className="px-8 pb-4 sm:px-10">{err.brand}</Bad>}
+        <div ref={box} className="panel bg-[#fffdfa] shadow-[inset_0_0_0_1px_#cdbcae,0_30px_50px_-34px_rgba(60,24,6,.5)] lg:row-span-2">
+          {state === 'sent' ? (
+            <div className="p-6 sm:p-8">
+              <Check className="h-10 w-10 text-[#0a7a4a]" strokeWidth={2.600} aria-hidden="true" />
+              <h2 ref={arrive} tabIndex={-1} className="t-section mt-6">Your request has been sent</h2>
+              <p className="copy-lg mt-4 max-w-[30rem] [overflow-wrap:anywhere]">Thanks, {f.name.trim().split(' ')[0]}. A reply will go to {f.email.trim()}.</p>
+              <h3 className="mt-8 text-[18px] font-semibold tracking-[-0.02em]">What you sent</h3>
+              <dl className="mt-3 border-b border-[#dccfc3] text-[16px]">{rows.map(([t, v]) => <div key={t} className="grid gap-x-6 border-t border-[#dccfc3] py-3 sm:grid-cols-[120px_minmax(0,1fr)]"><dt className="text-[#5a4e47]">{t}</dt><dd className="whitespace-pre-line font-medium [overflow-wrap:anywhere]">{v}</dd></div>)}</dl>
+              <p className="copy mt-4">Wrong email address? Send the form again.</p>
+              <div className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-2"><Btn to="/" variant="ink" size="lg" className="max-sm:w-full">Back to home</Btn><button type="button" onClick={again} className="more">Send another</button></div>
+            </div>
+          ) : (
+            <form onSubmit={submit} noValidate className="space-y-6 p-5 sm:p-8">
+              {bad.length > 0 && tries > 0 && (
+                <div ref={sum} tabIndex={-1} role="alert" className="rounded-[12px] border-2 border-[#a32107] bg-[#fff1ec] p-5">
+                  <h2 className="text-[18px] font-semibold tracking-[-0.02em]">{bad.length === 1 ? 'There is 1 thing to fix' : `There are ${bad.length} things to fix`}</h2>
+                  <ul className="mt-1">{bad.map((k) => <li key={k}><button type="button" onClick={() => { const el = document.getElementById(`f-${k}`); el?.scrollIntoView({ block: 'center' }); el?.focus({ preventScroll: true }) }} className="min-h-[44px] py-1 text-left text-[16px] font-medium leading-snug text-[#8c1c08] underline underline-offset-4">{err[k]}</button></li>)}</ul>
                 </div>
+              )}
+              <Field k="brand" label="Brand or company name" need help="A working name is fine." value={own.name} set={(v) => { nameBrand(v); clear('brand') }} error={err.brand} auto="organization" max={40} />
+              <div className="grid items-end gap-6 sm:grid-cols-2">
+                <Field k="name" label="Your name" need value={f.name} set={set('name')} error={err.name} auto="name" />
+                <Field k="email" label="Email address" need type="email" value={f.email} set={set('email')} error={err.email} auto="email" />
+              </div>
 
-                <div className="grid sm:grid-cols-2">
-                  <Field k="name" label="Your name" value={f.name} set={set('name')} error={err.name} auto="name" className="border-b sm:border-r" />
-                  <Field k="email" label="Work email" type="email" value={f.email} set={set('email')} error={err.email} auto="email" className="border-b" />
+              <fieldset className="min-w-0" aria-describedby={clsx('h-products', err.products && 'e-products')}>
+                <legend className="w-full"><Label need>Which products interest you?</Label></legend>
+                <p id="h-products" className="mt-0.5 text-[14px] text-[#5a4e47]">Choose one or more.</p>
+                {err.products && <Bad id="e-products">{err.products}</Bad>}
+                <div className="mt-2.5 grid gap-2.5 min-[400px]:grid-cols-2">
+                  {CHOICES.map((c, i) => {
+                    const on = picks.includes(c.v)
+                    return (
+                      <label key={c.v} className={clsx('relative flex min-h-[52px] cursor-pointer items-center gap-3 rounded-[12px] border px-3.5 py-2.5 text-[16px] font-medium leading-tight tracking-[-0.012em] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#16100e]', on ? 'border-coal bg-coal text-bone' : clsx('bg-white hover:border-coal', err.products ? 'border-[#a32107]' : 'border-[#8d7a6c]'), i === 6 && 'min-[360px]:col-span-2')}>
+                        <input id={i ? undefined : 'f-products'} type="checkbox" checked={on} onChange={() => { setPicks((x) => (on ? x.filter((s) => s !== c.v) : [...x, c.v])); clear('products') }} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+                        <span aria-hidden="true" className={clsx('grid h-6 w-6 shrink-0 place-items-center rounded-[6px] border-2', on ? 'border-bone bg-bone text-coal' : 'border-[#8d7a6c]')}>{on && <Check className="h-4 w-4" strokeWidth={3.500} />}</span>{c.t}
+                      </label>
+                    )
+                  })}
                 </div>
+              </fieldset>
 
-                <fieldset className="border-b border-[#d6c7b9]">
-                  <legend className="float-left w-full px-6 pb-3 pt-5 text-[15.500px] font-semibold text-[#51453e] sm:px-8">What do you want to launch?</legend>
-                  <div className="clear-both grid grid-cols-2 border-t border-[#d6c7b9] sm:grid-cols-3">
-                    {products.map((p, i) => {
-                      const on = picks.includes(p.slug)
-                      return (
-                        <button key={p.slug} data-f={i ? undefined : 'products'} type="button" role="checkbox" aria-checked={on} onClick={() => { setPicks((x) => (on ? x.filter((s) => s !== p.slug) : [...x, p.slug])); setErr((x) => ({ ...x, products: undefined })) }} {...lit}
-                          className={clsx('lit group relative flex min-h-[116px] flex-col items-start justify-between gap-3 border-[#d6c7b9] p-4 text-left transition-colors duration-300 sm:p-5', i % 2 && 'max-sm:border-l', i % 3 && 'sm:border-l', i > 1 && 'max-sm:border-t', i > 2 && 'sm:border-t', on && 'bg-coal text-bone')}>
-                          <Glyph slug={p.slug} tone={on ? '#ff8a2b' : '#f07004'} className="h-11 w-11" /><span className="text-[16.500px] font-semibold leading-tight tracking-[-0.025em]">{p.name}</span>
-                          {on && <Check className="absolute right-3.5 top-3.5 h-5 w-5 text-[#ff9a3c]" strokeWidth={3.500} />}
-                        </button>
-                      )
-                    })}
-                  </div>
-                  {err.products && <Bad className="border-t border-[#d6c7b9] px-6 py-3 sm:px-8">{err.products}</Bad>}
-                </fieldset>
+              <Field k="markets" label="Countries or states" help="Where you’d like to open." value={f.markets} set={set('markets')} />
+              <Field k="note" label="Your question" help="Ask about licences, cost, timing or anything else." value={f.note} set={set('note')} area max={LONG} />
+              <label className="absolute left-[-9999px]" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={f.site} onChange={(e) => set('site')(e.target.value)} /></label>
 
-                <Field k="markets" label="Where do you want to launch?" hint="Countries or states" value={f.markets} set={set('markets')} className="border-b" />
-                <Field k="note" label="Anything we should know?" hint="Optional" value={f.note} set={set('note')} area className="border-b" />
-                <label className="absolute left-[-9999px]" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={f.site} onChange={(e) => set('site')(e.target.value)} /></label>
+              {state === 'failed' && (
+                <div ref={fail} tabIndex={-1} role="alert" className="rounded-[12px] border-2 border-[#a32107] bg-[#fff1ec] p-5">
+                  <h2 className="flex items-center gap-2.5 text-[18px] font-semibold tracking-[-0.02em]"><CircleAlert className="h-6 w-6 shrink-0 text-[#a32107]" aria-hidden="true" />Your request wasn’t sent</h2>
+                  <p className="mt-1.5 text-[16px] leading-[1.45]">{navigator.onLine ? 'Everything you typed is still here. Try again, or copy what you wrote.' : 'You seem to be offline. Reconnect, then try again. Everything you typed is still here.'}</p>
+                  <button type="button" onClick={copy} className="more mt-1">Copy what I wrote</button>
+                  <p aria-live="polite" className="text-[16px] font-medium">{copied === undefined ? '' : copied ? 'Copied' : 'That didn’t copy. Select the text in the form instead.'}</p>
+                </div>
+              )}
+              <div className="border-t border-[#dccfc3] pt-6">
+                <p className="text-[16px] leading-[1.45] text-[#453a34]">We use these details to reply to you about the demo.</p>
+                <button type="submit" aria-disabled={state === 'sending'} className="mt-4 flex min-h-[52px] w-full items-center justify-center gap-3 rounded-[12px] bg-brand px-6 text-[18px] font-semibold tracking-[-0.02em] text-coal transition-colors duration-150 hover:bg-[#ff8420] aria-disabled:cursor-wait aria-disabled:bg-[#efc193]"><span aria-live="polite">{state === 'sending' ? 'Sending…' : state === 'failed' ? 'Try again' : 'Send request'}</span>{state !== 'sending' && <Arrow className="h-5 w-5" />}</button>
+              </div>
+            </form>
+          )}
+        </div>
 
-                {state === 'failed' && <p role="alert" className="border-b border-[#d6c7b9] bg-[#fde4dd] px-6 py-4 text-[16.500px] font-medium text-[#8c1c08] sm:px-8">That didn’t send. Everything you typed is still here, so please try again in a moment.</p>}
-                <button type="submit" disabled={state === 'sending'} className="group flex min-h-[84px] w-full items-center justify-between bg-brand px-6 text-left font-brand text-[clamp(1.400rem,3vw,1.900rem)] text-coal transition-colors duration-300 hover:bg-coal hover:text-bone disabled:opacity-70 sm:px-8">{state === 'sending' ? 'Sending' : 'Request the demo'} <Arrow className={clsx('h-7 w-7 transition-transform duration-300 group-hover:translate-x-1.5', state === 'sending' && 'animate-pulse')} /></button>
-              </motion.form>
-            )}
-          </AnimatePresence>
-        </div></div></div>
+        <div className="max-w-[30rem] max-lg:mt-4">{steps}</div>
       </div>
     </section>
   )
 }
 
-const Bad = ({ children, id, className }: { children: ReactNode; id?: string; className?: string }) => <p id={id} role="alert" className={clsx('text-[15.500px] font-semibold text-[#a32107]', className)}>{children}</p>
-function Field({ k, label, hint, value, set, error, type = 'text', auto, area, className }: { k: string; label: string; hint?: string; value: string; set: (v: string) => void; error?: string; type?: string; auto?: string; area?: boolean; className?: string }) {
-  const props = { id: `f-${k}`, 'data-f': k, value, autoComplete: auto, 'aria-invalid': !!error, 'aria-describedby': error ? `e-${k}` : undefined, onChange: (e: { target: { value: string } }) => set(e.target.value), className: 'mt-1 block w-full bg-transparent text-[19px] font-semibold tracking-[-0.02em] text-coal caret-brand !outline-none placeholder:font-normal placeholder:text-[#75675e]', placeholder: hint }
+const Bad = ({ children, id }: { children: ReactNode; id: string }) => <p id={id} className="mt-1.5 flex items-start gap-2 text-[16px] font-medium leading-snug text-[#a32107]"><CircleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" /><span><span className="sr-only">Error: </span>{children}</span></p>
+const Label = ({ children, need }: { children: ReactNode; need?: boolean }) => <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-[16px] font-semibold tracking-[-0.012em]">{children}<span className="text-[14px] font-normal tracking-normal text-[#5a4e47]">{need ? 'Required' : 'Optional'}</span></span>
+function Field({ k, label, help, need, value, set, error, type = 'text', auto, area, max = 160 }: { k: string; label: string; help?: string; need?: boolean; value: string; set: (v: string) => void; error?: string; type?: string; auto?: string; area?: boolean; max?: number }) {
+  const left = max - value.length
+  const props = {
+    id: `f-${k}`, value, maxLength: max, autoComplete: auto, 'aria-required': need, 'aria-invalid': !!error, 'aria-describedby': clsx(help && `h-${k}`, error && `e-${k}`) || undefined, onChange: (e: { target: { value: string } }) => set(e.target.value),
+    className: clsx('mt-2 block w-full rounded-[12px] border bg-white px-4 text-[16px] text-coal transition-colors focus-visible:!outline-[#16100e]', error ? 'border-2 border-[#a32107]' : 'border-[#8d7a6c] hover:border-coal', area ? 'min-h-[132px] resize-y py-3 leading-[1.45]' : 'h-[52px]'),
+  }
   return (
-    <div className={clsx('relative min-w-0 border-[#d6c7b9] px-6 py-4 transition-colors after:absolute after:inset-x-0 after:bottom-[-1px] after:h-[3px] after:origin-left after:scale-x-0 after:bg-brand after:transition-transform after:duration-300 focus-within:bg-white focus-within:after:scale-x-100 sm:px-8', className)}>
-      <label htmlFor={`f-${k}`} className="block text-[15.500px] font-semibold text-[#51453e]">{label}</label>
-      {area ? <textarea {...props} rows={3} maxLength={1500} className={`${props.className} resize-none py-1.5 leading-[1.4]`} /> : <input {...props} type={type} maxLength={160} className={`${props.className} h-10`} />}
+    <div className="min-w-0">
+      <label htmlFor={`f-${k}`}><Label need={need}>{label}</Label></label>
+      {help && <p id={`h-${k}`} className="mt-0.5 text-[14px] text-[#5a4e47]">{help}</p>}
+      {area ? <textarea {...props} rows={4} /> : <input {...props} type={type} />}
+      {area && left <= 200 && <p className="mt-1.5 text-[14px] text-[#5a4e47]" aria-live="polite">{left} characters left</p>}
       {error && <Bad id={`e-${k}`}>{error}</Bad>}
     </div>
   )
