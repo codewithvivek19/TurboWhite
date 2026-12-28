@@ -35,9 +35,12 @@ The nav bar is a ticket: the site on the long half, Book a demo on the stub (`.b
 - The product grid is 7 and 5, three of 4, one of 12, then 5 and 7. Two columns on a tablet, one on a phone.
 
 ## Pictures
-- The grid is one world: near-black brown, Turbo orange and warm ivory, nothing else. One object, shot so close the frame crops it, one hard light from behind or the side, deep blacks, real wear. Two of the eight cards are flooded with orange and carry ink words. The only other colours are the three brands in Your name on all of it.
-- No text or logo drawn by the generator beyond the numbers asked for. No sparks, smoke, flares or neon. The snail lives in the logo.
-- Leave the top left empty: that is where a card's words go, with no shade laid over the picture.
+- The grid is documentary photography, not product shots. Each picture is a moment of the product, close, in ordinary room light: a chip going down on 26, a pack being torn, two cards lifted at a table. It must explain the product with the card's text covered.
+- The team card is the one daylight picture: a good stock photograph of two people at work, white wall, orange in the clothes, and our own example back office on the monitor, large enough to read. A dark, lamplit desk was rejected.
+- The words are physically in the picture: printed on a card or ticket, painted on a wall. Modern heavy grotesque, new clean stock. No fake ageing.
+- Real hands of different people, no faces. Reject a picture for a repeated hand, a broken tool, misspelt or unfinished lettering, glowing outlines, grime or stains, or a blank prop.
+- Black, warm ivory and orange, with orange as the real colour of a thing, plus natural skin. The football sets the standard for texture.
+- The top left is empty: that is where a card's words go, with no shade laid over the picture. Any logo stays out of generated pictures; the snail lives in the logo.
 - Numbers and objects must be right: a real roulette order, correct cards and dice.
 - A device in a picture has its screen in the picture file. Never lay a screen over a photo in code. Only live 3D phones wear the visitor's brand.
 - No generated picture in the opening or the closing. The chip, football, dice, card and lottery ball are real 3D models (`things3d.ts`) at true proportions, with wear, lit by the same light as the phone. Their surfaces are painted in code by `scripts/things/bake.mjs` into `public/things`.
