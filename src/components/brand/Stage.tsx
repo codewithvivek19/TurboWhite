@@ -4,7 +4,7 @@ import { seen } from './lens'
 import Dither from './Dots'
 
 /** Dust in the beam: a few soft motes, drifting up. Drawn only while the stage is on screen. */
-function Dust() {
+export function Dust() {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const c = ref.current!, g = c.getContext('2d')!, n = innerWidth < 768 ? 8 : 16

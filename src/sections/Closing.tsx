@@ -10,6 +10,7 @@ import Device from '../components/demo/Device'
 import { CasinoScreen, MarketScreen, SportsScreen } from '../components/demo/Screens'
 import { useMedia } from '../lib/media'
 import Dither from '../components/brand/Dots'
+import Letters from '../components/brand/Letters'
 import Floats, { type Float } from '../components/brand/Floats'
 import Head from '../components/ui/Head'
 import { BLENDS, blendOf, clearBrand, fill, KIT, nameBrand, setBrand, useBrand, worn, type Brand } from '../lib/brand'
@@ -186,32 +187,31 @@ export function Cta({ title = 'Put your name on it', body = 'Type over the big l
   )
 }
 
-const item = 'inline-flex min-h-[32px] items-center text-[15px] font-medium leading-tight tracking-[-0.01em] transition-colors hover:text-[#a84306] max-lg:min-h-[44px] [@media(pointer:coarse)]:min-h-[44px]'
-/** The page's own colour again, drawn up over the foot of the last scene, with a step in its edge for the logo. */
+const item = 'inline-flex min-h-[32px] items-center text-[15px] font-medium leading-tight tracking-[-0.01em] transition-colors hover:text-[#ff9a45] max-lg:min-h-[44px] [@media(pointer:coarse)]:min-h-[44px]'
+/** One dark floor to the end of the page, drawn up over the foot of the last scene, with a step in its edge for the logo. */
 export function Footer() {
   const groups = [{ t: 'Products', items: PRODUCTS }, { t: 'Platform', items: PLATFORM }, { t: 'Launch', items: [...LAUNCH, { t: 'Book a demo', to: contactHref }] }]
   return (
-    <footer className="foot relative z-10 text-coal">
-      <div className="foot-tab"><Logo className="h-10 sm:h-12" /></div>
+    <footer className="foot relative z-10 text-bone">
+      <div className="foot-tab"><Logo dark={false} className="h-10 sm:h-12" /></div>
       <div className="foot-body">
         <div className="wrap">
           <div className="grid gap-x-8 gap-y-9 pt-10 max-sm:grid-cols-2 sm:grid-cols-[2fr_1fr_1.2fr] lg:grid-cols-[1.5fr_1.6fr_.8fr_1.1fr] lg:pt-12">
             <p className="max-w-[17ch] text-[24px] font-semibold leading-[1.16] tracking-[-0.03em] max-sm:col-span-2 sm:max-lg:col-span-3 sm:max-lg:max-w-none">You see our name here. Players see yours.</p>
             {groups.map((g, i) => (
               <nav key={g.t} aria-label={g.t} className={clsx(!i && 'max-sm:col-span-2')}>
-                <p className="text-[14px] text-soft">{g.t}</p>
+                <p className="text-[14px] text-[#a89a90]">{g.t}</p>
                 <ul className={clsx('mt-2', !i && 'grid grid-cols-2 gap-x-6')}>{g.items.map((x) => <li key={x.t}><Link to={x.to} className={item}>{x.t}</Link></li>)}</ul>
               </nav>
             ))}
           </div>
-          <div className="mt-10 grid gap-x-10 gap-y-2 border-t border-[#dccfc3] py-6 text-[14px] leading-[1.45] text-soft md:grid-cols-[1fr_auto]">
+          <div className="mt-10 grid gap-x-10 gap-y-2 border-t border-white/10 py-6 text-[14px] leading-[1.45] text-[#a89a90] md:grid-cols-[1fr_auto]">
             <p>{copyright} <span className="mx-1.5">·</span> Gambling is for adults. Age limits vary by country.</p>
-            <p>Pictures and example screens were made for this site. <a href="/models/CREDITS.txt" className="-my-3 inline-block py-3 underline underline-offset-4 hover:text-coal">Credits</a></p>
+            <p>Pictures and example screens were made for this site. <a href="/models/CREDITS.txt" className="-my-3 inline-block py-3 underline underline-offset-4 hover:text-bone">Credits</a></p>
           </div>
         </div>
-        {/* the page ends in the brand's colour, set in its dots */}
-        <div className="relative h-[56px]"><Dither color="#f07004" cell={2} fill={(_x, y, _w, h) => (y / h) ** 1.6 * 1.02} /></div>
       </div>
+      <Letters className="foot-end" />
     </footer>
   )
 }

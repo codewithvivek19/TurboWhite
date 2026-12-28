@@ -121,10 +121,7 @@ async function build() {
       p.needsUpdate = true; const n = g.attributes.normal as BufferAttribute; if (t > 0) g.computeVertexNormals(); else { (n.array as Float32Array).set(g.userData.flat); n.needsUpdate = true }
     }
   }
-  const draw = (out: HTMLCanvasElement, l: Light, w: number, h: number, s: Moment, zoom = 1) => {
-    const L = LIGHTS[l]; scene.environment = env[l] ??= room(r, l); r.toneMappingExposure = L.exposure * (l === 'sun' ? 1.1 : 1); key.color.set(l === 'sun' ? '#ffd9b4' : L.key[0]); key.intensity = l === 'sun' ? 2.6 : L.key[1]; key.position.set(-2, 3, 4)
-    const el = r.domElement; if (el.width < w || el.height < h) r.setSize(Math.max(w, el.width), Math.max(h, el.height), false)
-    const slim = w / h < 1.15, view = 2.1 / zoom; cam.aspect = w / h; cam.position.z = view / 2 / Math.tan((12 * Math.PI) / 180); cam.updateProjectionMatrix()
+  const pose = (s: Moment, slim: boolean) => {
     curl(s.tear, s.flip); for (const i of linings) i.visible = s.tear > 0
     const rx = s.rx ?? 0, ry = s.ry ?? 0, o = s.off, go = s.out, drop = step(0.12, 0.75, go), q = s.flip ? -1 : 1
     pack.rotation.set(rx, ry, 0); pack.position.set(0, -drop * 2.4, -drop * 0.5); pack.visible = s.only === undefined && drop < 0.99
@@ -137,11 +134,17 @@ async function build() {
       const lift = -0.075 + up * (1 - fan) * 0.52 + fan * 0.05
       c.position.set(x * wide * fan, lift - Math.abs(x) * 0.07 * fan, (i - 1) * 0.014 + fan * (x ? 0 : 0.16) + Math.sin(f * Math.PI) * 0.35); const own = 1 - 0.3 * up; c.rotation.set(rx * own, ry * own + Math.PI * (1 - f), -x * 0.1 * fan); c.scale.setScalar(0.84 + 0.33 * step(0.1, 0.6, go) + 1.17 * (small - 1) * fan)
     })
+  }
+  const draw = (out: HTMLCanvasElement, l: Light, w: number, h: number, s: Moment, zoom = 1) => {
+    const L = LIGHTS[l]; scene.environment = env[l] ??= room(r, l); r.toneMappingExposure = L.exposure * (l === 'sun' ? 1.1 : 1); key.color.set(l === 'sun' ? '#ffd9b4' : L.key[0]); key.intensity = l === 'sun' ? 2.6 : L.key[1]; key.position.set(-2, 3, 4)
+    const el = r.domElement; if (el.width < w || el.height < h) r.setSize(Math.max(w, el.width), Math.max(h, el.height), false)
+    const slim = w / h < 1.15, view = 2.1 / zoom; cam.aspect = w / h; cam.position.z = view / 2 / Math.tan((12 * Math.PI) / 180); cam.updateProjectionMatrix()
+    pose(s, slim)
     r.setViewport(0, 0, w, h); r.setScissor(0, 0, w, h); r.setScissorTest(true); r.clear(); r.render(scene, cam)
     if (out.width !== w || out.height !== h) { out.width = w; out.height = h }
     const c = out.getContext('2d')!; c.clearRect(0, 0, w, h); c.drawImage(el, 0, el.height - h, w, h, 0, 0, w, h)
   }
-  return { dress, draw, slim: (w: number, h: number) => w / h < 1.15 }
+  return { dress, draw, pose, groups: [pack, strip, cards] as const, slim: (w: number, h: number) => w / h < 1.15 }
 }
 export type Kit = Awaited<ReturnType<typeof build>>
 let kit: Promise<Kit> | null = null

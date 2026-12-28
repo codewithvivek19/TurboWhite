@@ -81,9 +81,10 @@ function build() {
   return { r, scene, cam, wheel, rotor, ball, shade, coin, mats: { bowl, disc, top, yes, no, edge }, dress }
 }
 let kit: ReturnType<typeof build> | null = null
+export const loadHouse = () => (kit ??= build())
 export type Print = Awaited<ReturnType<ReturnType<typeof build>['dress']>>
 export const dressed = (b: Brand, what: 'wheel' | 'coin') => (kit ??= build()).dress(b, what)
-const put = (m: MeshPhysicalMaterial, k: 'map' | 'bumpMap', t: Texture) => { if (m[k] !== t) { const first = !m[k]; m[k] = t; if (first) m.needsUpdate = true } }
+export const put = (m: MeshPhysicalMaterial, k: 'map' | 'bumpMap', t: Texture) => { if (m[k] !== t) { const first = !m[k]; m[k] = t; if (first) m.needsUpdate = true } }
 function shoot(out: HTMLCanvasElement, what: Group, w: number, h: number, exposure: number) {
   const { r, scene, cam } = kit!, el = r.domElement; if (el.width < w || el.height < h) r.setSize(Math.max(w, el.width), Math.max(h, el.height), false)
   cam.aspect = w / h; cam.updateProjectionMatrix(); r.toneMappingExposure = LIGHTS.studio.exposure * exposure; scene.add(what); r.setViewport(0, 0, w, h); r.setScissor(0, 0, w, h); r.setScissorTest(true); r.clear(); r.render(scene, cam); scene.remove(what)

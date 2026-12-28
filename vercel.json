@@ -33,7 +33,7 @@
       ]
     },
     {
-      "source": "/(fonts|models|graphics|brand|art|logos|photo|steps)/(.*)",
+      "source": "/(fonts|models|graphics|brand|art|logos|photo|steps|film)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

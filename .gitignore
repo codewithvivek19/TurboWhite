@@ -6,3 +6,5 @@ dist
 .claude/settings.local.json
 # raw screenshot captures for the brand kit (regenerable, ~190 MB)
 brand-kit/shots/
+# photographs of the example apps for the film (node film/shoot.mjs screens)
+film/shots/

@@ -55,7 +55,7 @@ export default function HomeHero() {
           </Lift>
         </div>
       </Stage>
-      <div className="lip" aria-hidden="true" />
+      <div className="absolute inset-x-0 bottom-0 z-10 h-24 bg-gradient-to-b from-transparent to-[#0b0605]" aria-hidden="true" />
     </section>
   )
 }

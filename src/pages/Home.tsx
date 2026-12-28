@@ -1,5 +1,5 @@
 import HomeHero from '../sections/HomeHero'
-import Lines from '../sections/Lines'
+import Chat from '../sections/Chat'
 import ProductGrid from '../sections/ProductGrid'
 import Layers from '../sections/Layers'
 import BackOffice from '../sections/BackOffice'
@@ -13,7 +13,7 @@ export default function Home() {
   return (
     <>
       <HomeHero />
-      <Lines />
+      <Chat />
       <ProductGrid />
       <Layers />
       <BackOffice />
