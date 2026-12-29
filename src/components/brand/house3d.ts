@@ -22,8 +22,8 @@ const canvas = (w: number, h = w) => { const c = document.createElement('canvas'
 const tex = (c: HTMLCanvasElement, colour = true) => { const t = new CanvasTexture(c); if (colour) t.colorSpace = SRGBColorSpace; t.anisotropy = 8; return t }
 const say = (b: Brand) => (KIT[b.mark].up ? b.name.toUpperCase() : b.name)
 const face = (b: Brand, px: number) => `800 ${px * KIT[b.mark].size}px ${KIT[b.mark].font}, 'Schibsted Grotesk', sans-serif`
-/** Everything printed on the wheel, seen from straight above. One unit is the wheel's radius. */
-function print(b: Brand) {
+/** Everything printed on the wheel, seen from straight above. One unit is the wheel's radius. With `near` the name reads from the side facing the viewer. */
+function print(b: Brand, near = false) {
   const S = 2048, [c, g] = canvas(S), t = ladder(b.acc), o = other(b), R = S / 2, seg = (Math.PI * 2) / 37
   g.fillStyle = t[1]; g.fillRect(0, 0, S, S); g.translate(R, R)
   ORDER.forEach((n, i) => {
@@ -35,7 +35,8 @@ function print(b: Brand) {
   g.beginPath(); g.arc(0, 0, R * 0.52, 0, 7); g.fillStyle = t[2]; g.fill()
   g.fillStyle = '#fff6ea'; g.font = face(b, R * 0.088); g.textAlign = 'center'; g.textBaseline = 'middle'
   const word = say(b), rad = R * 0.415, w = [...word].map((x) => g.measureText(x).width), sum = w.reduce((a, v) => a + v, 0), gap = R * 0.22, n = Math.max(1, Math.floor((Math.PI * 2 * rad) / (sum + gap)))
-  for (let k = 0; k < n; k++) { let a = (k / n) * Math.PI * 2 - sum / rad / 2; [...word].forEach((x, i) => { a += w[i] / rad / 2; g.save(); g.rotate(a); g.fillText(x, 0, -rad); g.restore(); a += w[i] / rad / 2 }) }
+  const way = near ? -1 : 1
+  for (let k = 0; k < n; k++) { let a = (k / n) * Math.PI * 2 - (way * sum) / rad / 2; [...word].forEach((x, i) => { a += (way * w[i]) / rad / 2; g.save(); g.rotate(a); g.translate(0, -rad); if (near) g.rotate(Math.PI); g.fillText(x, 0, 0); g.restore(); a += (way * w[i]) / rad / 2 }) }
   return tex(c)
 }
 /** The enamel cap: the logo, white on the house colour. */
@@ -73,9 +74,9 @@ function build() {
   const f = new Mesh(new CircleGeometry(0.499, 160), yes), k = new Mesh(new CircleGeometry(0.499, 160), no); f.position.z = 0.031; k.position.z = -0.031; k.rotation.y = Math.PI; coin.add(new Mesh(rim, edge), f, k)
   /* each brand's print is kept, so three phones in one brand share it */
   const kept = new Map<string, Promise<{ wheel?: [Texture, Texture]; coin?: Texture }>>()
-  const dress = (b: Brand, what: 'wheel' | 'coin') => {
-    const id = [what, b.name, b.acc, b.mark].join('~'); let p = kept.get(id)
-    if (!p) { p = markFonts(b).then(() => (what === 'wheel' ? { wheel: [print(b), cap(b)] as [Texture, Texture] } : { coin: strike(b) })); kept.set(id, p); if (kept.size > 6) { const [old, q] = kept.entries().next().value!; kept.delete(old); q.then((v) => { v.wheel?.forEach((t) => t.dispose()); v.coin?.dispose() }) } }
+  const dress = (b: Brand, what: 'wheel' | 'coin', near = false) => {
+    const id = [what, near, b.name, b.acc, b.mark].join('~'); let p = kept.get(id)
+    if (!p) { p = markFonts(b).then(() => (what === 'wheel' ? { wheel: [print(b, near), cap(b)] as [Texture, Texture] } : { coin: strike(b) })); kept.set(id, p); if (kept.size > 6) { const [old, q] = kept.entries().next().value!; kept.delete(old); q.then((v) => { v.wheel?.forEach((t) => t.dispose()); v.coin?.dispose() }) } }
     return p
   }
   return { r, scene, cam, wheel, rotor, ball, shade, coin, mats: { bowl, disc, top, yes, no, edge }, dress }
@@ -83,7 +84,7 @@ function build() {
 let kit: ReturnType<typeof build> | null = null
 export const loadHouse = () => (kit ??= build())
 export type Print = Awaited<ReturnType<ReturnType<typeof build>['dress']>>
-export const dressed = (b: Brand, what: 'wheel' | 'coin') => (kit ??= build()).dress(b, what)
+export const dressed = (b: Brand, what: 'wheel' | 'coin', near = false) => (kit ??= build()).dress(b, what, near)
 export const put = (m: MeshPhysicalMaterial, k: 'map' | 'bumpMap', t: Texture) => { if (m[k] !== t) { const first = !m[k]; m[k] = t; if (first) m.needsUpdate = true } }
 function shoot(out: HTMLCanvasElement, what: Group, w: number, h: number, exposure: number) {
   const { r, scene, cam } = kit!, el = r.domElement; if (el.width < w || el.height < h) r.setSize(Math.max(w, el.width), Math.max(h, el.height), false)

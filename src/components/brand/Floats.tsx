@@ -67,7 +67,7 @@ export default function Floats({ rise, go, small, set: SET = ALL, brand }: { ris
     }
     const ask = () => { if (!raf && on && draw) raf = requestAnimationFrame(paint) }
     wake.current = () => { tick = 0; ask() }
-    const io = new IntersectionObserver(([e]) => { on = e.isIntersecting; last = 0; ask() }); io.observe(stage)
+    const io = new IntersectionObserver((all) => { const e = all[all.length - 1];  on = e.isIntersecting; last = 0; ask() }); io.observe(stage)
     const off = [rise.on('change', ask), go.on('change', ask)]
     const move = (e: PointerEvent) => { if (e.pointerType === 'mouse') { ptr.tx = (e.clientX / innerWidth) * 2 - 1; ptr.ty = (e.clientY / innerHeight) * 2 - 1 } }
     if (!calm) addEventListener('pointermove', move, { passive: true })

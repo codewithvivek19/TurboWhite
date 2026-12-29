@@ -59,9 +59,9 @@ export default function Device({ pose, brand = BRANDS[0], children, nav, classNa
     const ask = () => { dirty = true; if (!raf && shown && draw) raf = requestAnimationFrame(frame) }
     again.current = ask
     const off = [rx.on('change', ask), ry.on('change', ask), rz.on('change', ask)]
-    const io = new IntersectionObserver(([e]) => { shown = e.isIntersecting; if (shown) ask() }, { rootMargin: '80px' })
+    const io = new IntersectionObserver((all) => { const e = all[all.length - 1];  shown = e.isIntersecting; if (shown) ask() }, { rootMargin: '80px' })
     io.observe(el)
-    const enter = new IntersectionObserver(([e]) => { if ((e.isIntersecting || level) && draw && !seen.current) { seen.current = true; aim.current() } }, { threshold: 0.15 })
+    const enter = new IntersectionObserver((all) => { const e = all[all.length - 1];  if ((e.isIntersecting || level) && draw && !seen.current) { seen.current = true; aim.current() } }, { threshold: 0.15 })
     /* the model is fetched a screen ahead of where it is needed */
     near = new IntersectionObserver(async ([e]) => {
       if (!e.isIntersecting) return

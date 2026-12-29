@@ -85,7 +85,7 @@ function Trio({ brand, turn, next, glow, floats }: { brand: Brand; turn: number;
   const size = wide ? 660 : mid ? 580 : 480, step = size * (mid ? 0.5 : 0.4)
   useEffect(() => {
     if (calm) { rise.set(1); return }
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); animate(rise, 1, { duration: 2, ease: [0.26, 0.4, 0.1, 1] }) } }, { rootMargin: '0px 0px -12% 0px' })
+    const io = new IntersectionObserver((all) => { const e = all[all.length - 1];  if (e.isIntersecting) { io.disconnect(); animate(rise, 1, { duration: 2, ease: [0.26, 0.4, 0.1, 1] }) } }, { rootMargin: '0px 0px -12% 0px' })
     io.observe(box.current!); return () => io.disconnect()
   }, [calm, rise])
   return (
@@ -137,7 +137,7 @@ function useHands(ref: React.RefObject<HTMLElement>, off: boolean) {
     if (off || calm || done.current) { done.current = true; setAt(-1); return }
     let t = 0, n = -1
     const next = () => { n += 1; setTurn((v) => v + 1); setAt(n < HANDS.length ? n : -1); if (n < HANDS.length) t = window.setTimeout(next, 2900); else done.current = true }
-    const io = new IntersectionObserver(([e]) => { clearTimeout(t); if (e.isIntersecting && !done.current) t = window.setTimeout(next, 2400) }, { rootMargin: '-35% 0px -35% 0px' }); io.observe(ref.current!)
+    const io = new IntersectionObserver((all) => { const e = all[all.length - 1];  clearTimeout(t); if (e.isIntersecting && !done.current) t = window.setTimeout(next, 2400) }, { rootMargin: '-35% 0px -35% 0px' }); io.observe(ref.current!)
     stop.current = () => { done.current = true; clearTimeout(t); io.disconnect(); setAt(-1) }
     return () => { clearTimeout(t); io.disconnect() }
   }, [off, calm, ref])

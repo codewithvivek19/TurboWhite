@@ -22,7 +22,7 @@ export function Dust() {
       }
       if (on) raf = requestAnimationFrame(draw)
     }
-    const io = new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on && !raf) raf = requestAnimationFrame(draw) })
+    const io = new IntersectionObserver((all) => { const e = all[all.length - 1];  on = e.isIntersecting; if (on && !raf) raf = requestAnimationFrame(draw) })
     io.observe(c)
     return () => { on = false; cancelAnimationFrame(raf); io.disconnect() }
   }, [])

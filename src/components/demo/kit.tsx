@@ -73,7 +73,7 @@ export function useTick(ms: number, fn: () => void) {
   useEffect(() => {
     if (!ref.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     let id = 0
-    const io = new IntersectionObserver(([e]) => { clearInterval(id); if (e.isIntersecting) id = window.setInterval(() => cb.current(), ms) })
+    const io = new IntersectionObserver((all) => { const e = all[all.length - 1];  clearInterval(id); if (e.isIntersecting) id = window.setInterval(() => cb.current(), ms) })
     io.observe(ref.current)
     return () => { io.disconnect(); clearInterval(id) }
   }, [ms])

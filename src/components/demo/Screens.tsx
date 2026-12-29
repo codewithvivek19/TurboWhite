@@ -36,7 +36,7 @@ function Made({ what, w, h, className, draw }: { what: 'wheel' | 'coin'; w: numb
     const c = ref.current!, calm = matchMedia('(prefers-reduced-motion: reduce)').matches
     let dead = false, raf = 0, on = false, last = 0, go: ((now: number) => void) | null = null
     const step = (now: number) => { raf = 0; if (!go || dead) return; if (now - last > 31) { last = now; go(now) } if (on) raf = requestAnimationFrame(step) }
-    const io = new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on && !raf) raf = requestAnimationFrame(step) }, { rootMargin: '60px' }); io.observe(c)
+    const io = new IntersectionObserver((all) => { const e = all[all.length - 1];  on = e.isIntersecting; if (on && !raf) raf = requestAnimationFrame(step) }, { rootMargin: '60px' }); io.observe(c)
     import('../brand/house3d').then(async (m) => { const p = await m.dressed(b, what); if (dead) return; const k = innerWidth < 768 ? 1.7 : 2; go = (now) => fn.current(m, c, p, Math.round(w * k), Math.round(h * k), now, calm); if (on && !raf) raf = requestAnimationFrame(step) }).catch(() => { if (!dead) setFlat(true) })
     return () => { dead = true; cancelAnimationFrame(raf); io.disconnect() }
   }, [b.name, b.acc, b.mark, what, w, h])
@@ -64,7 +64,7 @@ export function CasinoScreen() {
         <Line a={<>$5 on {bet === 2 ? '26' : OPTS[bet].l.toLowerCase()}</>} b={<>returns <Sum>{money(5 * OPTS[bet].x)}</Sum></>} />
         <div className="mt-2.5 flex gap-1.5" role="group" aria-label="Choose a bet">{OPTS.map((o, i) => (
           <Choice key={i} on={bet === i} label={`${o.l}, pays ${o.x} times`} set={() => { if (!placed) setBet(i) }}>
-            <span className="flex items-center gap-1 text-[13px] font-semibold leading-tight tracking-[-0.025em]"><span className="h-[10px] w-[10px] shrink-0 rounded-[3px] shadow-[inset_0_0_0_1px_rgba(255,255,255,.35)]" style={{ background: o.c }} /><span className="truncate">{o.l}</span></span><span className="mt-0.5 text-[12.500px] leading-tight text-[var(--mu)]">Pays {o.x}×</span>
+            <span className="flex items-center gap-1 text-[12.5px] font-semibold leading-tight tracking-[-0.035em]"><span className="h-[10px] w-[10px] shrink-0 rounded-[3px] shadow-[inset_0_0_0_1px_rgba(255,255,255,.35)]" style={{ background: o.c }} /><span className="truncate">{o.l}</span></span><span className="mt-0.5 whitespace-nowrap text-[12px] leading-tight tracking-[-0.02em] text-[var(--mu)]">Pays {o.x}×</span>
           </Choice>))}</div>
         <Main className="mt-2.5 !h-[48px]" disabled={phase !== 'open' && !placed} onClick={() => { if (phase === 'open' && !placed) { setPlaced(true); setMoney((m) => m - 5) } }}>{placed ? (phase === 'show' ? (won ? `You won ${money(5 * OPTS[bet].x)}` : 'Not this time') : 'Bet placed') : phase === 'open' ? 'Place bet' : 'Next round soon'}</Main>
       </>}>

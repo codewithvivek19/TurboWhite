@@ -43,7 +43,7 @@ export default function PackOpen({ count, play, onFlat }: { count: Count; play: 
       if (on && !calm) raf = requestAnimationFrame(paint)
     }
     ask.current = () => { if (!raf) raf = requestAnimationFrame(paint) }
-    const io = new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on) ask.current() }); io.observe(c)
+    const io = new IntersectionObserver((all) => { const e = all[all.length - 1];  on = e.isIntersecting; if (on) ask.current() }); io.observe(c)
     const ro = new ResizeObserver(() => ask.current()); ro.observe(c)
     const move = (e: PointerEvent) => { if (e.pointerType === 'mouse') { s.current.ptr = [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1] } }
     if (!calm) addEventListener('pointermove', move, { passive: true })
@@ -101,7 +101,7 @@ export function PackStill({ moment, zoom = 1, className, light = 'day', plain }:
   useEffect(() => {
     let dead = false
     const c = ref.current!, go = () => import('./pack3d').then((x) => x.loadPack()).then(async (k) => { await k.dress(brand); if (!dead) k.draw(c, light, c.clientWidth * 2, c.clientHeight * 2, JSON.parse(m), zoom) }).catch(() => { if (!dead) setFlat(true) })
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); setTimeout(go, 400) } }, { rootMargin: '400px' }); io.observe(c)
+    const io = new IntersectionObserver((all) => { const e = all[all.length - 1];  if (e.isIntersecting) { io.disconnect(); setTimeout(go, 400) } }, { rootMargin: '400px' }); io.observe(c)
     return () => { dead = true; io.disconnect() }
   }, [wear, m, zoom, light]) // eslint-disable-line react-hooks/exhaustive-deps
   return flat && plain ? <img src={plain} alt="" className={clsx(className, 'object-contain')} /> : <canvas ref={ref} aria-hidden="true" className={className} />

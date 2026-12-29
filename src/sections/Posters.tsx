@@ -1,5 +1,6 @@
-import { useRef, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useSyncExternalStore, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { motion, useInView, useMotionTemplate, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react'
+import Head from '../components/ui/Head'
 
 /**
  * Four printed posters pasted edge to edge. Each word is the picture, and one photographed
@@ -13,32 +14,65 @@ const STEPS = [
 ]
 const spring = { stiffness: 70, damping: 14 }
 
+/**
+ * One line runs under all four posters. It is the same line as in Who does what: high where you lead, low where Turbo does. It comes in from the left as the
+ * strip rises on the page, with ordinary scrolling, and everything can be read before it arrives.
+ */
+const LEAD = [0.19, 0.35, 0.757, 0.19]
+const N = 480
+function Level({ steps, from }: { steps: number[]; from: number }) {
+  const box = useRef<HTMLDivElement>(null), calm = useReducedMotion(), id = `lv${from}`
+  useEffect(() => {
+    const el = box.current!, fields = el.querySelectorAll<SVGPathElement>('[data-f]'), words = el.querySelector<HTMLElement>('[data-ink]')!
+    let raf = 0, last = 0, x = 0, v = 0, seen = false, done = -1
+    const draw = (p: number, swell: number) => {
+      const w = el.clientWidth, h = el.clientHeight, cols = steps.length, bend = w < 1024 ? 26 : 72, head = p * (w + 160) - 80, pts: string[] = []
+      for (let i = 0; i <= N; i++) {
+        const px = (i / N) * w, k = px / (w / cols), c = Math.min(cols - 1, Math.floor(k)), near = Math.round(k), d = px - near * (w / cols)
+        let lv = LEAD[steps[c]]; if (near > 0 && near < cols && Math.abs(d) < bend / 2) { const t = d / bend + 0.5, e = t * t * (3 - 2 * t); lv = LEAD[steps[near - 1]] + (LEAD[steps[near]] - LEAD[steps[near - 1]]) * e }
+        /* behind the front the line is at its level; ahead of it, under the floor */
+        const a = Math.max(0, Math.min(1, (head - px) / 130 + 0.5)), rise = a * a * (3 - 2 * a), y = h + 4 - (h + 4 - lv * h) * rise - Math.exp(-(((px - head + 60) / 46) ** 2)) * swell * rise
+        pts.push(`${px.toFixed(1)} ${y.toFixed(1)}`)
+      }
+      const d = `M0 ${h + 4}L${pts.join('L')}L${w} ${h + 4}Z`; fields.forEach((f) => f.setAttribute('d', d)); words.style.clipPath = `path('${d}')`
+    }
+    const want = () => { const r = el.getBoundingClientRect(), vh = innerHeight, small = el.clientWidth < 1024, top = small ? r.top : r.top - el.clientWidth / 3, a = small ? 0.96 : 0.8, b = small ? 0.72 : 0.3; return Math.max(0, Math.min(1, (a - top / vh) / (a - b))) }
+    if (calm) { draw(1, 0); const ro = new ResizeObserver(() => draw(1, 0)); ro.observe(el); return () => ro.disconnect() }
+    x = want() >= 1 ? 1 : 0
+    const frame = (now: number) => {
+      raf = seen ? requestAnimationFrame(frame) : 0; const dt = Math.min(0.034, (now - (last || now)) / 1000); last = now; const to = want()
+      v += ((to - x) * 120 - v * 26) * dt; x += v * dt; const key = Math.round(x * 4000) + el.clientWidth * 1e4; if (key === done) return; done = key; draw(x, Math.min(7, Math.abs(v) * 9))
+    }
+    draw(x, 0); const io = new IntersectionObserver((all) => { const e = all[all.length - 1];  seen = e.isIntersecting; if (seen && !raf) { last = 0; raf = requestAnimationFrame(frame) } }, { rootMargin: '20%' }); io.observe(el)
+    return () => { seen = false; cancelAnimationFrame(raf); io.disconnect() }
+  }, [calm, steps])
+  const label = (ink: boolean) => steps.map((n) => <p key={n} className="level-by" style={{ alignItems: 'center' }}><span className="level-n" aria-hidden="true">{n + 1}</span><span>{!ink && <span className="sr-only">Done by: </span>}{STEPS[n].by}</span></p>)
+  return (
+    <div ref={box} className="level" style={{ '--n': steps.length } as CSSProperties}>
+      <svg aria-hidden="true"><defs><linearGradient id={id}><stop stopColor="#f07004" /><stop offset="1" stopColor="#ff9d3c" /></linearGradient></defs><path data-f fill={`url(#${id})`} /></svg>
+      <div className="level-row text-bone">{label(false)}</div>
+      <div data-ink className="level-row text-coal" aria-hidden="true">{label(true)}</div>
+    </div>
+  )
+}
+const ALL = [[0, 1, 2, 3]], PAIRS = [[0, 1], [2, 3]]
+const wideQuery = '(min-width: 1024px)'
+const useWide = () => useSyncExternalStore((f) => { const m = matchMedia(wideQuery); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, () => matchMedia(wideQuery).matches, () => true)
+
 export default function Launch() {
-  const ref = useRef<HTMLDivElement>(null)
+  const ref = useRef<HTMLDivElement>(null), rows = useWide() ? ALL : PAIRS
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] })
   return (
     <section id="launch" className="overflow-hidden pt-4">
-      <div className="wrap lg:flex lg:items-end lg:justify-between lg:gap-10">
-        <h2 className="t-section max-lg:text-center">How a launch works</h2>
-        <p className="mt-3 max-w-[23rem] text-pretty text-[17px] leading-[1.45] tracking-[-0.012em] text-soft max-lg:mx-auto max-lg:text-center lg:mt-0">Four stages take you from the first call to opening.</p>
-      </div>
-      {/* one strip of four coupons: the poster, and under it the part you keep */}
+      <div className="wrap"><Head title="How a launch works">Four stages take you from the first call to opening. Where the line is high, you lead. Where it is low, Turbo does.</Head></div>
       <div ref={ref} className="mt-8 lg:mt-10">
-        <ol className="relative grid grid-cols-2 lg:grid-cols-4">
-          {STEPS.map((s, i) => (
-            <li key={s.t} className="relative flex min-w-0 flex-col">
-              <s.P scroll={scrollYProgress} />
-              <div className="relative flex-1">
-                <div className="stub h-full bg-[#efe4d4] px-4 pb-7 pt-6 sm:px-6 lg:pb-9 lg:pt-7 xl:px-8">
-                  <h3 className="sr-only">Step {i + 1}: {s.t}</h3>
-                  <p className="flex items-center gap-3"><span className="font-brand text-[34px] leading-[.85]" aria-hidden="true">{i + 1}</span><span className="text-[17px] font-semibold leading-tight tracking-[-0.02em]"><span className="sr-only">Done by: </span>{s.by}</span></p>
-                  <p className="mt-3 max-w-[27ch] text-pretty text-[16px] leading-[1.45] tracking-[-0.012em] text-[#41342d]">{s.d}</p>
-                </div>
-                {i < 3 && <span className={`perf absolute inset-y-0 right-[-2px] z-20 w-1 text-[#b7a593] ${i === 1 ? 'max-lg:hidden' : ''}`} aria-hidden="true" />}
-              </div>
-            </li>
-          ))}
-        </ol>
+        {rows.map((row) => (
+          <div key={row.length + '-' + row[0]} className="level-set" style={{ '--n': row.length } as CSSProperties}>
+            <div className="level-row !static" aria-hidden="true">{row.map((n) => { const P = STEPS[n].P; return <div key={n} className="min-w-0"><P scroll={scrollYProgress} /></div> })}</div>
+            <Level steps={row} from={row[0]} />
+            <ol className="level-row !static" start={row[0] + 1}>{row.map((n) => <li key={n} className="level-d"><h3 className="sr-only">Step {n + 1}: {STEPS[n].t}</h3><p>{STEPS[n].d}</p></li>)}</ol>
+          </div>
+        ))}
       </div>
     </section>
   )

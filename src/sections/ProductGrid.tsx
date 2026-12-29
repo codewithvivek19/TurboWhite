@@ -1,39 +1,93 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
+import { useReducedMotion } from 'motion/react'
 import clsx from 'clsx'
 import { demo } from '../asks'
 import { Arrow } from '../components/ui/Btn'
 import Head from '../components/ui/Head'
+import { BRANDS, BrandMark, typeOf } from '../components/demo/kit'
+import { useBrand, worn, type Brand } from '../lib/brand'
 
 /**
- * Six products and the two things that hold for all of them. Every picture is a moment of the product with its words physically in it: a price on a
- * card, numbers on a ticket, a name going up on a building. Close, in ordinary room light, with real hands. The words sit at the top left, on the empty part of
- * the picture. A product opens the demo form with itself already ticked.
+ * Six products and the two things that hold for all of them, as one interlocking board. Six cards are close views of the site's own modelled
+ * objects (film/stills.ts); two are working interface: a market whose price moves, and a name that changes. The title is the link, and the whole card takes it.
  */
-type Card = { id: string; t: string; d: string; /** how much of the row it takes, out of twelve */ span: 4 | 5 | 7 | 12; /** a light picture, with dark words: its wall */ wall?: string; pos?: string; to: string; link: string }
-const product = (id: string, t: string, d: string, ask: string, x: Partial<Card> = {}): Card => ({ id, t, d, span: 4, to: demo({ product: id }), link: `Ask about ${ask}`, ...x })
+type Card = { id: string; t: string; d: string; to: string; ask: string; /** has a second picture, cut for a phone */ s?: boolean }
 const CARDS: Card[] = [
-  product('online-casino', 'Open an online casino', 'Players pick a game and play against the house.', 'casinos', { span: 7, pos: '100% 100%' }),
-  product('sportsbook', 'Open a sportsbook', 'Players bet on sports events. The odds show the return.', 'sportsbooks', { span: 5 }),
-  product('prediction-markets', 'Run prediction markets', 'Players buy Yes or No on a real event.', 'prediction markets'),
-  product('lottery', 'Run a lottery', 'Players pick numbers, buy a ticket and watch the draw.', 'lotteries'),
-  product('pack-ripping', 'Sell packs to rip open', 'Players buy a pack and tear it open on screen.', 'pack ripping', { to: '/pack-ripping', link: 'Open an example pack' }),
-  product('poker', 'Host poker tables', 'Players sit at a table and play each other.', 'poker', { span: 12, pos: '100% 60%' }),
-  { id: 'your-brand', t: 'Your name on all of it', d: 'Players see your name, logo and colours on every product.', to: '#cta', link: 'Try your name', span: 5, wall: '#ece7e0' },
-  { id: 'your-team', t: 'Your team runs it', d: 'One back office for payments, markets and player limits.', span: 7, to: '#back-office', link: 'Try four example jobs', wall: '#e9e5e1', pos: '100% 100%' },
+  { id: 'online-casino', t: 'Open an online casino', d: 'Players pick a game and play against the house.', ask: 'Ask about casinos', to: demo({ product: 'online-casino' }), s: true },
+  { id: 'sportsbook', t: 'Open a sportsbook', d: 'Players bet on sports events. The odds show the return.', ask: 'Ask about sportsbooks', to: demo({ product: 'sportsbook' }) },
+  { id: 'prediction-markets', t: 'Run prediction markets', d: 'Players buy Yes or No on a real event.', ask: 'Ask about prediction markets', to: demo({ product: 'prediction-markets' }) },
+  { id: 'lottery', t: 'Run a lottery', d: 'Players pick numbers and watch the draw.', ask: 'Ask about lotteries', to: demo({ product: 'lottery' }), s: true },
+  { id: 'pack-ripping', t: 'Sell packs to rip open', d: 'Players buy a pack and tear it open.', ask: 'Open an example pack', to: '/pack-ripping' },
+  { id: 'poker', t: 'Host poker tables', d: 'Players sit at a table and play each other.', ask: 'Ask about poker', to: demo({ product: 'poker' }), s: true },
+  { id: 'your-brand', t: 'Your name on all of it', d: 'Your name, logo and colours on every product.', ask: 'Try your name', to: '#cta' },
+  { id: 'your-team', t: 'Your team runs it', d: 'One back office for payments, markets and player limits.', ask: 'Try four example jobs', to: '#back-office', s: true },
 ]
-const SPAN = { 4: 'md:col-span-3 lg:col-span-4 lg:h-[520px]', 5: 'md:col-span-3 lg:col-span-5 lg:h-[540px]', 7: 'md:col-span-3 lg:col-span-7 lg:h-[540px]', 12: 'md:col-span-6 lg:col-span-12 md:!h-[400px] lg:!h-[440px]' }
-function Photo({ c }: { c: Card }) {
-  const go = c.to.startsWith('#') ? { as: 'a' as const, href: c.to } : { as: Link, to: c.to }, { as: A, ...to } = go as { as: 'a'; href: string }
+
+/* ── the market ── */
+const N = 26, X0 = 0, X1 = 340, Y = (v: number) => 168 - (v - 38) * 4.1
+const FIRST = [44, 45, 43, 46, 48, 47, 50, 49, 47, 51, 54, 52, 53, 56, 55, 53, 57, 60, 58, 57, 59, 62, 60, 61, 63, 62]
+const curve = (v: number[]) => v.map((p, i) => { const x = X0 + (i * (X1 - 14 - X0)) / (N - 1); if (!i) return `M${x} ${Y(p)}`; const a = x - (X1 - 14 - X0) / (N - 1) / 2; return `C${a.toFixed(1)} ${Y(v[i - 1]).toFixed(1)} ${a.toFixed(1)} ${Y(p).toFixed(1)} ${x.toFixed(1)} ${Y(p).toFixed(1)}` }).join('')
+/** The price of Yes, moving a cent or two at a time. The line slides rather than jumps, and stops when it cannot be seen. */
+function Market() {
+  const root = useRef<HTMLDivElement>(null), calm = useReducedMotion(), [yes, setYes] = useState(62)
+  useEffect(() => {
+    if (calm) return
+    const el = root.current!, line = el.querySelector<SVGPathElement>('.mk-line')!, area = el.querySelector<SVGPathElement>('.mk-area')!, dot = el.querySelector<SVGGElement>('.mk-dot')!
+    let from = FIRST, to = FIRST, at = 0, raf = 0, last = 62, seed = 5
+    const next = () => { seed = (seed * 16807) % 2147483647; const r = seed / 2147483647, v = Math.max(52, Math.min(71, last + (r < 0.5 ? -1 : 1) * (1 + Math.floor(r * 7) % 3) + (last > 65 ? -1 : last < 58 ? 1 : 0))); last = v; from = to; to = [...to.slice(1), v]; setYes(v) }
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick); if (!at) at = now; let k = (now - at) / 1500; if (k >= 1) { at = now; k = 0; next() }
+      const e = Math.min(1, k / 0.7), s = 1 - (1 - e) ** 3, v = to.map((p, i) => from[i] + (p - from[i]) * s), d = curve(v)
+      line.setAttribute('d', d); area.setAttribute('d', `${d}V230H0Z`); dot.setAttribute('transform', `translate(${X1 - 14} ${Y(v[N - 1])})`)
+    }
+    const io = new IntersectionObserver((all) => { const e = all[all.length - 1];  cancelAnimationFrame(raf); at = 0; if (e.isIntersecting) raf = requestAnimationFrame(tick) }, { threshold: 0.2 }); io.observe(el)
+    return () => { io.disconnect(); cancelAnimationFrame(raf) }
+  }, [calm])
+  const d = curve(FIRST)
   return (
-    <li id={c.id} className={clsx('photo panel group relative h-[460px] scroll-mt-24 sm:h-[600px] md:h-[500px]', c.wall ? 'text-coal' : 'bg-[#0c0503] text-bone', SPAN[c.span], c.id === 'your-brand' && '!h-[510px] sm:max-md:!h-[850px] md:!h-[540px] md:max-lg:order-1 lg:!h-[610px]', c.id === 'pack-ripping' && 'md:max-lg:!h-[540px]', c.id === 'poker' && 'md:max-lg:order-2', c.id === 'your-team' && 'md:max-lg:order-3 md:max-lg:!col-span-6 md:!h-[610px]')} style={{ backgroundColor: c.wall }}>
-      <div className="photo-in absolute inset-0" aria-hidden="true">
-        <picture><source media={`(max-width: ${c.span === 12 || c.id === 'your-team' ? 767 : 1023}px)`} srcSet={`/photo/${c.id}-s.webp`} /><img src={`/photo/${c.id}.webp`} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover max-[359px]:top-auto max-[359px]:h-auto max-[359px]:[mask-image:linear-gradient(transparent,#000_24%)]" style={{ objectPosition: c.pos ?? '50% 100%' }} draggable={false} /></picture>
+    <div ref={root} className="mk">
+      <svg viewBox="0 0 340 230" preserveAspectRatio="none" className="mk-plot">
+        <defs>
+          <linearGradient id="mkl" x1="0" x2="1"><stop offset="0" stopColor="#a83404" stopOpacity="0" /><stop offset=".35" stopColor="#f07004" /><stop offset="1" stopColor="#ffe9cf" /></linearGradient>
+          <linearGradient id="mka" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#f07004" stopOpacity=".62" /><stop offset="1" stopColor="#f07004" stopOpacity="0" /></linearGradient>
+          <linearGradient id="mkm" x1="0" x2="1"><stop offset="0" stopColor="#000" /><stop offset=".55" stopColor="#fff" /><stop offset=".8" stopColor="#fff" /><stop offset=".95" stopColor="#000" /></linearGradient><mask id="mkf"><rect width="340" height="230" fill="url(#mkm)" /></mask>
+        </defs>
+        <path className="mk-area" d={`${d}V230H0Z`} fill="url(#mka)" mask="url(#mkf)" /><path className="mk-line" d={d} fill="none" stroke="url(#mkl)" strokeWidth="2.5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        <g className="mk-dot" transform={`translate(${X1 - 14} ${Y(62)})`}><circle className="mk-ring" r="5" fill="none" stroke="#ffe9cf" /><circle r="4.5" fill="#fff6ea" /></g>
+      </svg>
+      <div className="mk-top"><p>Will it rain on Sunday?</p><strong>{yes}<small>%</small></strong></div>
+      <div className="mk-buy"><span>Yes <b>{yes}¢</b></span><span>No <b>{100 - yes}¢</b></span></div>
+    </div>
+  )
+}
+
+/* ── the name ── */
+/** One place, one set of rules, a different brand each time. If the visitor has typed a name it is theirs, and it stays. */
+function Name() {
+  const own = worn(useBrand()), calm = useReducedMotion(), [i, set] = useState(0), ref = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (own || calm) return; let id = 0; const io = new IntersectionObserver((all) => { const e = all[all.length - 1];  clearInterval(id); if (e.isIntersecting) id = window.setInterval(() => set((v) => (v + 1) % BRANDS.length), 2400) }); io.observe(ref.current!); return () => { io.disconnect(); clearInterval(id) } }, [own, calm])
+  const b: Brand = own ?? { ...BRANDS[i], name: i ? BRANDS[i].name : 'Your name' }
+  return (
+    <div ref={ref} className="nm">
+      <span key={b.name} className="nm-word"><i className="nm-guides" />{b.mark !== 'letter' && <BrandMark brand={b} ink="#16100e" className="nm-mark" />}<span style={{ ...typeOf(b, 1), fontSize: `calc(var(--nm) * ${((b.name.length > 10 ? 9.5 / b.name.length : 1) * (typeOf(b, 100).fontSize as number)) / 100})` } as CSSProperties}>{b.name}</span></span>
+    </div>
+  )
+}
+
+const LIVE: Record<string, () => JSX.Element> = { 'prediction-markets': Market, 'your-brand': Name }
+function Tile({ c }: { c: Card }) {
+  const Live = LIVE[c.id], words = <>{c.t}<span className="sr-only">. {c.ask}</span></>
+  return (
+    <li id={c.id} className={clsx('tile group scroll-mt-24', `tile-${c.id}`)}>
+      <div className="tile-pic" aria-hidden="true">
+        {Live ? <Live /> : <picture>{c.s && <source media="(max-width: 767px)" srcSet={`/shots/${c.id}-s.webp`} />}<img src={`/shots/${c.id}.webp`} alt="" loading="lazy" decoding="async" draggable={false} /></picture>}
       </div>
-      <div className="relative z-10 p-5 sm:p-7 md:p-6 lg:p-8">
-        <h3 className={clsx("t-card !text-[25px]", c.span > 4 && "lg:!text-[28px]")}>{c.t}</h3>
-        <p className={clsx('mt-2 max-w-[30ch] text-pretty text-[16px] font-medium leading-[1.42] tracking-[-0.012em]', c.span === 12 && 'md:max-w-[24ch]', c.id === 'your-team' && 'min-[360px]:max-md:max-w-[12rem]')}>{c.d}</p>
-        <A {...to} className="more mt-1 after:absolute after:-inset-[600px]">{c.link} <Arrow className="h-3.5 w-3.5" /></A>
+      <div className="tile-words">
+        <h3>{c.to.startsWith('#') ? <a href={c.to}>{words}</a> : <Link to={c.to}>{words}</Link>}</h3>
+        <p>{c.d}</p>
       </div>
+      <span className="tile-go" aria-hidden="true"><Arrow className="h-4 w-4" /></span>
     </li>
   )
 }
@@ -43,8 +97,8 @@ export default function ProductGrid() {
     <section id="products" className="sec relative">
       <div className="wrap">
         <Head title="Six products to launch">Start with one or ask about several. Players see your brand on each.</Head>
-        <ul className="mt-8 grid gap-4 md:grid-cols-6 lg:mt-10 lg:grid-cols-12 lg:gap-5">{CARDS.map((c) => <Photo key={c.id} c={c} />)}</ul>
-        <p className="mt-4 text-center text-[14px] text-[#5f534b]">Illustrative pictures and an example screen, made for this site. Names and numbers are invented.</p>
+        <ul className="bento mt-8 lg:mt-10">{CARDS.map((c) => <Tile key={c.id} c={c} />)}</ul>
+        <p className="mt-4 text-center text-[14px] text-[#5f534b]">Example screens and objects, made for this site. Names and numbers are invented.</p>
       </div>
     </section>
   )

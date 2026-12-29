@@ -6,13 +6,13 @@ import '../src/index.css'
 import { BrandScope, themeVars } from '../src/components/demo/kit'
 import { CasinoScreen, MarketScreen, SportsScreen } from '../src/components/demo/Screens'
 import { skin } from '../src/lib/brand'
-import { LOOKS } from './looks'
+import { LOOKS, MORE } from './looks'
 
 const TABS = [{ l: 'Casino', I: Spade, S: CasinoScreen }, { l: 'Sports', I: Trophy, S: SportsScreen }, { l: 'Markets', I: TrendingUp, S: MarketScreen }]
-createRoot(document.getElementById('root')!).render(<MemoryRouter><div style={{ display: 'flex', gap: 40 }}>{LOOKS.map(({ brand, tab }) => {
+createRoot(document.getElementById('root')!).render(<MemoryRouter><div style={{ display: 'flex', gap: 40 }}>{[...LOOKS, ...MORE].map(({ brand, tab }) => {
   const S = TABS[tab].S
   return (
-    <BrandScope.Provider key={brand.name} value={brand}>
+    <BrandScope.Provider key={brand.name + tab} value={brand}>
       <div className="shot" style={{ ...skin(brand.acc, true), ...themeVars(brand), position: 'relative', width: 300, height: 649, borderRadius: 44, overflow: 'hidden', display: 'flex', flexDirection: 'column', background: 'var(--bg)', color: 'var(--tx)', font: "400 16px/1.35 -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Schibsted Grotesk', sans-serif", letterSpacing: 'normal' } as React.CSSProperties}>
         <div className="absolute inset-x-0 top-0 z-30 flex h-[50px] items-center justify-between px-[30px] pt-1.5 text-[14.5px] font-semibold"><span>9:41</span><span className="flex items-center gap-[5px]">
           <svg viewBox="0 0 18 12" className="h-[10px]" fill="currentColor"><rect y="8" width="3" height="4" rx=".8" /><rect x="5" y="5.5" width="3" height="6.5" rx=".8" /><rect x="10" y="3" width="3" height="9" rx=".8" /><rect x="15" width="3" height="12" rx=".8" /></svg>

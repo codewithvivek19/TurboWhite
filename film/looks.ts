@@ -6,3 +6,6 @@ export const LOOKS: { brand: Brand; tab: number }[] = [
   { brand: { name: 'Ostra', acc: '#4340ee', mark: 'halves', dark: true }, tab: 2 },
   { brand: { name: 'Solenne', acc: '#f2a81d', mark: 'rays', dark: true }, tab: 0 },
 ]
+
+/** Photographed as well, for the product grid: the same first brand with its sportsbook open. */
+export const MORE: { brand: Brand; tab: number }[] = [{ brand: LOOKS[0].brand, tab: 1 }]

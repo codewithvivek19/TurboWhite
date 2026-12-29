@@ -102,12 +102,12 @@ export default function Letters({ className = '' }: { className?: string }) {
       ask()
     }
     let back = 0
-    const near = new IntersectionObserver(([e]) => {
+    const near = new IntersectionObserver((all) => { const e = all[all.length - 1]; 
       if (!e.isIntersecting) return
       near.disconnect()
       document.fonts.ready.then(() => { if (!dead) { art = drawPieces(); ask() } })
     }, { rootMargin: '900px' }); near.observe(c)
-    const io = new IntersectionObserver(([e]) => { shown = e.isIntersecting; if (shown) ask() }); io.observe(c)
+    const io = new IntersectionObserver((all) => { const e = all[all.length - 1];  shown = e.isIntersecting; if (shown) ask() }); io.observe(c)
     const ro = new ResizeObserver(size); ro.observe(c)
     addEventListener('pointermove', move, { passive: true }); addEventListener('pointerdown', move, { passive: true })
     return () => { dead = true; cancelAnimationFrame(raf); clearTimeout(back); wake.current = () => {}; near.disconnect(); io.disconnect(); ro.disconnect(); removeEventListener('pointermove', move); removeEventListener('pointerdown', move) }
